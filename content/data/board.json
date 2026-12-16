@@ -40,6 +40,11 @@
       "surface": "gravel",
       "passable": false
     },
+    "shallowWater": {
+      "name": "Agua rasa",
+      "surface": "gravel",
+      "passable": true
+    },
     "ember": {
       "name": "Brasa",
       "surface": "ash",
@@ -102,7 +107,7 @@
     "door",
     "snow"
   ],
-  "groundLayerCount": 64,
+  "groundLayerCount": 68,
   "groundLayers": [
     {
       "index": 0,
@@ -618,6 +623,30 @@
       "key": "random-encounter-v01-woods",
       "color": "/game/ground-random-encounters-v01/re-tile-forest-01-v01/color.png",
       "relief": 0
+    },
+    {
+      "index": 64,
+      "key": "farmlands-oak-floor-v01",
+      "relief": 0,
+      "color": "/game/ground-variant-tiles/farmlands-oak-floor-v01.png"
+    },
+    {
+      "index": 65,
+      "key": "farmlands-pasto-v01",
+      "relief": 0,
+      "color": "/game/ground-variant-tiles/farmlands-pasto-v01.png"
+    },
+    {
+      "index": 66,
+      "key": "farmlands-terra-lavrada-v01",
+      "relief": 0,
+      "color": "/game/ground-variant-tiles/farmlands-terra-lavrada-v01.png"
+    },
+    {
+      "index": 67,
+      "key": "farmlands-estrada-v01",
+      "relief": 0,
+      "color": "/game/ground-variant-tiles/farmlands-estrada-v01.png"
     }
   ],
   "groundVariantLayers": [
@@ -1011,6 +1040,38 @@
       "variant": 100,
       "file": "color.png",
       "label": "R-Encounter exclusivo · woods",
+      "relief": 0
+    },
+    {
+      "key": "farmlands-oak-floor-v01",
+      "terrain": "nave",
+      "variant": 101,
+      "file": "farmlands-oak-floor-v01.png",
+      "label": "Farmlands - piso de carvalho",
+      "relief": 0
+    },
+    {
+      "key": "farmlands-pasto-v01",
+      "terrain": "plains",
+      "variant": 44,
+      "file": "farmlands-pasto-v01.png",
+      "label": "Farmlands - pasto",
+      "relief": 0
+    },
+    {
+      "key": "farmlands-terra-lavrada-v01",
+      "terrain": "plains",
+      "variant": 46,
+      "file": "farmlands-terra-lavrada-v01.png",
+      "label": "Farmlands - terra lavrada",
+      "relief": 0
+    },
+    {
+      "key": "farmlands-estrada-v01",
+      "terrain": "plains",
+      "variant": 47,
+      "file": "farmlands-estrada-v01.png",
+      "label": "Farmlands - estrada",
       "relief": 0
     }
   ],

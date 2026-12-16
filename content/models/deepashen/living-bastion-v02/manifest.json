@@ -1,0 +1,611 @@
+{
+  "models": [
+    {
+      "id": "ember-living-bastion-v02-arch",
+      "name": "Arco de galhos",
+      "kit": "deepashen",
+      "model": "ember-living-bastion-v02-arch",
+      "file": "/game/ember/deepashen/living-bastion-v02/arch.glb",
+      "lod1": "/game/ember/deepashen/living-bastion-v02/arch-lod1.glb",
+      "height": 6.6926,
+      "width": 7.1045,
+      "footprint": "one",
+      "section": "Santuário das Raízes",
+      "blocks": false,
+      "standOn": true
+    },
+    {
+      "id": "ember-living-bastion-v02-banner",
+      "name": "Estandarte apodrecido",
+      "kit": "deepashen",
+      "model": "ember-living-bastion-v02-banner",
+      "file": "/game/ember/deepashen/living-bastion-v02/banner.glb",
+      "lod1": "/game/ember/deepashen/living-bastion-v02/banner-lod1.glb",
+      "height": 5.0724,
+      "width": 2.7933,
+      "footprint": "one",
+      "section": "Santuário das Raízes",
+      "blocks": false,
+      "standOn": true
+    },
+    {
+      "id": "ember-living-bastion-v02-column",
+      "name": "Coluna de raiz",
+      "kit": "deepashen",
+      "model": "ember-living-bastion-v02-column",
+      "file": "/game/ember/deepashen/living-bastion-v02/column.glb",
+      "lod1": "/game/ember/deepashen/living-bastion-v02/column-lod1.glb",
+      "height": 9.0374,
+      "width": 3.9685,
+      "footprint": "one",
+      "section": "Santuário das Raízes",
+      "blocks": true,
+      "standOn": false
+    },
+    {
+      "id": "ember-living-bastion-v02-column-royal",
+      "name": "Coluna do anel real",
+      "kit": "deepashen",
+      "model": "ember-living-bastion-v02-column-royal",
+      "file": "/game/ember/deepashen/living-bastion-v02/column-royal.glb",
+      "lod1": "/game/ember/deepashen/living-bastion-v02/column-royal-lod1.glb",
+      "height": 29.5198,
+      "width": 5.4154,
+      "footprint": "one",
+      "section": "Santuário das Raízes",
+      "blocks": true,
+      "standOn": false
+    },
+    {
+      "id": "ember-living-bastion-v02-column-twist",
+      "name": "Coluna torcida",
+      "kit": "deepashen",
+      "model": "ember-living-bastion-v02-column-twist",
+      "file": "/game/ember/deepashen/living-bastion-v02/column-twist.glb",
+      "lod1": "/game/ember/deepashen/living-bastion-v02/column-twist-lod1.glb",
+      "height": 9.0374,
+      "width": 5.4154,
+      "footprint": "one",
+      "section": "Santuário das Raízes",
+      "blocks": true,
+      "standOn": false
+    },
+    {
+      "id": "ember-living-bastion-v02-creep",
+      "name": "Raízes rasteiras",
+      "kit": "deepashen",
+      "model": "ember-living-bastion-v02-creep",
+      "file": "/game/ember/deepashen/living-bastion-v02/creep.glb",
+      "lod1": "/game/ember/deepashen/living-bastion-v02/creep-lod1.glb",
+      "height": 0.5836,
+      "width": 3.9157,
+      "footprint": "one",
+      "section": "Santuário das Raízes",
+      "blocks": false,
+      "standOn": true
+    },
+    {
+      "id": "ember-living-bastion-v02-fallen",
+      "name": "Galho caído",
+      "kit": "deepashen",
+      "model": "ember-living-bastion-v02-fallen",
+      "file": "/game/ember/deepashen/living-bastion-v02/fallen.glb",
+      "lod1": "/game/ember/deepashen/living-bastion-v02/fallen-lod1.glb",
+      "height": 1.5353,
+      "width": 4.0879,
+      "footprint": "one",
+      "section": "Santuário das Raízes",
+      "blocks": true,
+      "standOn": false
+    },
+    {
+      "id": "ember-living-bastion-v02-gallery",
+      "name": "Abóbada de rocha e raízes",
+      "kit": "deepashen",
+      "model": "ember-living-bastion-v02-gallery",
+      "file": "/game/ember/deepashen/living-bastion-v02/gallery.glb",
+      "lod1": "/game/ember/deepashen/living-bastion-v02/gallery-lod1.glb",
+      "height": 5.518,
+      "width": 3.5807,
+      "footprint": "one",
+      "section": "Santuário das Raízes",
+      "blocks": true,
+      "standOn": false
+    },
+    {
+      "id": "ember-living-bastion-v02-hollow",
+      "name": "Tronco oco",
+      "kit": "deepashen",
+      "model": "ember-living-bastion-v02-hollow",
+      "file": "/game/ember/deepashen/living-bastion-v02/hollow.glb",
+      "lod1": "/game/ember/deepashen/living-bastion-v02/hollow-lod1.glb",
+      "height": 9.8657,
+      "width": 18.4921,
+      "footprint": "one",
+      "section": "Santuário das Raízes",
+      "blocks": false,
+      "standOn": true,
+      "light": {
+        "color": [
+          0.34,
+          0.51,
+          0.82
+        ],
+        "intensity": 3,
+        "radius": 7,
+        "flicker": 0,
+        "minHeight": 7.8,
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "ember-living-bastion-v02-knot",
+      "name": "Nó de seiva",
+      "kit": "deepashen",
+      "model": "ember-living-bastion-v02-knot",
+      "file": "/game/ember/deepashen/living-bastion-v02/knot.glb",
+      "lod1": "/game/ember/deepashen/living-bastion-v02/knot-lod1.glb",
+      "height": 3.6615,
+      "width": 1.8127,
+      "footprint": "one",
+      "section": "Santuário das Raízes",
+      "blocks": true,
+      "standOn": false,
+      "light": {
+        "color": [
+          1,
+          0.219,
+          0.047
+        ],
+        "intensity": 6,
+        "radius": 5.9,
+        "flicker": 0,
+        "minHeight": 1.93,
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "ember-living-bastion-v02-knot-dim",
+      "name": "Nó de seiva fraco",
+      "kit": "deepashen",
+      "model": "ember-living-bastion-v02-knot-dim",
+      "file": "/game/ember/deepashen/living-bastion-v02/knot-dim.glb",
+      "lod1": "/game/ember/deepashen/living-bastion-v02/knot-dim-lod1.glb",
+      "height": 3.6615,
+      "width": 1.8127,
+      "footprint": "one",
+      "section": "Santuário das Raízes",
+      "blocks": true,
+      "standOn": false,
+      "light": {
+        "color": [
+          1,
+          0.219,
+          0.047
+        ],
+        "intensity": 3,
+        "radius": 5,
+        "flicker": 0,
+        "minHeight": 1.93,
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "ember-living-bastion-v02-knot-hot",
+      "name": "Nó de seiva intenso",
+      "kit": "deepashen",
+      "model": "ember-living-bastion-v02-knot-hot",
+      "file": "/game/ember/deepashen/living-bastion-v02/knot-hot.glb",
+      "lod1": "/game/ember/deepashen/living-bastion-v02/knot-hot-lod1.glb",
+      "height": 3.6615,
+      "width": 1.8127,
+      "footprint": "one",
+      "section": "Santuário das Raízes",
+      "blocks": true,
+      "standOn": false,
+      "light": {
+        "color": [
+          1,
+          0.219,
+          0.047
+        ],
+        "intensity": 9,
+        "radius": 6.5,
+        "flicker": 0,
+        "minHeight": 1.93,
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "ember-living-bastion-v02-pool",
+      "name": "Poça de seiva",
+      "kit": "deepashen",
+      "model": "ember-living-bastion-v02-pool",
+      "file": "/game/ember/deepashen/living-bastion-v02/pool.glb",
+      "lod1": "/game/ember/deepashen/living-bastion-v02/pool-lod1.glb",
+      "height": 4.2089,
+      "width": 4.5409,
+      "footprint": "one",
+      "section": "Santuário das Raízes",
+      "blocks": false,
+      "standOn": true,
+      "light": {
+        "color": [
+          1,
+          0.219,
+          0.047
+        ],
+        "intensity": 14,
+        "radius": 8,
+        "flicker": 0,
+        "minHeight": 1.32,
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "ember-living-bastion-v02-relic1",
+      "name": "Restos engolidos 1",
+      "kit": "deepashen",
+      "model": "ember-living-bastion-v02-relic1",
+      "file": "/game/ember/deepashen/living-bastion-v02/relic1.glb",
+      "lod1": "/game/ember/deepashen/living-bastion-v02/relic1-lod1.glb",
+      "height": 4.5743,
+      "width": 2.8629,
+      "footprint": "one",
+      "section": "Santuário das Raízes",
+      "blocks": true,
+      "standOn": false
+    },
+    {
+      "id": "ember-living-bastion-v02-relic2",
+      "name": "Restos engolidos 2",
+      "kit": "deepashen",
+      "model": "ember-living-bastion-v02-relic2",
+      "file": "/game/ember/deepashen/living-bastion-v02/relic2.glb",
+      "lod1": "/game/ember/deepashen/living-bastion-v02/relic2-lod1.glb",
+      "height": 4.5743,
+      "width": 2.8629,
+      "footprint": "one",
+      "section": "Santuário das Raízes",
+      "blocks": true,
+      "standOn": false
+    },
+    {
+      "id": "ember-living-bastion-v02-relic3",
+      "name": "Restos engolidos 3",
+      "kit": "deepashen",
+      "model": "ember-living-bastion-v02-relic3",
+      "file": "/game/ember/deepashen/living-bastion-v02/relic3.glb",
+      "lod1": "/game/ember/deepashen/living-bastion-v02/relic3-lod1.glb",
+      "height": 4.5743,
+      "width": 2.6636,
+      "footprint": "one",
+      "section": "Santuário das Raízes",
+      "blocks": true,
+      "standOn": false
+    },
+    {
+      "id": "ember-living-bastion-v02-relic4",
+      "name": "Restos engolidos 4",
+      "kit": "deepashen",
+      "model": "ember-living-bastion-v02-relic4",
+      "file": "/game/ember/deepashen/living-bastion-v02/relic4.glb",
+      "lod1": "/game/ember/deepashen/living-bastion-v02/relic4-lod1.glb",
+      "height": 4.5743,
+      "width": 2.8629,
+      "footprint": "one",
+      "section": "Santuário das Raízes",
+      "blocks": true,
+      "standOn": false
+    },
+    {
+      "id": "ember-living-bastion-v02-relic5",
+      "name": "Restos engolidos 5",
+      "kit": "deepashen",
+      "model": "ember-living-bastion-v02-relic5",
+      "file": "/game/ember/deepashen/living-bastion-v02/relic5.glb",
+      "lod1": "/game/ember/deepashen/living-bastion-v02/relic5-lod1.glb",
+      "height": 4.5743,
+      "width": 2.6636,
+      "footprint": "one",
+      "section": "Santuário das Raízes",
+      "blocks": true,
+      "standOn": false
+    },
+    {
+      "id": "ember-living-bastion-v02-rock",
+      "name": "Rocha rachada",
+      "kit": "deepashen",
+      "model": "ember-living-bastion-v02-rock",
+      "file": "/game/ember/deepashen/living-bastion-v02/rock.glb",
+      "lod1": "/game/ember/deepashen/living-bastion-v02/rock-lod1.glb",
+      "height": 3.4277,
+      "width": 3.3827,
+      "footprint": "one",
+      "section": "Santuário das Raízes",
+      "blocks": true,
+      "standOn": false
+    },
+    {
+      "id": "ember-living-bastion-v02-royal",
+      "name": "Muralha da árvore real",
+      "kit": "deepashen",
+      "model": "ember-living-bastion-v02-royal",
+      "file": "/game/ember/deepashen/living-bastion-v02/royal.glb",
+      "lod1": "/game/ember/deepashen/living-bastion-v02/royal-lod1.glb",
+      "height": 29.7862,
+      "width": 7.64,
+      "footprint": "one",
+      "section": "Santuário das Raízes",
+      "blocks": true,
+      "standOn": false
+    },
+    {
+      "id": "ember-living-bastion-v02-stairs4",
+      "name": "Escada de raízes 4 m",
+      "kit": "deepashen",
+      "model": "ember-living-bastion-v02-stairs4",
+      "file": "/game/ember/deepashen/living-bastion-v02/stairs4.glb",
+      "lod1": "/game/ember/deepashen/living-bastion-v02/stairs4-lod1.glb",
+      "height": 6.0545,
+      "width": 5.9028,
+      "footprint": "one",
+      "section": "Santuário das Raízes",
+      "blocks": false,
+      "standOn": true
+    },
+    {
+      "id": "ember-living-bastion-v02-stairs8",
+      "name": "Escada de raízes 8 m",
+      "kit": "deepashen",
+      "model": "ember-living-bastion-v02-stairs8",
+      "file": "/game/ember/deepashen/living-bastion-v02/stairs8.glb",
+      "lod1": "/game/ember/deepashen/living-bastion-v02/stairs8-lod1.glb",
+      "height": 11.9347,
+      "width": 5.9342,
+      "footprint": "one",
+      "section": "Santuário das Raízes",
+      "blocks": false,
+      "standOn": true
+    },
+    {
+      "id": "ember-living-bastion-v02-stump1",
+      "name": "Toco partido 1",
+      "kit": "deepashen",
+      "model": "ember-living-bastion-v02-stump1",
+      "file": "/game/ember/deepashen/living-bastion-v02/stump1.glb",
+      "lod1": "/game/ember/deepashen/living-bastion-v02/stump1-lod1.glb",
+      "height": 2.4461,
+      "width": 2.7201,
+      "footprint": "one",
+      "section": "Santuário das Raízes",
+      "blocks": true,
+      "standOn": false
+    },
+    {
+      "id": "ember-living-bastion-v02-stump2",
+      "name": "Toco partido 2",
+      "kit": "deepashen",
+      "model": "ember-living-bastion-v02-stump2",
+      "file": "/game/ember/deepashen/living-bastion-v02/stump2.glb",
+      "lod1": "/game/ember/deepashen/living-bastion-v02/stump2-lod1.glb",
+      "height": 2.6442,
+      "width": 2.7201,
+      "footprint": "one",
+      "section": "Santuário das Raízes",
+      "blocks": true,
+      "standOn": false
+    },
+    {
+      "id": "ember-living-bastion-v02-stump3",
+      "name": "Toco partido 3",
+      "kit": "deepashen",
+      "model": "ember-living-bastion-v02-stump3",
+      "file": "/game/ember/deepashen/living-bastion-v02/stump3.glb",
+      "lod1": "/game/ember/deepashen/living-bastion-v02/stump3-lod1.glb",
+      "height": 2.8883,
+      "width": 2.7201,
+      "footprint": "one",
+      "section": "Santuário das Raízes",
+      "blocks": true,
+      "standOn": false
+    },
+    {
+      "id": "ember-living-bastion-v02-throne",
+      "name": "Trono e coroa engolida",
+      "kit": "deepashen",
+      "model": "ember-living-bastion-v02-throne",
+      "file": "/game/ember/deepashen/living-bastion-v02/throne.glb",
+      "lod1": "/game/ember/deepashen/living-bastion-v02/throne-lod1.glb",
+      "height": 30.1864,
+      "width": 13.6654,
+      "footprint": "one",
+      "section": "Santuário das Raízes",
+      "blocks": true,
+      "standOn": false,
+      "light": {
+        "color": [
+          1,
+          0.219,
+          0.047
+        ],
+        "intensity": 21,
+        "radius": 10,
+        "flicker": 0,
+        "minHeight": 4.2,
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "ember-living-bastion-v02-tower",
+      "name": "Torre de tronco",
+      "kit": "deepashen",
+      "model": "ember-living-bastion-v02-tower",
+      "file": "/game/ember/deepashen/living-bastion-v02/tower.glb",
+      "lod1": "/game/ember/deepashen/living-bastion-v02/tower-lod1.glb",
+      "height": 21.5504,
+      "width": 10.7848,
+      "footprint": "one",
+      "section": "Santuário das Raízes",
+      "blocks": true,
+      "standOn": false
+    },
+    {
+      "id": "ember-living-bastion-v02-trace",
+      "name": "Rastro de seiva",
+      "kit": "deepashen",
+      "model": "ember-living-bastion-v02-trace",
+      "file": "/game/ember/deepashen/living-bastion-v02/trace.glb",
+      "lod1": "/game/ember/deepashen/living-bastion-v02/trace-lod1.glb",
+      "height": 0.3272,
+      "width": 3.835,
+      "footprint": "one",
+      "section": "Santuário das Raízes",
+      "blocks": false,
+      "standOn": true
+    },
+    {
+      "id": "ember-living-bastion-v02-vault-high",
+      "name": "Teto da nave real",
+      "kit": "deepashen",
+      "model": "ember-living-bastion-v02-vault-high",
+      "file": "/game/ember/deepashen/living-bastion-v02/vault-high.glb",
+      "lod1": "/game/ember/deepashen/living-bastion-v02/vault-high-lod1.glb",
+      "height": 29.8703,
+      "width": 9.9335,
+      "footprint": "one",
+      "section": "Santuário das Raízes",
+      "blocks": false,
+      "standOn": true,
+      "light": {
+        "color": [
+          0.34,
+          0.51,
+          0.82
+        ],
+        "intensity": 3,
+        "radius": 7,
+        "flicker": 0,
+        "minHeight": 6,
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "ember-living-bastion-v02-vault-low",
+      "name": "Teto baixo das galerias",
+      "kit": "deepashen",
+      "model": "ember-living-bastion-v02-vault-low",
+      "file": "/game/ember/deepashen/living-bastion-v02/vault-low.glb",
+      "lod1": "/game/ember/deepashen/living-bastion-v02/vault-low-lod1.glb",
+      "height": 5.8562,
+      "width": 9.9335,
+      "footprint": "one",
+      "section": "Santuário das Raízes",
+      "blocks": false,
+      "standOn": true
+    },
+    {
+      "id": "ember-living-bastion-v02-veil",
+      "name": "Passagem entre raízes",
+      "kit": "deepashen",
+      "model": "ember-living-bastion-v02-veil",
+      "file": "/game/ember/deepashen/living-bastion-v02/veil.glb",
+      "lod1": "/game/ember/deepashen/living-bastion-v02/veil-lod1.glb",
+      "height": 7.0061,
+      "width": 4.9452,
+      "footprint": "one",
+      "section": "Santuário das Raízes",
+      "blocks": false,
+      "standOn": true
+    },
+    {
+      "id": "ember-living-bastion-v02-wall0",
+      "name": "Muralha reta",
+      "kit": "deepashen",
+      "model": "ember-living-bastion-v02-wall0",
+      "file": "/game/ember/deepashen/living-bastion-v02/wall0.glb",
+      "lod1": "/game/ember/deepashen/living-bastion-v02/wall0-lod1.glb",
+      "height": 10.416,
+      "width": 7.5832,
+      "footprint": "one",
+      "section": "Santuário das Raízes",
+      "blocks": true,
+      "standOn": false
+    },
+    {
+      "id": "ember-living-bastion-v02-wall30",
+      "name": "Muralha curva 30°",
+      "kit": "deepashen",
+      "model": "ember-living-bastion-v02-wall30",
+      "file": "/game/ember/deepashen/living-bastion-v02/wall30.glb",
+      "lod1": "/game/ember/deepashen/living-bastion-v02/wall30-lod1.glb",
+      "height": 10.7587,
+      "width": 7.5832,
+      "footprint": "one",
+      "section": "Santuário das Raízes",
+      "blocks": true,
+      "standOn": false
+    },
+    {
+      "id": "ember-living-bastion-v02-wall60",
+      "name": "Muralha curva 60°",
+      "kit": "deepashen",
+      "model": "ember-living-bastion-v02-wall60",
+      "file": "/game/ember/deepashen/living-bastion-v02/wall60.glb",
+      "lod1": "/game/ember/deepashen/living-bastion-v02/wall60-lod1.glb",
+      "height": 10.6983,
+      "width": 7.5832,
+      "footprint": "one",
+      "section": "Santuário das Raízes",
+      "blocks": true,
+      "standOn": false
+    }
+  ],
+  "trunks": {
+    "ember-living-bastion-v02-arch": {
+      "x": -0.00637,
+      "z": -0.02088
+    },
+    "ember-living-bastion-v02-gallery": {
+      "x": -0.03341,
+      "z": -1.31404
+    },
+    "ember-living-bastion-v02-hollow": {
+      "x": -0.09953,
+      "z": 5e-05
+    },
+    "ember-living-bastion-v02-royal": {
+      "x": -0.11118,
+      "z": -3.93056
+    },
+    "ember-living-bastion-v02-throne": {
+      "x": -0.01695,
+      "z": 1.12908
+    },
+    "ember-living-bastion-v02-tower": {
+      "x": -0.00177,
+      "z": 0.07299
+    }
+  }
+}

@@ -12,6 +12,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy
 import bmesh
 import numpy as np
+import emberlib
 from emberlib import *  # noqa
 
 argv = sys.argv[sys.argv.index('--') + 1:]
@@ -24,6 +25,10 @@ def opt(flag, default):
 
 up_axis, roughness, metallic, turn = opt('--up-axis', 'Z'), opt('--roughness', 0.45), opt('--metallic', 0.5), opt('--turn', 0.0)
 ratio = opt('--decimate', 0.25)
+footprint = opt('--footprint-hexes', 0)
+if '--output-root' in argv:
+    ROOT = os.path.abspath(argv[argv.index('--output-root') + 1]).replace(chr(92), '/')
+    emberlib.ROOT = ROOT
 
 reset()
 bpy.ops.wm.obj_import(filepath=obj_path, forward_axis='NEGATIVE_Z' if up_axis == 'Y' else 'Y', up_axis=up_axis)
@@ -68,6 +73,16 @@ if ratio < 1.0:
     bpy.ops.object.modifier_apply(modifier=md.name)
 zs = [v.co.z for v in o.data.vertices]
 s = height / (max(zs) - min(zs))
+if footprint:
+    if footprint > 1 or name == 'porteira-solid':
+        xy = np.asarray([v.co[:2] for v in o.data.vertices])
+        eigenvectors = np.linalg.eigh(np.cov(xy.T))[1]
+        axis = eigenvectors[:, -1]
+        o.rotation_euler = (0.0, 0.0, -math.atan2(float(axis[1]), float(axis[0])))
+        apply_transform(o)
+    xs = [v.co.x for v in o.data.vertices]
+    ys = [v.co.y for v in o.data.vertices]
+    s = min(s, math.sqrt(3) * footprint / (max(xs) - min(xs)), 1.48 / (max(ys) - min(ys)))
 o.scale = (s, s, s)
 apply_transform(o)
 ground(o)
@@ -106,13 +121,17 @@ def preview(prefix):
     s.display.shading.color_type = 'TEXTURE'
     s.render.resolution_x = s.render.resolution_y = 512
     s.world = bpy.data.worlds.new('preview')
+    s.world.color = (0, 0, 0)
+    s.display.shading.background_type = 'WORLD'
+    s.display.shading.show_shadows = False
+    s.render.film_transparent = False
     cam = bpy.data.objects.new('preview', bpy.data.cameras.new('preview'))
     s.collection.objects.link(cam)
     s.camera = cam
     co = [v.co for v in o.data.vertices]
     c = Vector((0.0, 0.0, max(v.z for v in co) * 0.5))
     d = max(max(v.z for v in co), max(abs(v.x) for v in co) * 2, max(abs(v.y) for v in co) * 2) * 1.9
-    for i, az in enumerate((0, 90, 180, 270)):
+    for i, az in enumerate((32, 122, 212, 302)):
         a = math.radians(az)
         cam.location = c + Vector((math.sin(a) * d, -math.cos(a) * d, d * 0.3))
         cam.rotation_euler = (c - cam.location).to_track_quat('-Z', 'Y').to_euler()

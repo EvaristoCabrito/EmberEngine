@@ -5280,6 +5280,7 @@
       7,
       6
     ],
-    "emberTiles": "deep-ashen-v01"
+    "emberTiles": "deep-ashen-v01",
+    "groundImage": "deep-ashen-charcoal-ground-v01.jpg"
   }
 }

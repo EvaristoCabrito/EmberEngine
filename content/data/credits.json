@@ -1,0 +1,34 @@
+{
+  "about": "The title menu's Créditos window (apps/sandbox/EmberMenus.h CreditsModal): blocks top to bottom. game = the big name; p = a line (strong: centred, bright); h3 = a section heading; entry = a name in bold and its lines (url lines in the accent colour).",
+  "pt": { "title": "Créditos", "close": "Fechar" },
+  "en": { "title": "Credits", "close": "Close" },
+  "blocks": [
+    { "t": "game", "text": "EMBER ASHES" },
+    { "t": "p", "text": "Developed by Unlimited Data Games", "strong": true },
+    { "t": "h3", "text": "Proprietary Technologies" },
+    { "t": "entry", "name": "Ember Engine", "lines": [
+      "Proprietary game engine developed by Unlimited Data Games."
+    ] },
+    { "t": "entry", "name": "MateforU", "lines": [
+      "Proprietary GPU-accelerated video matting, temporal alpha refinement and sprite extraction technology developed by Unlimited Data Games, specifically designed for the Ember Ashes production pipeline."
+    ] },
+    { "t": "h3", "text": "Third-Party Assets & Technologies" },
+    { "t": "entry", "name": "Poly Haven", "lines": [
+      "Selected environmental assets, 3D models, textures and materials provided by Poly Haven and its contributing artists.",
+      "Creative Commons CC0 1.0 Universal."
+    ], "url": "https://polyhaven.com" },
+    { "t": "entry", "name": "Hyper3D — Rodin", "lines": [
+      "3D environmental asset generation technology developed by Deemos."
+    ], "url": "https://hyper3d.ai" },
+    { "t": "entry", "name": "Tripo AI", "lines": [
+      "3D asset generation and reconstruction technology."
+    ], "url": "https://www.tripo3d.ai" },
+    { "t": "entry", "name": "TripoSR", "lines": [
+      "Open-source 3D reconstruction technology developed by Tripo AI and Stability AI.",
+      "MIT License."
+    ], "url": "https://github.com/VAST-AI-Research/TripoSR" },
+    { "t": "h3", "text": "Special Thanks" },
+    { "t": "p", "text": "To the independent artists, researchers, open-source developers and contributors whose work helps bring the world of Mordavia to life." },
+    { "t": "p", "text": "© Unlimited Data Games. All rights reserved.", "strong": true }
+  ]
+}

@@ -34,6 +34,14 @@
       "atk": 0,
       "passable": false
     },
+    "shallowWater": {
+      "id": "shallowWater",
+      "name": "Água rasa",
+      "moveCost": 2,
+      "def": 0,
+      "atk": 0,
+      "passable": true
+    },
     "ember": {
       "id": "ember",
       "name": "Brasa",
@@ -19450,10 +19458,6 @@
       "footprintH": null,
       "footprintOffsets": [
         {
-          "dx": -1,
-          "dy": 0
-        },
-        {
           "dx": 0,
           "dy": 0
         },
@@ -22696,7 +22700,7 @@
       },
       "minRange": 1,
       "maxRange": 1,
-      "mov": 5,
+      "mov": 0,
       "boss": true,
       "undead": false,
       "summon": false,
@@ -31169,7 +31173,7 @@
       "name": "Boi Morto-vivo",
       "role": "Morto-vivo",
       "sprite": "undeadOx",
-      "size": 4,
+      "size": 2,
       "footprintW": null,
       "footprintH": null,
       "footprintOffsets": [
@@ -31180,14 +31184,6 @@
         {
           "dx": 1,
           "dy": 0
-        },
-        {
-          "dx": 0,
-          "dy": -1
-        },
-        {
-          "dx": 1,
-          "dy": -1
         }
       ],
       "resistances": {},
@@ -66953,8 +66949,13 @@
     "Isolde": "isolde-veo",
     "Vespera": "vespera",
     "Isolde V1": "isolde-veo",
+    "VossFinal": "vossfinal",
+    "Voss EX": "vossex",
     "OldNeera": "oldNeera",
-    "OldNeeraV1": "oldNeeraV1"
+    "OldNeeraV1": "oldNeeraV1",
+    "Isolde V3": "isolde-v3",
+    "Kael V1": "kaelFinal",
+    "Neera V1": "neeraV1"
   },
   "campaignHeroClasses": {
     "Kael": "vanguard",
@@ -69308,25 +69309,6 @@
       "rockStyle": null
     },
     "wilds-abandoned-cart": {
-      "footprint": [
-        {
-          "dx": 0,
-          "dy": 0
-        },
-        {
-          "dx": 1,
-          "dy": 0
-        }
-      ],
-      "blockingFootprint": null,
-      "architectureSpan": 0,
-      "model3d": null,
-      "doorStyle": null,
-      "tile": null,
-      "exitKind": null,
-      "rockStyle": null
-    },
-    "wilds-candle-menhir": {
       "footprint": [
         {
           "dx": 0,
@@ -74830,6 +74812,66 @@
       "tile": null,
       "exitKind": null,
       "rockStyle": null
+    },
+    "ember-farmfields-fence-run-solid": {
+      "footprint": [
+        {
+          "dx": 0,
+          "dy": 0
+        }
+      ],
+      "blockingFootprint": null,
+      "architectureSpan": 0,
+      "model3d": "prop",
+      "doorStyle": null,
+      "tile": null,
+      "exitKind": null,
+      "rockStyle": null
+    },
+    "ember-farmfields-haystack-solid": {
+      "footprint": [
+        {
+          "dx": 0,
+          "dy": 0
+        }
+      ],
+      "blockingFootprint": null,
+      "architectureSpan": 0,
+      "model3d": "prop",
+      "doorStyle": null,
+      "tile": null,
+      "exitKind": null,
+      "rockStyle": null
+    },
+    "ember-farmfields-hedge-run-solid": {
+      "footprint": [
+        {
+          "dx": 0,
+          "dy": 0
+        }
+      ],
+      "blockingFootprint": null,
+      "architectureSpan": 0,
+      "model3d": "prop",
+      "doorStyle": null,
+      "tile": null,
+      "exitKind": null,
+      "rockStyle": null
+    },
+    "ember-farmfields-stonewall-run-solid": {
+      "footprint": [
+        {
+          "dx": 0,
+          "dy": 0
+        }
+      ],
+      "blockingFootprint": null,
+      "architectureSpan": 0,
+      "model3d": "prop",
+      "doorStyle": null,
+      "tile": null,
+      "exitKind": null,
+      "rockStyle": null
     }
   },
   "decorSets": {
@@ -74956,7 +74998,11 @@
       "city-stone-banner-wall",
       "city-wattle-fence",
       "city-wooden-barricade",
-      "wooden-barricade-1"
+      "wooden-barricade-1",
+      "ember-farmfields-fence-run-solid",
+      "ember-farmfields-haystack-solid",
+      "ember-farmfields-hedge-run-solid",
+      "ember-farmfields-stonewall-run-solid"
     ]
   },
   "doorVariants": {
@@ -86178,6 +86224,8 @@
     "shieldBash": "physical",
     "poisonBreath": "poison",
     "tendrilSwipe": "physical",
+    "areaStrike": "physical",
+    "emberAreaStrike": "physical",
     "burningHands": "fire",
     "createFoodAndWater": "utility",
     "turnUndead": "holy"
@@ -86273,7 +86321,7 @@
       ],
       "carnivorousPlantAttack": [
         {
-          "file": "CarnivorousPlantATT001.mp3",
+          "file": "CarnivorousPlantATT002.mp3",
           "volume": 0.55,
           "offset": 0,
           "delay": 0,
@@ -86282,7 +86330,7 @@
       ],
       "carnivorousPlantCast": [
         {
-          "file": "CarnivorousPlantCast001.mp3",
+          "file": "CarnivorousPlantCast002.mp3",
           "volume": 0.55,
           "offset": 0,
           "delay": 0,
@@ -86291,7 +86339,7 @@
       ],
       "carnivorousPlantHit": [
         {
-          "file": "CarnivorousPlantHit001.mp3",
+          "file": "CarnivorousPlantHit002.mp3",
           "volume": 0.55,
           "offset": 0,
           "delay": 0,
@@ -86300,7 +86348,7 @@
       ],
       "carnivorousPlantDeath": [
         {
-          "file": "CarnivorousPlantDeath001.mp3",
+          "file": "CarnivorousPlantDeath002.mp3",
           "volume": 0.55,
           "offset": 0,
           "delay": 0,
@@ -86309,7 +86357,7 @@
       ],
       "saplingAttack": [
         {
-          "file": "SaplingATT001.mp3",
+          "file": "SaplingATT002.mp3",
           "volume": 0.55,
           "offset": 0,
           "delay": 0,
@@ -86318,7 +86366,7 @@
       ],
       "saplingCast": [
         {
-          "file": "SaplingCast001.mp3",
+          "file": "SaplingCast002.mp3",
           "volume": 0.55,
           "offset": 0,
           "delay": 0,
@@ -86327,7 +86375,7 @@
       ],
       "saplingHit": [
         {
-          "file": "SaplingHit001.mp3",
+          "file": "SaplingHit002.mp3",
           "volume": 0.55,
           "offset": 0,
           "delay": 0,
@@ -86336,7 +86384,7 @@
       ],
       "saplingDeath": [
         {
-          "file": "SaplingDeath001.mp3",
+          "file": "SaplingDeath002.mp3",
           "volume": 0.55,
           "offset": 0,
           "delay": 0,
@@ -86345,7 +86393,7 @@
       ],
       "saplingWalk": [
         {
-          "file": "SaplingWalk001.mp3",
+          "file": "SaplingWalk002.mp3",
           "volume": 0.45,
           "offset": 0,
           "delay": 0,
@@ -86527,6 +86575,98 @@
       "arrowRelease:neera": []
     },
     "monster": {
+      "isolde-v3": {
+        "attack": [
+          {
+            "file": "IsoldeCast001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "cast": [
+          {
+            "file": "IsoldeCast001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "walk": [
+          {
+            "file": "IsoldeWalk001.mp3",
+            "volume": 0.45,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "death": [
+          {
+            "file": "IsoldeDeath001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "hit": [
+          {
+            "file": "IsoldeV3Hit001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "block": [
+          {
+            "file": "IsoldeBlock001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "cantrip": [
+          {
+            "file": "IsoldeV3Cantrip001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "castFinal": [
+          {
+            "file": "IsoldeV3CastFinal001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "staffThrust": [
+          {
+            "file": "IsoldeV3StaffThrust001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "reflect": [
+          {
+            "file": "IsoldeV3Reflect001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ]
+      },
       "vespera": {
         "attack": [
           {
@@ -86558,6 +86698,51 @@
         "death": [
           {
             "file": "VesperaDeath001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "specialAttack": [
+          {
+            "file": "VesperaSpecial001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "specialAttack2": [
+          {
+            "file": "VesperaSpecial2001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "shieldBash": [
+          {
+            "file": "VesperaShieldBash001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "heal": [
+          {
+            "file": "VesperaHeal001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "block": [
+          {
+            "file": "VesperaBlock001.mp3",
             "volume": 0.55,
             "offset": 0,
             "delay": 0,
@@ -87292,6 +87477,24 @@
             "delay": 0,
             "exclusive": true
           }
+        ],
+        "hit": [
+          {
+            "file": "EmberedWraithHit001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "death": [
+          {
+            "file": "EmberedWraithDeath001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
         ]
       },
       "RoccoTheBird": {
@@ -87372,6 +87575,33 @@
         "cast": [
           {
             "file": "AldricCast001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "specialAttack": [
+          {
+            "file": "AldricSpecial001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "nonDamageSkill": [
+          {
+            "file": "AldricBuff001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "block": [
+          {
+            "file": "AldricBlock001.mp3",
             "volume": 0.55,
             "offset": 0,
             "delay": 0,
@@ -87572,7 +87802,7 @@
       "kaelFinal": {
         "walk": [
           {
-            "file": "KaelV3Walk001.mp3",
+            "file": "KaelWalk003.mp3",
             "volume": 0.45,
             "offset": 0,
             "delay": 0,
@@ -87591,6 +87821,33 @@
         "death": [
           {
             "file": "KaelV3Death001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "nonDamageSkill": [
+          {
+            "file": "KaelBuff001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "block": [
+          {
+            "file": "KaelBlock001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "emote08": [
+          {
+            "file": "KaelEmote08001.mp3",
             "volume": 0.55,
             "offset": 0,
             "delay": 0,
@@ -87701,6 +87958,33 @@
             "delay": 0,
             "exclusive": true
           }
+        ],
+        "evade": [
+          {
+            "file": "NeeraEvade001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "backStab": [
+          {
+            "file": "NeeraBackStab001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "attackShort": [
+          {
+            "file": "NeeraAttackShort001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
         ]
       },
       "salazar": {
@@ -87733,7 +88017,7 @@
         ],
         "walk": [
           {
-            "file": "SalazarWalk-Balanced-High.mp3",
+            "file": "SalazarRightLoopR03Walk001.mp3",
             "volume": 0.45,
             "offset": 0,
             "delay": 0,
@@ -87752,6 +88036,15 @@
         "death": [
           {
             "file": "SalazarDeath001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "block": [
+          {
+            "file": "SalazarBlock001.mp3",
             "volume": 0.55,
             "offset": 0,
             "delay": 0,
@@ -87846,6 +88139,15 @@
         "death": [
           {
             "file": "VossDeath001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "block": [
+          {
+            "file": "VossBlock001.mp3",
             "volume": 0.55,
             "offset": 0,
             "delay": 0,
@@ -89907,6 +90209,15 @@
             "delay": 0,
             "exclusive": true
           }
+        ],
+        "block": [
+          {
+            "file": "IsoldeBlock001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
         ]
       },
       "telesm": {
@@ -90102,6 +90413,707 @@
           {
             "file": "GaramCast001.mp3",
             "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "specialAttack": [
+          {
+            "file": "GaramSpecial001.mp3",
+            "volume": 0.4,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "shieldBash": [
+          {
+            "file": "GaramShieldBash001.mp3",
+            "volume": 0.4,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "flankStep": [
+          {
+            "file": "GaramFlankStep001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "reckoning": [
+          {
+            "file": "GaramReckoning001.mp3",
+            "volume": 0.4,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "castMoon": [
+          {
+            "file": "GaramCastMoon001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "block": [
+          {
+            "file": "GaramBlock001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ]
+      },
+      "carnivorous-plant-001": {
+        "attack": [
+          {
+            "file": "CarnivorousPlantATT003.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "cast": [
+          {
+            "file": "CarnivorousPlantCast003.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "death": [
+          {
+            "file": "CarnivorousPlantDeath003.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "hit": [
+          {
+            "file": "CarnivorousPlantHit003.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ]
+      },
+      "sapling-001": {
+        "attack": [
+          {
+            "file": "SaplingATT003.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "cast": [
+          {
+            "file": "SaplingCast003.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "death": [
+          {
+            "file": "SaplingDeath003.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "hit": [
+          {
+            "file": "SaplingHit003.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "walk": [
+          {
+            "file": "SaplingWalk003.mp3",
+            "volume": 0.45,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ]
+      },
+      "vossfinal": {
+        "attack": [
+          {
+            "file": "VossFinalATT001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "cast": [
+          {
+            "file": "VossFinalCast001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "walk": [
+          {
+            "file": "VossFinalWalk001.mp3",
+            "volume": 0.45,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "block": [
+          {
+            "file": "VossBlock001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "counterStaff": [
+          {
+            "file": "VossFinalCounterStaff001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ]
+      },
+      "armored-lancer": {
+        "specialAttack": [
+          {
+            "file": "ArmoredLancerSpecial001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "hit": [
+          {
+            "file": "ArmoredLancerHit001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "death": [
+          {
+            "file": "ArmoredLancerDeath001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "walk": [
+          {
+            "file": "ArmoredLancerWalk001.mp3",
+            "volume": 0.45,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ]
+      },
+      "skeleton-warrior": {
+        "attack": [
+          {
+            "file": "SkeletonWarriorATT001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "cast": [
+          {
+            "file": "SkeletonWarriorCast001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "hit": [
+          {
+            "file": "SkeletonWarriorHit001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "death": [
+          {
+            "file": "SkeletonWarriorDeath001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "walk": [
+          {
+            "file": "SkeletonWarriorWalk001.mp3",
+            "volume": 0.45,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ]
+      },
+      "apostasis": {
+        "attack": [
+          {
+            "file": "ApostasisATT002.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "walk": [
+          {
+            "file": "ApostasisWalk002.mp3",
+            "volume": 0.45,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "cast": [
+          {
+            "file": "ApostasisCast001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "hit": [
+          {
+            "file": "ApostasisHit001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "death": [
+          {
+            "file": "ApostasisDeath001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ]
+      },
+      "familiar": {
+        "attack": [
+          {
+            "file": "FamiliarATT001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "walk": [
+          {
+            "file": "FamiliarWalk001.mp3",
+            "volume": 0.45,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "cast": [
+          {
+            "file": "FamiliarCast001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "hit": [
+          {
+            "file": "FamiliarHit001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "death": [
+          {
+            "file": "FamiliarDeath001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ]
+      },
+      "vossex": {
+        "ignite": [
+          {
+            "file": "VossEXIgnite001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "attack": [
+          {
+            "file": "VossEXATT001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "cast": [
+          {
+            "file": "VossEXCast001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "castBack": [
+          {
+            "file": "VossEXCastBack001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "hit": [
+          {
+            "file": "VossEXHit001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "specialAttack": [
+          {
+            "file": "VossEXSpecial001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "death": [
+          {
+            "file": "VossEXDeath001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "counterStaff": [
+          {
+            "file": "VossEXCounterStaff001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "counterStaffEX": [
+          {
+            "file": "VossEXCounterStaffEX001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "barrier": [
+          {
+            "file": "VossEXBarrier001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "block": [
+          {
+            "file": "VossEXBlock001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "walk": [
+          {
+            "file": "VossEXWalk001.mp3",
+            "volume": 0.45,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ]
+      },
+      "groks-aparition": {
+        "attack": [
+          {
+            "file": "GroksAparitionATT001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "hit": [
+          {
+            "file": "GroksAparitionHit001.mp3",
+            "volume": 0.4,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "walk": [
+          {
+            "file": "GroksAparitionWalk001.mp3",
+            "volume": 0.45,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "death": [
+          {
+            "file": "ApparitionDeath001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "cast": [
+          {
+            "file": "GroksAparitionCast001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ]
+      },
+      "rocco-firebird": {
+        "walk": [
+          {
+            "file": "RoccoFirebirdWalk001.mp3",
+            "volume": 0.45,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "hover": [
+          {
+            "file": "RoccoFirebirdHover001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "death": [
+          {
+            "file": "RoccoFirebirdDeath001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "hit": [
+          {
+            "file": "RoccoFirebirdHit001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "cast": [
+          {
+            "file": "RoccoFirebirdCast001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "attack": [
+          {
+            "file": "RoccoFirebirdATT001.mp3",
+            "volume": 0.4,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "cry": [
+          {
+            "file": "RoccoFirebirdCry001.mp3",
+            "volume": 0.4,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ]
+      },
+      "familiar2": {
+        "hit": [
+          {
+            "file": "GreaterFamiliarHit001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "death": [
+          {
+            "file": "GreaterFamiliarDeath001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ]
+      },
+      "neeraV1": {
+        "attack": [
+          {
+            "file": "NeeraV1ATT001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "attack2": [
+          {
+            "file": "NeeraV1ATT2001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "walk": [
+          {
+            "file": "NeeraV1Walk001.mp3",
+            "volume": 0.45,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "hit": [
+          {
+            "file": "NeeraV1Hit001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "death": [
+          {
+            "file": "NeeraV1Death001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ]
+      },
+      "lurking-horror": {
+        "attack": [
+          {
+            "file": "LurkingHorrorATT001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "cast": [
+          {
+            "file": "LurkingHorrorCast001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "hit": [
+          {
+            "file": "LurkingHorrorHit001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "death": [
+          {
+            "file": "LurkingHorrorDeath001.mp3",
+            "volume": 0.55,
+            "offset": 0,
+            "delay": 0,
+            "exclusive": true
+          }
+        ],
+        "walk": [
+          {
+            "file": "LurkingHorrorWalk001.mp3",
+            "volume": 0.45,
             "offset": 0,
             "delay": 0,
             "exclusive": true

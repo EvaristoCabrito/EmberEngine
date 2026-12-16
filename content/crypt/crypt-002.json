@@ -1,0 +1,189 @@
+{
+  "_doc": "Luz da cripta, look 002. The user, 2026-12-10, after seeing 001 and the first 002: the light must EXIST for real (react with the scenery, light the floor, the units and the objects), never fat floating particles, and it must come out of the painted windows of the scenery, not out of nowhere; the painted bright points may still darken with the hour. So: each map names the painted window of its painting ('sources': image file -> u, v in the picture) and its holes ('holes': the hexagon where the light lands, its shape). The game's directional light becomes a light coming from that window's direction (the painting stands still in the world, so that direction is fixed), at the hour's colour and level (sun by day, moon by night, the game's default clock, the weather); a shadow-only slab with the holes cut out (engine/render/CryptRoof.h) lets it in only there: a lit patch with the hole's shape, units and objects casting their shadows in it. The visible beam (crypt001.hlsl CSAir, no dust: dust.amount 0) runs from the patch up towards the painted window and fades in from its far top. A painting with no 'sources' entry falls back to the real sun/moon direction. Record: looks/crypt/README.md.",
+  "look": "002",
+  "enabled": true,
+  "stage": "a+b",
+  "roof": {
+    "_about": "strength: the patch's light on the floor at full key (noon, clear), display units; the key's level by hour and weather multiplies it. ceilingHeight: the shadow slab's height above the floor. beamHeight: how far up the visible beam runs towards the painted window. minDegrees / fullDegrees / flattestDegrees: only for the fallback (a painting with no source): the real key fades in between the first two altitudes and its ray never lies flatter than the third. shaft: the atmosphere's share of this light (0: the beam is the look's own). keyFloor: the least the light ever falls to, as a share of noon (it may darken with the hour, it never goes out).",
+    "strength": 16.0,
+    "ceilingHeight": 6.0,
+    "minDegrees": 5.0,
+    "fullDegrees": 16.0,
+    "flattestDegrees": 22.0,
+    "shaft": 0.0,
+    "beamHeight": 30.0,
+    "keyFloor": 0.2
+  },
+  "_painted": "Os pontos claros do fundo e do teto pintados. lumFrom..lumTo: de que claridade (0..1, como se vê na imagem) um ponto começa a seguir a hora até seguir por inteiro. warmCut: pontos quentes (velas pintadas) ficam de fora. fromDegrees: só acima desta elevação (o chão pintado abaixo fica como é).",
+  "painted": {
+    "lumFrom": 0.2,
+    "lumTo": 0.4,
+    "warmCut": 0.12,
+    "fromDegrees": -2.0,
+    "fadeDegrees": 1.5
+  },
+  "_hour": "Cor e força pela hora (1 = o meio-dia, a pintura como foi pintada). lowSunDegrees: até onde o sol conta como baixo (cor de amanhecer / entardecer).",
+  "hour": {
+    "noon": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "dawn": [
+      1.0,
+      0.74,
+      0.72
+    ],
+    "dusk": [
+      1.0,
+      0.68,
+      0.38
+    ],
+    "twilight": [
+      0.52,
+      0.58,
+      0.82
+    ],
+    "moon": [
+      0.62,
+      0.72,
+      1.0
+    ],
+    "stars": [
+      0.5,
+      0.58,
+      0.85
+    ],
+    "overcast": [
+      0.8,
+      0.82,
+      0.86
+    ],
+    "lightning": [
+      0.85,
+      0.9,
+      1.0
+    ],
+    "lowSunDegrees": 30.0,
+    "lowSunLevel": 0.8,
+    "twilightLevel": 0.16,
+    "moonLevel": 0.26,
+    "starLevel": 0.045,
+    "overcastLevel": 0.5,
+    "lightningLevel": 1.6
+  },
+  "_beam": "Os feixes. strength: a força da mancha no chão ao meio-dia. width: multiplica o raio de todo furo. air: a força do feixe no ar. skyShare: a luz difusa do céu que desce reta pelo furo, em parte da força do feixe. minDegrees..fullDegrees: a altura do sol / da lua em que o feixe começa a entrar e em que entra inteiro. frestaFrom / frestaTo: a fresta lateral só recebe luz com o astro entre essas alturas.",
+  "beam": {
+    "strength": 7.0,
+    "width": 1.0,
+    "air": 0.035,
+    "skyShare": 0.0,
+    "minDegrees": 5.0,
+    "fullDegrees": 16.0,
+    "frestaFrom": 2.0,
+    "frestaTo": 32.0,
+    "streaks": 0.45,
+    "topFade": 0.55
+  },
+  "_dust": "Poeira dentro dos feixes (só aparece onde a luz passa). amount 0 = sem poeira.",
+  "dust": {
+    "amount": 0.0,
+    "size": 0.3,
+    "drift": 0.05
+  },
+  "_bounce": "Luz indireta: o chão onde a luz bate rebate um pouco em volta (parte da força do feixe; alcance em unidades).",
+  "bounce": {
+    "strength": 0.12,
+    "range": 14.0
+  },
+  "_shadows": "Escuridão fora dos feixes: multiplica a luz de preenchimento da sala (1 = como o mapa é hoje, 0 = breu fora dos feixes e das chamas).",
+  "shadows": {
+    "fill": 1.0
+  },
+  "_weather": "Clima da superfície pelos furos. cloudPass: quanto uma nuvem que passa tira do feixe; cloudSeconds: o tempo de uma passagem. overcastBeam: o que sobra do feixe com o céu fechado. rain / snow: as colunas que caem sob os furos (0 = nada). windDust: o vento enche os feixes de partículas.",
+  "weather": {
+    "cloudPass": 0.75,
+    "cloudSeconds": 11.0,
+    "overcastBeam": 0.14,
+    "overcastSky": 2.2,
+    "rain": 0.0,
+    "rainColor": [
+      0.6,
+      0.66,
+      0.78
+    ],
+    "rainSpeed": 11.0,
+    "snow": 0.0,
+    "snowColor": [
+      0.92,
+      0.95,
+      1.0
+    ],
+    "snowSpeed": 1.1,
+    "windDust": 0.0,
+    "rainDim": 0.3
+  },
+  "_quality": "Alta: feixes no ar, poeira, luz indireta, chuva e neve pelos furos. Média: feixes simples, menos poeira, sem luz indireta, sem chuva / neve. Baixa: só as manchas de luz no chão (e os pontos pintados), sem feixes no ar e sem partículas.",
+  "quality": {
+    "low": {
+      "air": false,
+      "dust": 0.0,
+      "dustSteps": 0,
+      "bounce": false,
+      "streaks": false,
+      "precipitation": false
+    },
+    "medium": {
+      "air": true,
+      "dust": 0.5,
+      "dustSteps": 2,
+      "bounce": false,
+      "streaks": false,
+      "precipitation": false
+    },
+    "high": {
+      "air": true,
+      "dust": 1.0,
+      "dustSteps": 4,
+      "bounce": true,
+      "streaks": true,
+      "precipitation": true
+    }
+  },
+  "_maps": "Os mapas que usam o teto furado e os furos de cada um (col, row = o hexágono sob o furo; radius em unidades; tipos: oculo, desabamento, rachadura, grade, fresta). rachadura: length e angle (graus). fresta: inward = para onde a luz entra na sala (graus; 0 = +x, 90 = +z).",
+  "maps": {
+    "_about": "Per map: 'sources' = the painted window the light comes out of, per painting file (u, v: its centre in the picture, 0..1, measured on the image); 'holes' = one record per opening: the hexagon where its light lands on the floor, type (oculo / desabamento / rachadura / grade), radius, length and angle for the long ones.",
+    "cemiterio-esquecidos-mausoleu": {
+      "sources": {
+        "cemiterio-cripta1-v02.jpg": {
+          "u": 0.505,
+          "v": 0.585
+        }
+      },
+      "holes": [
+        {
+          "type": "oculo",
+          "col": 26,
+          "row": 16,
+          "radius": 5.0
+        }
+      ]
+    },
+    "cemiterio-esquecidos-cripta": {
+      "sources": {
+        "cemiterio-cripta2-v02.jpg": {
+          "u": 0.51,
+          "v": 0.695
+        }
+      },
+      "holes": [
+        {
+          "type": "desabamento",
+          "col": 28,
+          "row": 17,
+          "radius": 4.0
+        }
+      ]
+    }
+  }
+}

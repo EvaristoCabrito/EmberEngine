@@ -30,76 +30,78 @@
    "pattern": "content/sprites/aldric-veo/base-r01/base-{}.png"
   },
   "atk": {
-   "video": "Attachments/Aldric/AldricIdleATT.mp4",
-   "first": 126,
-   "last": 204,
-   "colorMatch": "C:\\EmberEngineB\\build/video-cut/aldric/idle 0:119",
-   "bootRow": 1033,
+   "video": "Attachments/Aldric/AldricATTV2.mp4",
+   "first": 0,
+   "last": 142,
+   "colorMatch": "build/video-cut/redo-sonnet/aldric__idle-v3 0:142",
+   "bootRow": 1026,
    "bootRows": [
-    1029,
-    1039
+    1021,
+    1047
    ],
-   "figurePx": 883.0,
-   "bodyAt": 0.2362,
-   "frames": 79,
+   "sizeAtSeams": true,
+   "figurePx": 843.0,
+   "bodyAt": -0.2254,
+   "frames": 143,
    "frameMs": 41.666666666666664,
    "nat": [
-    1307,
-    986
+    1424,
+    941
    ],
    "crop": [
-    13,
+    324,
     5,
-    1289,
-    977
+    1095,
+    930
    ],
    "box": {
-    "w": 3.90619,
-    "h": 2.94683,
-    "foot": 0.02391
+    "w": 4.45781,
+    "h": 2.94579,
+    "foot": 0.04696
    },
-   "pattern": "content/sprites/aldric-veo/atk-r01/atk-{}.png",
-   "impact": 0.4304
+   "pattern": "content/sprites/aldric-veo/atk-fz1203/atk-{}.png",
+   "impact": 0.5105
   },
   "cast": {
-   "video": "Attachments/Aldric/AldricSpecialAndFall.mp4",
-   "first": 12,
-   "last": 112,
-   "colorMatch": "C:\\EmberEngineB\\build/video-cut/aldric/idle 0:119",
-   "bootRow": 1028,
+   "video": "Attachments/Aldric/AldricCastingRanged.mp4",
+   "first": 0,
+   "last": 142,
+   "colorMatch": "build/video-cut/redo-sonnet/aldric__idle-v3 0:142",
+   "bootRow": 1021,
    "bootRows": [
-    1024,
-    1032
+    1015,
+    1023
    ],
-   "figurePx": 928.0,
-   "bodyAt": 0.236,
-   "frames": 101,
+   "sizeAtSeams": true,
+   "figurePx": 842.0,
+   "bodyAt": -0.2241,
+   "frames": 143,
    "frameMs": 41.666666666666664,
    "nat": [
-    1830,
-    975
+    1948,
+    1080
    ],
    "crop": [
-    395,
-    6,
-    1435,
-    964
+    329,
+    1,
+    1591,
+    1079
    ],
    "box": {
-    "w": 5.20406,
-    "h": 2.77265,
-    "foot": 0.02275
+    "w": 6.10543,
+    "h": 3.38494,
+    "foot": 0.18178
    },
-   "pattern": "content/sprites/aldric-veo/cast-r01/cast-{}.png",
-   "impact": 0.5545
+   "pattern": "content/sprites/aldric-veo/cast-fz1203/cast-{}.png",
+   "impact": 0.4685
   },
   "move": {
    "video": "Attachments/Aldric/Aldric_walking_left_in_place_51472b70_1080p.mp4",
-   "first": 0,
-   "last": 142,
+   "first": 31,
+   "last": 139,
    "colorMatch": "C:\\EmberEngineB\\build/video-cut/aldric/idle 0:119",
-   "loopFirst": 0,
-   "loopLast": 142,
+   "loopFirst": 31,
+   "loopLast": 139,
    "seamSteps": NaN,
    "bootRow": 1049,
    "bodyDrift": [
@@ -107,32 +109,33 @@
     0
    ],
    "figurePx": 952.0,
-   "frames": 143,
+   "frames": 109,
    "frameMs": 41.666666666666664,
    "nat": [
-    771,
-    1049
+    610,
+    1047
    ],
    "crop": [
-    4,
+    6,
     5,
-    762,
-    1038
+    599,
+    1036
    ],
    "box": {
-    "w": 2.13726,
-    "h": 2.90789,
-    "foot": 0.03049
+    "w": 1.67033,
+    "h": 2.86694,
+    "foot": 0.03012
    },
-   "pattern": "content/sprites/aldric-veo/move-r01/move-{}.png"
+   "pattern": "content/sprites/aldric-veo/move-r01/move-{}.png",
+   "seamResize": 0.9878
   },
   "move-left": {
    "video": "Attachments/Aldric/Aldric_walking_left_in_place_51472b70_1080p.mp4",
-   "first": 0,
-   "last": 142,
+   "first": 31,
+   "last": 139,
    "colorMatch": "C:\\EmberEngineB\\build/video-cut/aldric/idle 0:119",
-   "loopFirst": 0,
-   "loopLast": 142,
+   "loopFirst": 31,
+   "loopLast": 139,
    "seamSteps": NaN,
    "bootRow": 1049,
    "bodyDrift": [
@@ -140,24 +143,25 @@
     0
    ],
    "figurePx": 952.0,
-   "frames": 143,
+   "frames": 109,
    "frameMs": 41.666666666666664,
    "nat": [
-    771,
-    1049
+    610,
+    1047
    ],
    "crop": [
     5,
     5,
-    762,
-    1038
+    599,
+    1036
    ],
    "box": {
-    "w": 2.13726,
-    "h": 2.90789,
-    "foot": 0.03049
+    "w": 1.67033,
+    "h": 2.86694,
+    "foot": 0.03012
    },
-   "pattern": "content/sprites/aldric-veo/move-left-r01/move-left-{}.png"
+   "pattern": "content/sprites/aldric-veo/move-left-r01/move-left-{}.png",
+   "seamResize": 0.9878
   },
   "hit": {
    "video": "Attachments/Aldric/AldricHitReactFinal.mp4",
@@ -285,44 +289,44 @@
   },
   "move-up": {
    "video": "Attachments/Aldric/AldricWalkupandDown.mp4",
-   "first": 0,
-   "last": 119,
+   "first": 30,
+   "last": 109,
    "colorMatch": "C:\\EmberEngineB\\build/video-cut/aldric/idle 0:119",
-   "loopFirst": 0,
-   "loopLast": 119,
+   "loopFirst": 30,
+   "loopLast": 109,
    "seamSteps": NaN,
-   "bootRow": 1052,
+   "bootRow": 1049,
    "bodyDrift": [
     0,
     0
    ],
    "figurePx": 1012.0,
-   "frames": 120,
+   "frames": 80,
    "frameMs": 41.666666666666664,
    "nat": [
     624,
-    1059
+    1055
    ],
    "crop": [
     5,
-    4,
+    5,
     614,
-    1051
+    1046
    ],
    "box": {
     "w": 1.62721,
-    "h": 2.76156,
+    "h": 2.75113,
     "foot": 0.02868
    },
    "pattern": "content/sprites/aldric-veo/move-up-r01/move-up-{}.png"
   },
   "move-down": {
    "video": "Attachments/Aldric/AldricWalkupandDown.mp4",
-   "first": 120,
-   "last": 239,
+   "first": 141,
+   "last": 225,
    "colorMatch": "C:\\EmberEngineB\\build/video-cut/aldric/idle 0:119",
-   "loopFirst": 120,
-   "loopLast": 239,
+   "loopFirst": 141,
+   "loopLast": 225,
    "seamSteps": NaN,
    "bootRow": 1064,
    "bodyDrift": [
@@ -330,7 +334,7 @@
     0
    ],
    "figurePx": 1021.0,
-   "frames": 120,
+   "frames": 85,
    "frameMs": 41.666666666666664,
    "nat": [
     711,
@@ -340,7 +344,7 @@
     4,
     0,
     702,
-    1074
+    1071
    ],
    "box": {
     "w": 1.83774,
@@ -348,6 +352,73 @@
     "foot": 0.03619
    },
    "pattern": "content/sprites/aldric-veo/move-down-r01/move-down-{}.png"
+  },
+  "special": {
+   "video": "Attachments/Aldric/AldricShortRangeSpecial.mp4",
+   "first": 0,
+   "last": 142,
+   "colorMatch": "build/video-cut/redo-sonnet/aldric__idle-v3 0:142",
+   "bootRow": 1021,
+   "bootRows": [
+    1019,
+    1026
+   ],
+   "sizeAtSeams": true,
+   "figurePx": 843.0,
+   "bodyAt": -0.2254,
+   "frames": 143,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    1270,
+    949
+   ],
+   "crop": [
+    46,
+    6,
+    1218,
+    938
+   ],
+   "box": {
+    "w": 3.97572,
+    "h": 2.97083,
+    "foot": 0.0313
+   },
+   "pattern": "content/sprites/aldric-veo/special-fz1203/special-{}.png",
+   "impact": 0.3636
+  },
+  "move-down-left": {
+   "video": "C:/Users/evari/Desktop/34walk/Aldric Isometric.mp4",
+   "first": 0,
+   "last": 142,
+   "colorMatch": "build/video-cut/redo-sonnet/aldric__idle-v3 0:142",
+   "sizeAtSeams": true,
+   "loopFirst": 0,
+   "loopLast": 142,
+   "seamSteps": NaN,
+   "bootRow": 1003,
+   "bodyDrift": [
+    0,
+    0
+   ],
+   "figurePx": 967.0,
+   "frames": 143,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    665,
+    1016
+   ],
+   "crop": [
+    4,
+    0,
+    656,
+    1010
+   ],
+   "box": {
+    "w": 1.81482,
+    "h": 2.77272,
+    "foot": 0.03275
+   },
+   "pattern": "content/sprites/aldric-veo/move-down-left-r1203/move-down-left-{}.png"
   }
  }
 }

@@ -4485,19 +4485,6 @@
       "triangles": 1552
     },
     {
-      "id": "ember-fire-candle-menhir",
-      "name": "Menir das velas 3D",
-      "kit": "fire",
-      "model": "ember-fire-candle-menhir",
-      "file": "/game/ember/fire/candle-menhir-v01.glb",
-      "height": 2.563,
-      "width": 1.87,
-      "footprint": "one",
-      "section": "Fogo 3D",
-      "blocks": false,
-      "triangles": 2328
-    },
-    {
       "id": "ember-fire-incense-burner",
       "name": "Incensário 3D",
       "kit": "fire",
@@ -4732,19 +4719,6 @@
       "triangles": 1552
     },
     {
-      "id": "ember-fire-v02-candle-menhir",
-      "name": "Menir das velas 3D",
-      "kit": "fire-v02",
-      "model": "ember-fire-v02-candle-menhir",
-      "file": "/game/ember/fire/candle-menhir-v02.glb",
-      "height": 2.563,
-      "width": 1.87,
-      "footprint": "one",
-      "section": "Fogo 3D",
-      "blocks": false,
-      "triangles": 2328
-    },
-    {
       "id": "ember-fire-v02-incense-burner",
       "name": "Incensário 3D",
       "kit": "fire-v02",
@@ -4886,6 +4860,2795 @@
       "section": "Madeira Morta",
       "blocks": true,
       "triangles": 1946
+    },
+    {
+      "id": "ember-mausoleum-ancestral-sarcophagus",
+      "name": "Sarcófago ancestral",
+      "kit": "mausoleum",
+      "model": "ember-mausoleum-ancestral-sarcophagus",
+      "file": "/game/ember/mausoleum/ancestral-sarcophagus-v01.glb",
+      "height": 0.895,
+      "width": 1.58,
+      "footprint": "one",
+      "section": "Mausoleu",
+      "blocks": true,
+      "triangles": 1836
+    },
+    {
+      "id": "ember-mausoleum-stone-urn",
+      "name": "Urna funerária de pedra",
+      "kit": "mausoleum",
+      "model": "ember-mausoleum-stone-urn",
+      "file": "/game/ember/mausoleum/stone-urn-v01.glb",
+      "height": 1.1,
+      "width": 0.72,
+      "footprint": "one",
+      "section": "Mausoleu",
+      "blocks": true,
+      "triangles": 1996
+    },
+    {
+      "id": "ember-mausoleum-family-stele",
+      "name": "Estela de família",
+      "kit": "mausoleum",
+      "model": "ember-mausoleum-family-stele",
+      "file": "/game/ember/mausoleum/family-stele-v01.glb",
+      "height": 1.35,
+      "width": 0.9,
+      "footprint": "one",
+      "section": "Mausoleu",
+      "blocks": true,
+      "triangles": 864
+    },
+    {
+      "id": "ember-forgotten-crypt-burial-niche",
+      "name": "Nicho funerário de pedra",
+      "kit": "forgotten-crypt",
+      "model": "ember-forgotten-crypt-burial-niche",
+      "file": "/game/ember/forgotten-crypt/burial-niche-v01.glb",
+      "height": 1.65,
+      "width": 1.21,
+      "footprint": "one",
+      "section": "Cripta dos Esquecidos",
+      "blocks": true,
+      "triangles": 1188
+    },
+    {
+      "id": "ember-forgotten-crypt-ossuary-chest",
+      "name": "Arca ossuária",
+      "kit": "forgotten-crypt",
+      "model": "ember-forgotten-crypt-ossuary-chest",
+      "file": "/game/ember/forgotten-crypt/ossuary-chest-v01.glb",
+      "height": 0.81,
+      "width": 0.99,
+      "footprint": "one",
+      "section": "Cripta dos Esquecidos",
+      "blocks": true,
+      "triangles": 972
+    },
+    {
+      "id": "ember-forgotten-crypt-fractured-pier",
+      "name": "Pilar fraturado da cripta",
+      "kit": "forgotten-crypt",
+      "model": "ember-forgotten-crypt-fractured-pier",
+      "file": "/game/ember/forgotten-crypt/fractured-pier-v01.glb",
+      "height": 0.98,
+      "width": 0.86,
+      "footprint": "one",
+      "section": "Cripta dos Esquecidos",
+      "blocks": true,
+      "triangles": 1084
+    },
+    {
+      "id": "ember-cemetery-funeral-sealed-portal",
+      "name": "Portal funerário selado",
+      "kit": "cemetery-funeral",
+      "model": "ember-cemetery-funeral-sealed-portal",
+      "file": "/game/ember/cemetery-funeral/sealed-portal-v01.glb",
+      "height": 1.98,
+      "width": 1.36,
+      "footprint": "one",
+      "section": "Cemitério",
+      "blocks": true,
+      "triangles": 2916
+    },
+    {
+      "id": "ember-cemetery-funeral-ossuary-cabinet",
+      "name": "Ossuário de pedra",
+      "kit": "cemetery-funeral",
+      "model": "ember-cemetery-funeral-ossuary-cabinet",
+      "file": "/game/ember/cemetery-funeral/ossuary-cabinet-v01.glb",
+      "height": 1.16,
+      "width": 1.16,
+      "footprint": "one",
+      "section": "Cemitério",
+      "blocks": true,
+      "triangles": 1512
+    },
+    {
+      "id": "ember-flooded-ruins-broken-arch",
+      "name": "Arco desgastado das ruínas",
+      "kit": "flooded-ruins",
+      "model": "ember-flooded-ruins-broken-arch",
+      "file": "/game/ember/flooded-ruins/broken-arch-v01.glb",
+      "height": 1.7,
+      "width": 1.56,
+      "footprint": "one",
+      "section": "Ruínas Submersas",
+      "blocks": true,
+      "triangles": 2592
+    },
+    {
+      "id": "ember-flooded-ruins-waterline-pier",
+      "name": "Pilar com marcas de inundação",
+      "kit": "flooded-ruins",
+      "model": "ember-flooded-ruins-waterline-pier",
+      "file": "/game/ember/flooded-ruins/waterline-pier-v01.glb",
+      "height": 1.12,
+      "width": 0.91,
+      "footprint": "one",
+      "section": "Ruínas Submersas",
+      "blocks": true,
+      "triangles": 864
+    },
+    {
+      "id": "ember-flooded-ruins-fallen-masonry",
+      "name": "Alvenaria desabada",
+      "kit": "flooded-ruins",
+      "model": "ember-flooded-ruins-fallen-masonry",
+      "file": "/game/ember/flooded-ruins/fallen-masonry-v01.glb",
+      "height": 0.43,
+      "width": 1.03,
+      "footprint": "one",
+      "section": "Ruínas Submersas",
+      "blocks": true,
+      "triangles": 756
+    },
+    {
+      "id": "ember-deep-vestibule-gable-tomb",
+      "name": "Túmulo de tampa inclinada",
+      "kit": "deep-vestibule",
+      "model": "ember-deep-vestibule-gable-tomb",
+      "file": "/game/ember/deep-vestibule/gable-tomb-v01.glb",
+      "height": 1.02,
+      "width": 1.61,
+      "footprint": "one",
+      "section": "Vestíbulo dos Sepultados",
+      "blocks": true,
+      "triangles": 2052
+    },
+    {
+      "id": "ember-deep-vestibule-preparation-bench",
+      "name": "Mesa de preparação de pedra",
+      "kit": "deep-vestibule",
+      "model": "ember-deep-vestibule-preparation-bench",
+      "file": "/game/ember/deep-vestibule/preparation-bench-v01.glb",
+      "height": 0.9,
+      "width": 1.54,
+      "footprint": "one",
+      "section": "Vestíbulo dos Sepultados",
+      "blocks": true,
+      "triangles": 1080
+    },
+    {
+      "id": "ember-deep-vestibule-closed-loculus",
+      "name": "Nicho funerário selado",
+      "kit": "deep-vestibule",
+      "model": "ember-deep-vestibule-closed-loculus",
+      "file": "/game/ember/deep-vestibule/closed-loculus-v01.glb",
+      "height": 1.475,
+      "width": 1.09,
+      "footprint": "one",
+      "section": "Vestíbulo dos Sepultados",
+      "blocks": true,
+      "triangles": 1836
+    },
+    {
+      "id": "ember-deepashen-ember-stone",
+      "name": "Pedra rachada com brasa 3D",
+      "kit": "deepashen",
+      "model": "ember-deepashen-ember-stone",
+      "file": "/game/ember/deepashen/ember-stone-v01.glb",
+      "height": 0.897,
+      "width": 1.645,
+      "footprint": "one",
+      "section": "Madeira Morta",
+      "blocks": false,
+      "triangles": 1162
+    },
+    {
+      "id": "ember-deepashen-rock-outcrop",
+      "name": "Afloramento de pedra 3D",
+      "kit": "deepashen",
+      "model": "ember-deepashen-rock-outcrop",
+      "file": "/game/ember/deepashen/rock-outcrop-v01.glb",
+      "height": 2.099,
+      "width": 1.646,
+      "footprint": "one",
+      "section": "Madeira Morta",
+      "blocks": false,
+      "triangles": 1570
+    },
+    {
+      "id": "ember-deepashen-bramble",
+      "name": "Espinheiro seco 3D",
+      "kit": "deepashen",
+      "model": "ember-deepashen-bramble",
+      "file": "/game/ember/deepashen/bramble-v01.glb",
+      "height": 1.325,
+      "width": 1.439,
+      "footprint": "one",
+      "section": "Madeira Morta",
+      "blocks": false,
+      "triangles": 1545
+    },
+    {
+      "id": "ember-deepashen-cult-totem",
+      "name": "Totem do culto 3D",
+      "kit": "deepashen",
+      "model": "ember-deepashen-cult-totem",
+      "file": "/game/ember/deepashen/cult-totem-v01.glb",
+      "height": 3.04,
+      "width": 1.43,
+      "footprint": "one",
+      "section": "Madeira Morta",
+      "blocks": false,
+      "triangles": 1103
+    },
+    {
+      "id": "ember-deepashen-lean-to",
+      "name": "Abrigo de galhos 3D",
+      "kit": "deepashen",
+      "model": "ember-deepashen-lean-to",
+      "file": "/game/ember/deepashen/lean-to-v01.glb",
+      "height": 1.862,
+      "width": 1.604,
+      "footprint": "one",
+      "section": "Madeira Morta",
+      "blocks": false,
+      "triangles": 1156
+    },
+    {
+      "id": "ember-deepashen-hollow-ember-stump",
+      "name": "Toco oco em brasa 3D",
+      "kit": "deepashen",
+      "model": "ember-deepashen-hollow-ember-stump",
+      "file": "/game/ember/deepashen/hollow-ember-stump-v01.glb",
+      "height": 1.516,
+      "width": 1.594,
+      "footprint": "one",
+      "section": "Madeira Morta",
+      "blocks": false,
+      "triangles": 1011
+    },
+    {
+      "id": "ember-deepashen-bridge-pier",
+      "name": "Pilar de ponte em ruína 3D",
+      "kit": "deepashen",
+      "model": "ember-deepashen-bridge-pier",
+      "file": "/game/ember/deepashen/bridge-pier-v01.glb",
+      "height": 1.814,
+      "width": 1.53,
+      "footprint": "one",
+      "section": "Madeira Morta",
+      "blocks": false,
+      "triangles": 170
+    },
+    {
+      "id": "ember-deepashen-low-stones",
+      "name": "Pedras baixas na cinza 3D",
+      "kit": "deepashen",
+      "model": "ember-deepashen-low-stones",
+      "file": "/game/ember/deepashen/low-stones-v01.glb",
+      "height": 0.333,
+      "width": 1.434,
+      "footprint": "one",
+      "section": "Madeira Morta",
+      "blocks": false,
+      "triangles": 796
+    },
+    {
+      "id": "ember-prop-brass-teapot-v01",
+      "name": "Bule de latão",
+      "kit": "household",
+      "model": "ember-prop-brass-teapot-v01",
+      "file": "/game/ember/household/brass-teapot-v01.glb",
+      "height": 0.3,
+      "width": 0.51,
+      "footprint": "one",
+      "section": "Objetos",
+      "blocks": false,
+      "triangles": 50073
+    },
+    {
+      "id": "ember-farmfields-wheat-field",
+      "name": "Campo de trigo 3D (7 x 5 hexes)",
+      "kit": "farmfields",
+      "model": "ember-farmfields-wheat-field",
+      "file": "/game/ember/farmfields/wheat-field-v01.glb",
+      "height": 1.335,
+      "width": 12.133,
+      "footprint": "one",
+      "section": "Fazenda",
+      "blocks": false,
+      "triangles": 578
+    },
+    {
+      "id": "ember-farmfields-pasture-field",
+      "name": "Pasto 3D (7 x 5 hexes)",
+      "kit": "farmfields",
+      "model": "ember-farmfields-pasture-field",
+      "file": "/game/ember/farmfields/pasture-field-v01.glb",
+      "height": 0.573,
+      "width": 12.318,
+      "footprint": "one",
+      "section": "Fazenda",
+      "blocks": false,
+      "triangles": 1716
+    },
+    {
+      "id": "ember-farmfields-pasture-plot",
+      "name": "Pasto 3D (3 x 3 hexes)",
+      "kit": "farmfields",
+      "model": "ember-farmfields-pasture-plot",
+      "file": "/game/ember/farmfields/pasture-plot-v01.glb",
+      "height": 0.562,
+      "width": 5.335,
+      "footprint": "one",
+      "section": "Fazenda",
+      "blocks": false,
+      "triangles": 432
+    },
+    {
+      "id": "ember-farmfields-pasture-row",
+      "name": "Pasto 3D (3 hexes em fila)",
+      "kit": "farmfields",
+      "model": "ember-farmfields-pasture-row",
+      "file": "/game/ember/farmfields/pasture-row-v01.glb",
+      "height": 0.571,
+      "width": 5.27,
+      "footprint": "one",
+      "section": "Fazenda",
+      "blocks": false,
+      "triangles": 162
+    },
+    {
+      "id": "ember-farmfields-tallgrass-field",
+      "name": "Capim alto 3D (7 x 5 hexes)",
+      "kit": "farmfields",
+      "model": "ember-farmfields-tallgrass-field",
+      "file": "/game/ember/farmfields/tallgrass-field-v01.glb",
+      "height": 1.322,
+      "width": 12.385,
+      "footprint": "one",
+      "section": "Fazenda",
+      "blocks": false,
+      "triangles": 1716
+    },
+    {
+      "id": "ember-farmfields-tallgrass-plot",
+      "name": "Capim alto 3D (3 x 3 hexes)",
+      "kit": "farmfields",
+      "model": "ember-farmfields-tallgrass-plot",
+      "file": "/game/ember/farmfields/tallgrass-plot-v01.glb",
+      "height": 1.304,
+      "width": 5.556,
+      "footprint": "one",
+      "section": "Fazenda",
+      "blocks": false,
+      "triangles": 432
+    },
+    {
+      "id": "ember-farmfields-tallgrass-row",
+      "name": "Capim alto 3D (3 hexes em fila)",
+      "kit": "farmfields",
+      "model": "ember-farmfields-tallgrass-row",
+      "file": "/game/ember/farmfields/tallgrass-row-v01.glb",
+      "height": 1.25,
+      "width": 5.282,
+      "footprint": "one",
+      "section": "Fazenda",
+      "blocks": false,
+      "triangles": 162
+    },
+    {
+      "id": "ember-deepashen-sanctuary-pillar-stone-v01",
+      "name": "Pilar de pedra queimada 3D",
+      "kit": "dungeon",
+      "model": "sanctuary-pillar-stone-v01",
+      "file": "/game/ember/deepashen/sanctuary-pillar-stone-v01.glb",
+      "height": 4.214,
+      "width": 1.696,
+      "footprint": "one",
+      "section": "Cave",
+      "blocks": true
+    },
+    {
+      "id": "ember-farmfields-fence-run-solid",
+      "name": "Cerca de madeira 3D",
+      "kit": "farmfields",
+      "model": "ember-farmfields-fence-run-solid",
+      "file": "/game/ember/farmfields/fence-run-solid-v01.glb",
+      "height": 1.5,
+      "width": 5.196,
+      "footprint": "one",
+      "section": "Fazenda",
+      "blocks": true,
+      "triangles": 2004
+    },
+    {
+      "id": "ember-farmfields-haystack-solid",
+      "name": "Monte de feno 3D",
+      "kit": "farmfields",
+      "model": "ember-farmfields-haystack-solid",
+      "file": "/game/ember/farmfields/haystack-solid-v01.glb",
+      "height": 3.2,
+      "width": 2.938,
+      "footprint": "one",
+      "section": "Fazenda",
+      "blocks": true,
+      "triangles": 158796
+    },
+    {
+      "id": "ember-farmfields-hedge-run-solid",
+      "name": "Sebe 3D",
+      "kit": "farmfields",
+      "model": "ember-farmfields-hedge-run-solid",
+      "file": "/game/ember/farmfields/hedge-run-solid-v01.glb",
+      "height": 1.9,
+      "width": 5.196,
+      "footprint": "one",
+      "section": "Fazenda",
+      "blocks": true,
+      "triangles": 196616
+    },
+    {
+      "id": "ember-farmfields-pasture-field-solid",
+      "name": "Pasto 3D (7 x 5 hexes)",
+      "kit": "farmfields",
+      "model": "ember-farmfields-pasture-field-solid",
+      "file": "/game/ember/farmfields/pasture-field-solid-v01.glb",
+      "height": 0.573,
+      "width": 12.318,
+      "footprint": "one",
+      "section": "Fazenda",
+      "blocks": false,
+      "triangles": 76160
+    },
+    {
+      "id": "ember-farmfields-pasture-plot-solid",
+      "name": "Pasto 3D (3 x 3 hexes)",
+      "kit": "farmfields",
+      "model": "ember-farmfields-pasture-plot-solid",
+      "file": "/game/ember/farmfields/pasture-plot-solid-v01.glb",
+      "height": 0.562,
+      "width": 5.335,
+      "footprint": "one",
+      "section": "Fazenda",
+      "blocks": false,
+      "triangles": 18816
+    },
+    {
+      "id": "ember-farmfields-pasture-row-solid",
+      "name": "Pasto 3D (3 hexes em fila)",
+      "kit": "farmfields",
+      "model": "ember-farmfields-pasture-row-solid",
+      "file": "/game/ember/farmfields/pasture-row-solid-v01.glb",
+      "height": 0.571,
+      "width": 5.27,
+      "footprint": "one",
+      "section": "Fazenda",
+      "blocks": false,
+      "triangles": 6272
+    },
+    {
+      "id": "ember-farmfields-scarecrow-grim-solid",
+      "name": "Espantalho soturno 3D",
+      "kit": "farmfields",
+      "model": "ember-farmfields-scarecrow-grim-solid",
+      "file": "/game/ember/farmfields/scarecrow-grim-solid-v01.glb",
+      "height": 2.9,
+      "width": 2.662,
+      "footprint": "one",
+      "section": "Fazenda",
+      "blocks": false,
+      "triangles": 47884
+    },
+    {
+      "id": "ember-farmfields-sheaves-solid",
+      "name": "Medas de trigo 3D",
+      "kit": "farmfields",
+      "model": "ember-farmfields-sheaves-solid",
+      "file": "/game/ember/farmfields/sheaves-solid-v01.glb",
+      "height": 1.9,
+      "width": 1.814,
+      "footprint": "one",
+      "section": "Fazenda",
+      "blocks": false,
+      "triangles": 146772
+    },
+    {
+      "id": "ember-farmfields-stonewall-run-solid",
+      "name": "Muro de pedra seca 3D",
+      "kit": "farmfields",
+      "model": "ember-farmfields-stonewall-run-solid",
+      "file": "/game/ember/farmfields/stonewall-run-solid-v01.glb",
+      "height": 1.1,
+      "width": 5.196,
+      "footprint": "one",
+      "section": "Fazenda",
+      "blocks": true,
+      "triangles": 106456
+    },
+    {
+      "id": "ember-farmfields-tallgrass-field-solid",
+      "name": "Capim alto 3D (7 x 5 hexes)",
+      "kit": "farmfields",
+      "model": "ember-farmfields-tallgrass-field-solid",
+      "file": "/game/ember/farmfields/tallgrass-field-solid-v01.glb",
+      "height": 1.322,
+      "width": 12.385,
+      "footprint": "one",
+      "section": "Fazenda",
+      "blocks": false,
+      "triangles": 95760
+    },
+    {
+      "id": "ember-farmfields-tallgrass-plot-solid",
+      "name": "Capim alto 3D (3 x 3 hexes)",
+      "kit": "farmfields",
+      "model": "ember-farmfields-tallgrass-plot-solid",
+      "file": "/game/ember/farmfields/tallgrass-plot-solid-v01.glb",
+      "height": 1.304,
+      "width": 5.556,
+      "footprint": "one",
+      "section": "Fazenda",
+      "blocks": false,
+      "triangles": 23856
+    },
+    {
+      "id": "ember-farmfields-tallgrass-row-solid",
+      "name": "Capim alto 3D (3 hexes em fila)",
+      "kit": "farmfields",
+      "model": "ember-farmfields-tallgrass-row-solid",
+      "file": "/game/ember/farmfields/tallgrass-row-solid-v01.glb",
+      "height": 1.25,
+      "width": 5.282,
+      "footprint": "one",
+      "section": "Fazenda",
+      "blocks": false,
+      "triangles": 8064
+    },
+    {
+      "id": "ember-farmfields-vegetable-row-solid",
+      "name": "Fileira de horta 3D",
+      "kit": "farmfields",
+      "model": "ember-farmfields-vegetable-row-solid",
+      "file": "/game/ember/farmfields/vegetable-row-solid-v01.glb",
+      "height": 0.55,
+      "width": 5.196,
+      "footprint": "one",
+      "section": "Fazenda",
+      "blocks": false,
+      "triangles": 186756
+    },
+    {
+      "id": "ember-farmfields-wheat-field-solid",
+      "name": "Campo de trigo 3D (7 x 5 hexes)",
+      "kit": "farmfields",
+      "model": "ember-farmfields-wheat-field-solid",
+      "file": "/game/ember/farmfields/wheat-field-solid-v01.glb",
+      "height": 1.335,
+      "width": 12.133,
+      "footprint": "one",
+      "section": "Fazenda",
+      "blocks": false,
+      "triangles": 221970
+    },
+    {
+      "id": "ember-farmfields-wildflowers-plot-solid",
+      "name": "Flores do campo 3D",
+      "kit": "farmfields",
+      "model": "ember-farmfields-wildflowers-plot-solid",
+      "file": "/game/ember/farmfields/wildflowers-plot-solid-v01.glb",
+      "height": 0.5,
+      "width": 5.388,
+      "footprint": "one",
+      "section": "Fazenda",
+      "blocks": false,
+      "triangles": 34272
+    },
+    {
+      "id": "ember-farmfields-tree-broadleaf-solid",
+      "name": "Árvore pequena 3D",
+      "kit": "farmfields",
+      "model": "ember-farmfields-tree-broadleaf-solid",
+      "file": "/game/ember/farmfields/broadleaf-solid-v01.glb",
+      "height": 6.701,
+      "width": 6.312,
+      "footprint": "pair",
+      "section": "Natureza",
+      "blocks": false,
+      "triangles": 179248
+    },
+    {
+      "id": "ember-farmfields-stone-hearth-solid",
+      "name": "Lareira de pedra 3D (Meshy)",
+      "kit": "farmfields",
+      "model": "ember-farmfields-stone-hearth-solid",
+      "file": "/game/ember/farmfields/stone-hearth-solid-v01.glb",
+      "height": 2.187,
+      "width": 2.791,
+      "footprint": "pair",
+      "section": "Objetos",
+      "blocks": true,
+      "triangles": 391482,
+      "light": {
+        "color": [
+          1,
+          0.58,
+          0.26
+        ],
+        "intensity": 14,
+        "radius": 4.68,
+        "flicker": 0.8,
+        "minHeight": 0.7
+      }
+    },
+    {
+      "model": "ember-hablock-training-past-v02",
+      "file": "/game/ember/hablock/hablock-training-past-v02.glb",
+      "height": 1.8299999237060547,
+      "id": "ember-hablock-training-past-v02",
+      "name": "Boneco de treino de Hablock",
+      "kit": "hablock",
+      "width": 1.3736611604690552,
+      "footprint": "one",
+      "section": "Castelo de Hablock",
+      "blocks": false
+    },
+    {
+      "model": "ember-hablock-training-present-v02",
+      "file": "/game/ember/hablock/hablock-training-present-v02.glb",
+      "height": 1.559999942779541,
+      "id": "ember-hablock-training-present-v02",
+      "name": "Boneco de treino rasgado de Hablock",
+      "kit": "hablock",
+      "width": 1.0804166793823242,
+      "footprint": "one",
+      "section": "Castelo de Hablock",
+      "blocks": false
+    },
+    {
+      "model": "ember-hablock-portcullis-past-v02",
+      "file": "/game/ember/hablock/hablock-portcullis-past-v02.glb",
+      "height": 4.914999961853027,
+      "id": "ember-hablock-portcullis-past-v02",
+      "name": "Grade levadiça · Hablock",
+      "kit": "hablock",
+      "width": 3.2800002098083496,
+      "footprint": "pair",
+      "footprintOffsets": [
+        {
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "dx": 1,
+          "dy": 0
+        }
+      ],
+      "section": "Castelo de Hablock",
+      "blocks": true,
+      "standOn": false,
+      "light": null
+    },
+    {
+      "model": "ember-hablock-portcullis-present-v02",
+      "file": "/game/ember/hablock/hablock-portcullis-present-v02.glb",
+      "height": 3.9670000076293945,
+      "id": "ember-hablock-portcullis-present-v02",
+      "name": "Grade levadiça · Ruína",
+      "kit": "hablock",
+      "width": 3.2800002098083496,
+      "footprint": "pair",
+      "footprintOffsets": [
+        {
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "dx": 1,
+          "dy": 0
+        }
+      ],
+      "section": "Castelo de Hablock",
+      "blocks": false,
+      "standOn": true,
+      "light": null
+    },
+    {
+      "model": "ember-hablock-drawbridge-past-v02",
+      "file": "/game/ember/hablock/hablock-drawbridge-past-v02.glb",
+      "height": 3.0395689010620117,
+      "id": "ember-hablock-drawbridge-past-v02",
+      "name": "Ponte levadiça · Hablock",
+      "kit": "hablock",
+      "width": 6.0,
+      "footprint": "one",
+      "footprintOffsets": [
+        {
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "dx": 1,
+          "dy": 1
+        },
+        {
+          "dx": 0,
+          "dy": 2
+        },
+        {
+          "dx": 1,
+          "dy": 2
+        },
+        {
+          "dx": 0,
+          "dy": 3
+        },
+        {
+          "dx": 1,
+          "dy": 3
+        }
+      ],
+      "section": "Castelo de Hablock",
+      "blocks": false,
+      "standOn": true,
+      "light": null
+    },
+    {
+      "model": "ember-hablock-drawbridge-present-v02",
+      "file": "/game/ember/hablock/hablock-drawbridge-present-v02.glb",
+      "height": 0.7999999523162842,
+      "id": "ember-hablock-drawbridge-present-v02",
+      "name": "Ponte levadiça · Ruína",
+      "kit": "hablock",
+      "width": 6.0,
+      "footprint": "one",
+      "footprintOffsets": [
+        {
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "dx": 1,
+          "dy": 1
+        },
+        {
+          "dx": 0,
+          "dy": 2
+        },
+        {
+          "dx": 1,
+          "dy": 2
+        },
+        {
+          "dx": 0,
+          "dy": 3
+        },
+        {
+          "dx": 1,
+          "dy": 3
+        }
+      ],
+      "section": "Castelo de Hablock",
+      "blocks": false,
+      "standOn": true,
+      "light": null
+    },
+    {
+      "model": "ember-hablock-wall-walk-stairs-past-v02",
+      "file": "/game/ember/hablock/hablock-wall-walk-stairs-past-v02.glb",
+      "height": 1.7599999904632568,
+      "id": "ember-hablock-wall-walk-stairs-past-v02",
+      "name": "Escada do adarve · Hablock",
+      "kit": "hablock",
+      "width": 2.549999952316284,
+      "footprint": "one",
+      "footprintOffsets": [
+        {
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "dx": 0,
+          "dy": 1
+        }
+      ],
+      "section": "Castelo de Hablock",
+      "blocks": false,
+      "standOn": true,
+      "light": null
+    },
+    {
+      "model": "ember-hablock-wall-walk-stairs-present-v02",
+      "file": "/game/ember/hablock/hablock-wall-walk-stairs-present-v02.glb",
+      "height": 1.7564570903778076,
+      "id": "ember-hablock-wall-walk-stairs-present-v02",
+      "name": "Escada do adarve · Ruína",
+      "kit": "hablock",
+      "width": 2.562731981277466,
+      "footprint": "one",
+      "footprintOffsets": [
+        {
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "dx": 0,
+          "dy": 1
+        }
+      ],
+      "section": "Castelo de Hablock",
+      "blocks": false,
+      "standOn": true,
+      "light": null
+    },
+    {
+      "model": "ember-hablock-balcony-railing-past-v02",
+      "file": "/game/ember/hablock/hablock-balcony-railing-past-v02.glb",
+      "height": 1.2080000638961792,
+      "id": "ember-hablock-balcony-railing-past-v02",
+      "name": "Balaustrada real · Hablock",
+      "kit": "hablock",
+      "width": 3.18500018119812,
+      "footprint": "pair",
+      "footprintOffsets": [
+        {
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "dx": 1,
+          "dy": 0
+        }
+      ],
+      "section": "Castelo de Hablock",
+      "blocks": false,
+      "standOn": true,
+      "light": null
+    },
+    {
+      "model": "ember-hablock-balcony-railing-present-v02",
+      "file": "/game/ember/hablock/hablock-balcony-railing-present-v02.glb",
+      "height": 1.2080000638961792,
+      "id": "ember-hablock-balcony-railing-present-v02",
+      "name": "Balaustrada real · Ruína",
+      "kit": "hablock",
+      "width": 3.1750001907348633,
+      "footprint": "pair",
+      "footprintOffsets": [
+        {
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "dx": 1,
+          "dy": 0
+        }
+      ],
+      "section": "Castelo de Hablock",
+      "blocks": false,
+      "standOn": true,
+      "light": null
+    },
+    {
+      "model": "ember-hablock-gatehouse-collapsed-v02",
+      "file": "/game/ember/hablock/hablock-gatehouse-collapsed-v02.glb",
+      "height": 2.5730340480804443,
+      "id": "ember-hablock-gatehouse-collapsed-v02",
+      "name": "Torre desabada · Hablock",
+      "kit": "hablock",
+      "width": 10.754237174987793,
+      "footprint": "one",
+      "footprintOffsets": [
+        {
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "dx": 2,
+          "dy": 0
+        },
+        {
+          "dx": 3,
+          "dy": 0
+        },
+        {
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "dx": 1,
+          "dy": 1
+        },
+        {
+          "dx": 2,
+          "dy": 1
+        },
+        {
+          "dx": 3,
+          "dy": 1
+        },
+        {
+          "dx": 0,
+          "dy": 2
+        },
+        {
+          "dx": 1,
+          "dy": 2
+        },
+        {
+          "dx": 2,
+          "dy": 2
+        },
+        {
+          "dx": 3,
+          "dy": 2
+        },
+        {
+          "dx": 0,
+          "dy": 3
+        },
+        {
+          "dx": 1,
+          "dy": 3
+        },
+        {
+          "dx": 2,
+          "dy": 3
+        },
+        {
+          "dx": 3,
+          "dy": 3
+        },
+        {
+          "dx": 0,
+          "dy": 4
+        },
+        {
+          "dx": 1,
+          "dy": 4
+        },
+        {
+          "dx": 2,
+          "dy": 4
+        },
+        {
+          "dx": 3,
+          "dy": 4
+        },
+        {
+          "dx": 0,
+          "dy": 5
+        },
+        {
+          "dx": 1,
+          "dy": 5
+        },
+        {
+          "dx": 2,
+          "dy": 5
+        },
+        {
+          "dx": 3,
+          "dy": 5
+        },
+        {
+          "dx": 0,
+          "dy": 6
+        },
+        {
+          "dx": 1,
+          "dy": 6
+        },
+        {
+          "dx": 2,
+          "dy": 6
+        },
+        {
+          "dx": 3,
+          "dy": 6
+        }
+      ],
+      "section": "Castelo de Hablock",
+      "blocks": false,
+      "standOn": true,
+      "light": null
+    },
+    {
+      "model": "ember-hablock-roof-rubble-v02",
+      "file": "/game/ember/hablock/hablock-roof-rubble-v02.glb",
+      "height": 1.1664998531341553,
+      "id": "ember-hablock-roof-rubble-v02",
+      "name": "Entulho da abóbada · Hablock",
+      "kit": "hablock",
+      "width": 4.594269752502441,
+      "footprint": "one",
+      "footprintOffsets": [
+        {
+          "dx": 0,
+          "dy": 0
+        }
+      ],
+      "section": "Castelo de Hablock",
+      "blocks": false,
+      "standOn": true,
+      "light": null
+    },
+    {
+      "model": "ember-hablock-breach-edge-v02",
+      "file": "/game/ember/hablock/hablock-breach-edge-v02.glb",
+      "height": 1.6632369756698608,
+      "id": "ember-hablock-breach-edge-v02",
+      "name": "Extremidade da muralha rompida · Hablock",
+      "kit": "hablock",
+      "width": 2.574042320251465,
+      "footprint": "one",
+      "footprintOffsets": [
+        {
+          "dx": 0,
+          "dy": 0
+        }
+      ],
+      "section": "Castelo de Hablock",
+      "blocks": false,
+      "standOn": true,
+      "light": null
+    },
+    {
+      "model": "ember-hablock-crypt-hatch-past-v02",
+      "file": "/game/ember/hablock/hablock-crypt-hatch-past-v02.glb",
+      "height": 0.343999981880188,
+      "id": "ember-hablock-crypt-hatch-past-v02",
+      "name": "Laje da cripta · Hablock",
+      "kit": "hablock",
+      "width": 1.5800000429153442,
+      "footprint": "one",
+      "footprintOffsets": [
+        {
+          "dx": 0,
+          "dy": 0
+        }
+      ],
+      "section": "Castelo de Hablock",
+      "blocks": false,
+      "standOn": true,
+      "light": null
+    },
+    {
+      "model": "ember-hablock-crypt-stairs-present-v02",
+      "file": "/game/ember/hablock/hablock-crypt-stairs-present-v02.glb",
+      "height": 1.753357172012329,
+      "id": "ember-hablock-crypt-stairs-present-v02",
+      "name": "Escada da cripta · Ruína",
+      "kit": "hablock",
+      "width": 2.5624289512634277,
+      "footprint": "one",
+      "footprintOffsets": [
+        {
+          "dx": 0,
+          "dy": 0
+        }
+      ],
+      "section": "Castelo de Hablock",
+      "blocks": false,
+      "standOn": true,
+      "light": null
+    },
+    {
+      "model": "ember-hablock-stable-past-v02",
+      "file": "/game/ember/hablock/hablock-stable-past-v02.glb",
+      "height": 1.9199999570846558,
+      "id": "ember-hablock-stable-past-v02",
+      "name": "Baia · Hablock",
+      "kit": "hablock",
+      "width": 1.8799999952316284,
+      "footprint": "one",
+      "footprintOffsets": [
+        {
+          "dx": 0,
+          "dy": 0
+        }
+      ],
+      "section": "Castelo de Hablock",
+      "blocks": false,
+      "standOn": true,
+      "light": null
+    },
+    {
+      "model": "ember-hablock-stable-present-v02",
+      "file": "/game/ember/hablock/hablock-stable-present-v02.glb",
+      "height": 1.5698235034942627,
+      "id": "ember-hablock-stable-present-v02",
+      "name": "Baia · Ruína",
+      "kit": "hablock",
+      "width": 1.8799999952316284,
+      "footprint": "one",
+      "footprintOffsets": [
+        {
+          "dx": 0,
+          "dy": 0
+        }
+      ],
+      "section": "Castelo de Hablock",
+      "blocks": false,
+      "standOn": true,
+      "light": null
+    },
+    {
+      "model": "ember-hablock-chandelier-past-v02",
+      "file": "/game/ember/hablock/hablock-chandelier-past-v02.glb",
+      "height": 1.2043399810791016,
+      "id": "ember-hablock-chandelier-past-v02",
+      "name": "Lustre de ferro · Hablock",
+      "kit": "hablock",
+      "width": 1.3980000019073486,
+      "footprint": "one",
+      "footprintOffsets": [
+        {
+          "dx": 0,
+          "dy": 0
+        }
+      ],
+      "section": "Castelo de Hablock",
+      "blocks": false,
+      "standOn": true,
+      "light": {
+        "color": [
+          1,
+          0.7,
+          0.36
+        ],
+        "intensity": 7,
+        "radius": 4.29,
+        "flicker": 0.4,
+        "minHeight": 0.753,
+        "offset": [
+          0.62,
+          0.0
+        ]
+      }
+    },
+    {
+      "model": "ember-hablock-chandelier-present-v02",
+      "file": "/game/ember/hablock/hablock-chandelier-present-v02.glb",
+      "height": 0.949604868888855,
+      "id": "ember-hablock-chandelier-present-v02",
+      "name": "Lustre de ferro · Ruína",
+      "kit": "hablock",
+      "width": 1.4476743936538696,
+      "footprint": "one",
+      "footprintOffsets": [
+        {
+          "dx": 0,
+          "dy": 0
+        }
+      ],
+      "section": "Castelo de Hablock",
+      "blocks": false,
+      "standOn": true,
+      "light": null
+    },
+    {
+      "model": "ember-hablock-throne-past-v06",
+      "file": "/game/ember/hablock/hablock-throne-past-v06.glb",
+      "height": 2.6630496978759766,
+      "id": "ember-hablock-throne-past-v06",
+      "name": "Trono de Hablock · Hablock",
+      "kit": "hablock",
+      "width": 1.4800000190734863,
+      "footprint": "one",
+      "footprintOffsets": [
+        {
+          "dx": 0,
+          "dy": 0
+        }
+      ],
+      "section": "Castelo de Hablock",
+      "blocks": true,
+      "standOn": false,
+      "light": null
+    },
+    {
+      "model": "ember-hablock-throne-present-v06",
+      "file": "/game/ember/hablock/hablock-throne-present-v06.glb",
+      "height": 1.2166686058044434,
+      "id": "ember-hablock-throne-present-v06",
+      "name": "Trono de Hablock · Ruína",
+      "kit": "hablock",
+      "width": 1.5575499534606934,
+      "footprint": "one",
+      "footprintOffsets": [
+        {
+          "dx": 0,
+          "dy": 0
+        }
+      ],
+      "section": "Castelo de Hablock",
+      "blocks": true,
+      "standOn": false,
+      "light": null
+    },
+    {
+      "model": "ember-hablock-target-past-v03",
+      "file": "/game/ember/hablock/hablock-target-past-v03.glb",
+      "height": 1.7200000286102295,
+      "id": "ember-hablock-target-past-v03",
+      "name": "Alvo de palha · Hablock",
+      "kit": "hablock",
+      "width": 1.3379878997802734,
+      "footprint": "one",
+      "footprintOffsets": [
+        {
+          "dx": 0,
+          "dy": 0
+        }
+      ],
+      "section": "Castelo de Hablock",
+      "blocks": true,
+      "standOn": false,
+      "light": null
+    },
+    {
+      "model": "ember-hablock-target-present-v03",
+      "file": "/game/ember/hablock/hablock-target-present-v03.glb",
+      "height": 0.5438704490661621,
+      "id": "ember-hablock-target-present-v03",
+      "name": "Alvo de palha · Ruína",
+      "kit": "hablock",
+      "width": 1.3795825242996216,
+      "footprint": "one",
+      "footprintOffsets": [
+        {
+          "dx": 0,
+          "dy": 0
+        }
+      ],
+      "section": "Castelo de Hablock",
+      "blocks": true,
+      "standOn": false,
+      "light": null
+    },
+    {
+      "model": "ember-hablock-fountain-past-v03",
+      "file": "/game/ember/hablock/hablock-fountain-past-v03.glb",
+      "height": 1.2400000095367432,
+      "id": "ember-hablock-fountain-past-v03",
+      "name": "Fonte real · Hablock",
+      "kit": "hablock",
+      "width": 3.224519968032837,
+      "footprint": "pair",
+      "footprintOffsets": [
+        {
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "dx": 1,
+          "dy": 0
+        }
+      ],
+      "section": "Castelo de Hablock",
+      "blocks": true,
+      "standOn": false,
+      "light": null
+    },
+    {
+      "model": "ember-hablock-fountain-present-v03",
+      "file": "/game/ember/hablock/hablock-fountain-present-v03.glb",
+      "height": 0.850733757019043,
+      "id": "ember-hablock-fountain-present-v03",
+      "name": "Fonte real · Ruína",
+      "kit": "hablock",
+      "width": 1.5071492195129395,
+      "footprint": "pair",
+      "footprintOffsets": [
+        {
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "dx": 1,
+          "dy": 0
+        }
+      ],
+      "section": "Castelo de Hablock",
+      "blocks": true,
+      "standOn": false,
+      "light": null
+    },
+    {
+      "model": "ember-hablock-column-past-v03",
+      "file": "/game/ember/hablock/hablock-column-past-v03.glb",
+      "height": 4.650000095367432,
+      "id": "ember-hablock-column-past-v03",
+      "name": "Coluna gótica · Hablock",
+      "kit": "hablock",
+      "width": 1.2548609972000122,
+      "footprint": "one",
+      "footprintOffsets": [
+        {
+          "dx": 0,
+          "dy": 0
+        }
+      ],
+      "section": "Castelo de Hablock",
+      "blocks": true,
+      "standOn": false,
+      "light": null
+    },
+    {
+      "model": "ember-hablock-column-present-v03",
+      "file": "/game/ember/hablock/hablock-column-present-v03.glb",
+      "height": 0.5755952000617981,
+      "id": "ember-hablock-column-present-v03",
+      "name": "Coluna gótica · Ruína",
+      "kit": "hablock",
+      "width": 1.6461296081542969,
+      "footprint": "one",
+      "footprintOffsets": [
+        {
+          "dx": 0,
+          "dy": 0
+        }
+      ],
+      "section": "Castelo de Hablock",
+      "blocks": true,
+      "standOn": false,
+      "light": null
+    },
+    {
+      "model": "ember-hablock-banner-post-past-v02",
+      "file": "/game/ember/hablock/hablock-banner-post-past-v02.glb",
+      "height": 2.79,
+      "id": "ember-hablock-banner-post-past-v02",
+      "name": "Estandarte no poste · Hablock",
+      "kit": "hablock",
+      "width": 0.96,
+      "footprint": "one",
+      "footprintOffsets": [
+        {
+          "dx": 0,
+          "dy": 0
+        }
+      ],
+      "section": "Castelo de Hablock",
+      "blocks": false,
+      "standOn": true,
+      "light": null
+    },
+    {
+      "model": "ember-hablock-banner-post-present-v02",
+      "file": "/game/ember/hablock/hablock-banner-post-present-v02.glb",
+      "height": 2.79,
+      "id": "ember-hablock-banner-post-present-v02",
+      "name": "Estandarte no poste · Ruína",
+      "kit": "hablock",
+      "width": 0.96,
+      "footprint": "one",
+      "footprintOffsets": [
+        {
+          "dx": 0,
+          "dy": 0
+        }
+      ],
+      "section": "Castelo de Hablock",
+      "blocks": false,
+      "standOn": true,
+      "light": null
+    },
+    {
+      "model": "ember-hablock-banner-wall-past-v02",
+      "file": "/game/ember/hablock/hablock-banner-wall-past-v02.glb",
+      "height": 1.63,
+      "id": "ember-hablock-banner-wall-past-v02",
+      "name": "Estandarte de parede · Hablock",
+      "kit": "hablock",
+      "width": 0.96,
+      "footprint": "one",
+      "footprintOffsets": [
+        {
+          "dx": 0,
+          "dy": 0
+        }
+      ],
+      "section": "Castelo de Hablock",
+      "blocks": false,
+      "standOn": true,
+      "light": null
+    },
+    {
+      "model": "ember-hablock-banner-wall-present-v02",
+      "file": "/game/ember/hablock/hablock-banner-wall-present-v02.glb",
+      "height": 1.63,
+      "id": "ember-hablock-banner-wall-present-v02",
+      "name": "Estandarte de parede · Ruína",
+      "kit": "hablock",
+      "width": 0.96,
+      "footprint": "one",
+      "footprintOffsets": [
+        {
+          "dx": 0,
+          "dy": 0
+        }
+      ],
+      "section": "Castelo de Hablock",
+      "blocks": false,
+      "standOn": true,
+      "light": null
+    },
+    {
+      "model": "ember-hablock-portcullis-crushed-v01",
+      "file": "/game/ember/hablock/hablock-portcullis-crushed-v01.glb",
+      "height": 3.9670000076293945,
+      "id": "ember-hablock-portcullis-crushed-v01",
+      "name": "Grade levadiça · Hablock",
+      "kit": "hablock",
+      "width": 3.2800002098083496,
+      "footprint": "one",
+      "footprintOffsets": [
+        {
+          "dx": 0,
+          "dy": 0
+        }
+      ],
+      "section": "Castelo de Hablock",
+      "blocks": false,
+      "standOn": true,
+      "light": null
+    },
+    {
+      "id": "ember-inn-table-oak-v01",
+      "name": "Mesa longa de carvalho 3D",
+      "kit": "tavern",
+      "model": "ember-inn-table-oak-v01",
+      "file": "/game/ember/tavern/inn-table-oak-v01.glb",
+      "height": 1.17,
+      "width": 5.03,
+      "footprint": "triple",
+      "section": "Objetos",
+      "blocks": true
+    },
+    {
+      "id": "ember-farmlands-tall-grass",
+      "name": "Capim alto de pasto 3D",
+      "kit": "farmlands",
+      "model": "tall-grass",
+      "file": "/game/ember/farmlands/tall-grass-v02.glb",
+      "height": 0.884,
+      "width": 1.84,
+      "footprint": "one",
+      "section": "Natureza",
+      "blocks": false,
+      "triangles": 450
+    },
+    {
+      "id": "ember-farmfields-wheat-field-solid-demo",
+      "name": "Trigo maduro 3D",
+      "kit": "farmfields",
+      "model": "ember-farmfields-wheat-field-demo-v02",
+      "file": "/game/ember/farmfields/wheat-field-demo-v02.glb",
+      "height": 1.335,
+      "width": 12.133,
+      "footprint": "one",
+      "section": "Fazenda",
+      "blocks": false
+    },
+    {
+      "id": "ember-farmfields-tallgrass-field-solid-demo",
+      "name": "Capim alto com pendões 3D",
+      "kit": "farmfields",
+      "model": "ember-farmfields-capim-pendoes-v01",
+      "file": "/game/ember/farmfields/capim-pendoes-v01.glb",
+      "height": 1.322,
+      "width": 12.385,
+      "footprint": "one",
+      "section": "Fazenda",
+      "blocks": false
+    },
+    {
+      "id": "ember-farmfields-tallgrass-plot-solid-demo",
+      "name": "Capim alto verde 3D",
+      "kit": "farmfields",
+      "model": "ember-farmfields-capim-alto-vertical-v02",
+      "file": "/game/ember/farmfields/capim-alto-vertical-v02.glb",
+      "height": 1.304,
+      "width": 5.556,
+      "footprint": "one",
+      "section": "Fazenda",
+      "blocks": false
+    },
+    {
+      "id": "ember-farmfields-tallgrass-row-solid-demo",
+      "name": "Capim alto verde 3D",
+      "kit": "farmfields",
+      "model": "ember-farmfields-capim-alto-vertical-v02",
+      "file": "/game/ember/farmfields/capim-alto-vertical-v02.glb",
+      "height": 1.25,
+      "width": 5.282,
+      "footprint": "one",
+      "section": "Fazenda",
+      "blocks": false
+    },
+    {
+      "model": "ember-ashen-dead-tree-oak-v01",
+      "file": "/game/ember/nature/ashen-dead-tree-oak-v01.glb",
+      "height": 10.552914956584573,
+      "id": "ember-ashen-dead-tree-oak-v01",
+      "name": "Carvalho morto",
+      "kit": "nature",
+      "width": 10.026039600372314,
+      "footprint": "one",
+      "section": "Árvores",
+      "blocks": true,
+      "standOn": false,
+      "triangles": 168384
+    },
+    {
+      "model": "ember-ashen-dead-tree-snag-v01",
+      "file": "/game/ember/nature/ashen-dead-tree-snag-v01.glb",
+      "height": 7.053703116776887,
+      "id": "ember-ashen-dead-tree-snag-v01",
+      "name": "Árvore partida",
+      "kit": "nature",
+      "width": 3.644882082939148,
+      "footprint": "one",
+      "section": "Árvores",
+      "blocks": true,
+      "standOn": false,
+      "triangles": 45724
+    },
+    {
+      "model": "ember-ashen-dead-tree-ash-v01",
+      "file": "/game/ember/nature/ashen-dead-tree-ash-v01.glb",
+      "height": 12.205963641405106,
+      "id": "ember-ashen-dead-tree-ash-v01",
+      "name": "Freixo morto",
+      "kit": "nature",
+      "width": 6.330433130264281,
+      "footprint": "one",
+      "section": "Árvores",
+      "blocks": true,
+      "standOn": false,
+      "triangles": 132324
+    },
+    {
+      "model": "ember-ashen-dead-tree-beech-v01",
+      "file": "/game/ember/nature/ashen-dead-tree-beech-v01.glb",
+      "height": 9.937410309910774,
+      "id": "ember-ashen-dead-tree-beech-v01",
+      "name": "Faia morta",
+      "kit": "nature",
+      "width": 8.989923000335693,
+      "footprint": "one",
+      "section": "Árvores",
+      "blocks": true,
+      "standOn": false,
+      "triangles": 150318
+    },
+    {
+      "model": "ember-ashen-dead-tree-fir-v01",
+      "file": "/game/ember/nature/ashen-dead-tree-fir-v01.glb",
+      "height": 9.530382641591132,
+      "id": "ember-ashen-dead-tree-fir-v01",
+      "name": "Abeto morto",
+      "kit": "nature",
+      "width": 5.361153602600098,
+      "footprint": "one",
+      "section": "Árvores",
+      "blocks": true,
+      "standOn": false,
+      "triangles": 123440
+    },
+    {
+      "model": "ember-ashen-dead-tree-fungal-v01",
+      "file": "/game/ember/nature/ashen-dead-tree-fungal-v01.glb",
+      "height": 6.840860245516524,
+      "id": "ember-ashen-dead-tree-fungal-v01",
+      "name": "Árvore com fungos",
+      "kit": "nature",
+      "width": 3.135805130004883,
+      "footprint": "one",
+      "section": "Árvores",
+      "blocks": true,
+      "standOn": false,
+      "triangles": 57202
+    },
+    {
+      "model": "ember-ashen-dead-tree-oak-v01-from-ember-bosque-morto-v02-old-oak",
+      "file": "/game/ember/nature/ashen-dead-tree-oak-v01.glb",
+      "height": 11.409,
+      "id": "ember-ashen-dead-tree-oak-v01-from-ember-bosque-morto-v02-old-oak",
+      "name": "Carvalho morto",
+      "kit": "nature",
+      "width": 10.839382888163524,
+      "footprint": "one",
+      "section": "Árvores",
+      "blocks": true,
+      "standOn": false,
+      "triangles": 168384
+    },
+    {
+      "model": "ember-ashen-dead-tree-snag-v01-from-ember-bosque-morto-v02-broken-snag",
+      "file": "/game/ember/nature/ashen-dead-tree-snag-v01.glb",
+      "height": 7.137,
+      "id": "ember-ashen-dead-tree-snag-v01-from-ember-bosque-morto-v02-broken-snag",
+      "name": "Árvore partida",
+      "kit": "nature",
+      "width": 3.687924342047343,
+      "footprint": "one",
+      "section": "Árvores",
+      "blocks": true,
+      "standOn": false,
+      "triangles": 45724
+    },
+    {
+      "model": "ember-ashen-dead-tree-snag-v01-from-tree-3d-dead-snag-v02",
+      "file": "/game/ember/nature/ashen-dead-tree-snag-v01.glb",
+      "height": 4.8,
+      "id": "ember-ashen-dead-tree-snag-v01-from-tree-3d-dead-snag-v02",
+      "name": "Árvore partida",
+      "kit": "nature",
+      "width": 2.4803190194517653,
+      "footprint": "one",
+      "section": "Árvores",
+      "blocks": true,
+      "standOn": false,
+      "triangles": 45724
+    },
+    {
+      "model": "ember-ashen-dead-tree-oak-v01-from-tree-3d-dead-oak-v02",
+      "file": "/game/ember/nature/ashen-dead-tree-oak-v01.glb",
+      "height": 4.8,
+      "id": "ember-ashen-dead-tree-oak-v01-from-tree-3d-dead-oak-v02",
+      "name": "Carvalho morto",
+      "kit": "nature",
+      "width": 4.560350413111133,
+      "footprint": "one",
+      "section": "Árvores",
+      "blocks": true,
+      "standOn": false,
+      "triangles": 168384
+    },
+    {
+      "model": "ember-ashen-dead-tree-oak-v01-from-ember-wisp-revisited-giant-dead-oak-v02",
+      "file": "/game/ember/nature/ashen-dead-tree-oak-v01.glb",
+      "height": 11.54,
+      "id": "ember-ashen-dead-tree-oak-v01-from-ember-wisp-revisited-giant-dead-oak-v02",
+      "name": "Carvalho morto",
+      "kit": "nature",
+      "width": 10.963842451521348,
+      "footprint": "one",
+      "section": "Árvores",
+      "blocks": true,
+      "standOn": false,
+      "triangles": 168384
+    },
+    {
+      "model": "ember-ashen-dead-tree-beech-v01-from-tree-3d-dead-oak",
+      "file": "/game/ember/nature/ashen-dead-tree-beech-v01.glb",
+      "height": 4.8,
+      "id": "ember-ashen-dead-tree-beech-v01-from-tree-3d-dead-oak",
+      "name": "Faia morta",
+      "kit": "nature",
+      "width": 4.342341621798122,
+      "footprint": "one",
+      "section": "Árvores",
+      "blocks": false,
+      "standOn": false,
+      "triangles": 150318
+    },
+    {
+      "model": "ember-ashen-dead-tree-ash-v01-from-tree-3d-dead-snag-ashen-bark-v01",
+      "file": "/game/ember/nature/ashen-dead-tree-ash-v01.glb",
+      "height": 4.8,
+      "id": "ember-ashen-dead-tree-ash-v01-from-tree-3d-dead-snag-ashen-bark-v01",
+      "name": "Freixo morto",
+      "kit": "nature",
+      "width": 2.489445316893523,
+      "footprint": "one",
+      "section": "Árvores",
+      "blocks": true,
+      "standOn": false,
+      "triangles": 132324
+    },
+    {
+      "model": "ember-ashen-dead-tree-fungal-v01-from-tree-3d-twisted-stump-deep-ashen-fungi-v03",
+      "file": "/game/ember/nature/ashen-dead-tree-fungal-v01.glb",
+      "height": 4.8,
+      "id": "ember-ashen-dead-tree-fungal-v01-from-tree-3d-twisted-stump-deep-ashen-fungi-v03",
+      "name": "Árvore com fungos",
+      "kit": "nature",
+      "width": 2.2002882801016694,
+      "footprint": "one",
+      "section": "Árvores",
+      "blocks": true,
+      "standOn": false,
+      "triangles": 57202
+    },
+    {
+      "model": "ember-ashen-dead-tree-ash-v01-from-ember-polyhaven-wisp-tree-small-02-bare-v01",
+      "file": "/game/ember/nature/ashen-dead-tree-ash-v01.glb",
+      "height": 5.4,
+      "id": "ember-ashen-dead-tree-ash-v01-from-ember-polyhaven-wisp-tree-small-02-bare-v01",
+      "name": "Freixo morto",
+      "kit": "nature",
+      "width": 2.8006259815052137,
+      "footprint": "one",
+      "section": "Árvores",
+      "blocks": true,
+      "standOn": false,
+      "triangles": 132324
+    },
+    {
+      "model": "ember-ashen-dead-tree-fir-v01-from-ember-polyhaven-wisp-fir-tree-01-bare-v01",
+      "file": "/game/ember/nature/ashen-dead-tree-fir-v01.glb",
+      "height": 15.6,
+      "id": "ember-ashen-dead-tree-fir-v01-from-ember-polyhaven-wisp-fir-tree-01-bare-v01",
+      "name": "Abeto morto",
+      "kit": "nature",
+      "width": 8.775512940642908,
+      "footprint": "one",
+      "section": "Árvores",
+      "blocks": true,
+      "standOn": false,
+      "triangles": 123440
+    },
+    {
+      "model": "ember-wisp-willow-leafy-v01",
+      "file": "/game/ember/nature/wisp-willow-leafy-v01.glb",
+      "height": 9.322283862158656,
+      "id": "ember-wisp-willow-leafy-v01",
+      "name": "Salgueiro de Wisp",
+      "kit": "nature",
+      "width": 6.116266965866089,
+      "footprint": "one",
+      "section": "Árvores",
+      "blocks": true,
+      "standOn": false,
+      "triangles": 200584
+    },
+    {
+      "model": "ember-wisp-alder-leafy-v01",
+      "file": "/game/ember/nature/wisp-alder-leafy-v01.glb",
+      "height": 8.614280466921628,
+      "id": "ember-wisp-alder-leafy-v01",
+      "name": "Amieiro de Wisp",
+      "kit": "nature",
+      "width": 5.326783180236816,
+      "footprint": "one",
+      "section": "Árvores",
+      "blocks": true,
+      "standOn": false,
+      "triangles": 157864
+    },
+    {
+      "model": "ember-plains-oak-leafy-v01",
+      "file": "/game/ember/nature/plains-oak-leafy-v01.glb",
+      "height": 11.690311435610056,
+      "id": "ember-plains-oak-leafy-v01",
+      "name": "Carvalho dos campos",
+      "kit": "nature",
+      "width": 10.27907419204712,
+      "footprint": "one",
+      "section": "Árvores",
+      "blocks": true,
+      "standOn": false,
+      "triangles": 416466
+    },
+    {
+      "model": "ember-plains-hawthorn-leafy-v01",
+      "file": "/game/ember/nature/plains-hawthorn-leafy-v01.glb",
+      "height": 6.92953257728368,
+      "id": "ember-plains-hawthorn-leafy-v01",
+      "name": "Pilriteiro dos campos",
+      "kit": "nature",
+      "width": 7.122661590576173,
+      "footprint": "one",
+      "section": "Árvores",
+      "blocks": true,
+      "standOn": false,
+      "triangles": 409128
+    },
+    {
+      "model": "ember-forest-birch-leafy-v01",
+      "file": "/game/ember/nature/forest-birch-leafy-v01.glb",
+      "height": 10.9332330301404,
+      "id": "ember-forest-birch-leafy-v01",
+      "name": "Bétulas do bosque",
+      "kit": "nature",
+      "width": 5.70243239402771,
+      "footprint": "one",
+      "section": "Árvores",
+      "blocks": true,
+      "standOn": false,
+      "triangles": 409174
+    },
+    {
+      "model": "ember-wisp-alder-leafy-v01-from-wilds-twisted-tree",
+      "file": "/game/ember/nature/wisp-alder-leafy-v01.glb",
+      "height": 2.772,
+      "id": "ember-wisp-alder-leafy-v01-from-wilds-twisted-tree",
+      "name": "Amieiro de Wisp",
+      "kit": "nature",
+      "width": 1.71411216901011,
+      "footprint": "one",
+      "section": "Árvores",
+      "blocks": false,
+      "standOn": true,
+      "triangles": 157864
+    },
+    {
+      "model": "ember-wisp-willow-leafy-v01-from-ember-wisp-revisited-weeping-willow-v02",
+      "file": "/game/ember/nature/wisp-willow-leafy-v01.glb",
+      "height": 10.025,
+      "id": "ember-wisp-willow-leafy-v01-from-ember-wisp-revisited-weeping-willow-v02",
+      "name": "Salgueiro de Wisp",
+      "kit": "nature",
+      "width": 6.577312731454349,
+      "footprint": "one",
+      "section": "Árvores",
+      "blocks": true,
+      "standOn": false,
+      "triangles": 200584
+    },
+    {
+      "model": "ember-ashen-dead-tree-snag-v01-from-dead-tree",
+      "file": "/game/ember/nature/ashen-dead-tree-snag-v01.glb",
+      "height": 3.0599999999999996,
+      "id": "ember-ashen-dead-tree-snag-v01-from-dead-tree",
+      "name": "Árvore partida",
+      "kit": "nature",
+      "width": 1.5812033749005001,
+      "footprint": "one",
+      "section": "Árvores",
+      "blocks": false,
+      "standOn": true,
+      "triangles": 45724
+    },
+    {
+      "model": "ember-ashen-dead-tree-oak-v01-from-wilds-dead-oak",
+      "file": "/game/ember/nature/ashen-dead-tree-oak-v01.glb",
+      "height": 3.9599999999999995,
+      "id": "ember-ashen-dead-tree-oak-v01-from-wilds-dead-oak",
+      "name": "Carvalho morto",
+      "kit": "nature",
+      "width": 3.762289090816684,
+      "footprint": "one",
+      "section": "Árvores",
+      "blocks": false,
+      "standOn": true,
+      "triangles": 168384
+    },
+    {
+      "id": "ember-root-sanctuary-charred-root-entrance-v01",
+      "name": "Entrada carbonizada do Santuário das Raízes",
+      "kit": "deepashen/root-sanctuary-interior",
+      "model": "ember-root-sanctuary-charred-root-entrance-v01",
+      "file": "/game/ember/deepashen/root-sanctuary-interior/root-sanctuary-charred-root-entrance-v03.glb",
+      "height": 10,
+      "width": 10.59,
+      "footprint": "one",
+      "section": "Natureza — Ashen Forest",
+      "blocks": false
+    },
+    {
+      "id": "ember-root-sanctuary-interwoven-root-wall-v02",
+      "name": "Parede de galhos entrelaçados",
+      "kit": "deepashen/root-sanctuary-interior",
+      "model": "ember-root-sanctuary-interwoven-root-wall-v02",
+      "file": "/game/ember/deepashen/root-sanctuary-interior/root-sanctuary-interwoven-root-wall-v02.glb",
+      "height": 5.4,
+      "width": 7.2,
+      "footprint": "one",
+      "section": "Natureza — Ashen Forest",
+      "blocks": false
+    },
+    {
+      "id": "ember-root-sanctuary-cursed-king-twisted-tree-throne-v02",
+      "name": "Trono de madeira retorcida do Rei Amaldiçoado",
+      "kit": "deepashen/root-sanctuary-interior",
+      "model": "ember-root-sanctuary-cursed-king-twisted-tree-throne-v02",
+      "file": "/game/ember/deepashen/root-sanctuary-interior/cursed-king-twisted-tree-throne-v02.glb",
+      "height": 3.834,
+      "width": 3.829,
+      "footprint": "one",
+      "section": "Natureza — Ashen Forest",
+      "blocks": false
+    },
+    {
+      "id": "ember-farmfields-poco-solid",
+      "name": "Poço de pedra",
+      "kit": "farmfields",
+      "model": "ember-farmfields-poco-solid",
+      "file": "/game/ember/farmfields/poco-solid-v01.glb",
+      "height": 1.555,
+      "width": 1.297,
+      "footprint": "one",
+      "section": "Fazenda",
+      "blocks": false,
+      "triangles": 77147
+    },
+    {
+      "id": "ember-farmfields-carroca-solid",
+      "name": "Carroça de duas rodas",
+      "kit": "farmfields",
+      "model": "ember-farmfields-carroca-solid",
+      "file": "/game/ember/farmfields/carroca-solid-v01.glb",
+      "height": 1.15,
+      "width": 1.234,
+      "footprint": "pair",
+      "section": "Fazenda",
+      "blocks": false,
+      "triangles": 93318
+    },
+    {
+      "id": "ember-farmfields-arado-solid",
+      "name": "Arado de madeira e ferro",
+      "kit": "farmfields",
+      "model": "ember-farmfields-arado-solid",
+      "file": "/game/ember/farmfields/arado-solid-v01.glb",
+      "height": 0.82,
+      "width": 0.601,
+      "footprint": "one",
+      "section": "Fazenda",
+      "blocks": false,
+      "triangles": 23590
+    },
+    {
+      "id": "ember-farmfields-cocho-solid",
+      "name": "Cocho de madeira",
+      "kit": "farmfields",
+      "model": "ember-farmfields-cocho-solid",
+      "file": "/game/ember/farmfields/cocho-solid-v01.glb",
+      "height": 0.59,
+      "width": 1.036,
+      "footprint": "pair",
+      "section": "Fazenda",
+      "blocks": false,
+      "triangles": 47984
+    },
+    {
+      "id": "ember-farmfields-lenha-solid",
+      "name": "Pilha de lenha",
+      "kit": "farmfields",
+      "model": "ember-farmfields-lenha-solid",
+      "file": "/game/ember/farmfields/lenha-solid-v01.glb",
+      "height": 0.97,
+      "width": 1.218,
+      "footprint": "one",
+      "section": "Fazenda",
+      "blocks": false,
+      "triangles": 109548
+    },
+    {
+      "id": "ember-farmfields-colmeias-solid",
+      "name": "Colmeias de palha",
+      "kit": "farmfields",
+      "model": "ember-farmfields-colmeias-solid",
+      "file": "/game/ember/farmfields/colmeias-solid-v01.glb",
+      "height": 0.864,
+      "width": 1.081,
+      "footprint": "one",
+      "section": "Fazenda",
+      "blocks": false,
+      "triangles": 59050
+    },
+    {
+      "id": "ember-farmfields-carrinho-solid",
+      "name": "Carrinho de mão",
+      "kit": "farmfields",
+      "model": "ember-farmfields-carrinho-solid",
+      "file": "/game/ember/farmfields/carrinho-solid-v01.glb",
+      "height": 0.84,
+      "width": 0.542,
+      "footprint": "one",
+      "section": "Fazenda",
+      "blocks": false,
+      "triangles": 63545
+    },
+    {
+      "id": "ember-farmfields-cestos-solid",
+      "name": "Cestos de colheita",
+      "kit": "farmfields",
+      "model": "ember-farmfields-cestos-solid",
+      "file": "/game/ember/farmfields/cestos-solid-v01.glb",
+      "height": 0.64,
+      "width": 0.644,
+      "footprint": "one",
+      "section": "Fazenda",
+      "blocks": false,
+      "triangles": 114066
+    },
+    {
+      "id": "ember-farmfields-porteira-solid",
+      "name": "Porteira de madeira",
+      "kit": "farmfields",
+      "model": "ember-farmfields-porteira-solid",
+      "file": "/game/ember/farmfields/porteira-solid-v01.glb",
+      "height": 1.354,
+      "width": 1.732,
+      "footprint": "one",
+      "section": "Fazenda",
+      "blocks": false,
+      "triangles": 59583
+    },
+    {
+      "id": "ember-farmfields-varal-solid",
+      "name": "Varal de roupa",
+      "kit": "farmfields",
+      "model": "ember-farmfields-varal-solid",
+      "file": "/game/ember/farmfields/varal-solid-v01.glb",
+      "height": 1.94,
+      "width": 2.317,
+      "footprint": "triple",
+      "section": "Fazenda",
+      "blocks": false,
+      "triangles": 54743
+    },
+    {
+      "id": "ember-farmfields-espantalho-b-solid",
+      "name": "Espantalho de linho escuro",
+      "kit": "farmfields",
+      "model": "ember-farmfields-espantalho-b-solid",
+      "file": "/game/ember/farmfields/espantalho-b-solid-v01.glb",
+      "height": 1.493,
+      "width": 0.717,
+      "footprint": "one",
+      "section": "Fazenda",
+      "blocks": false,
+      "triangles": 39351
+    },
+    {
+      "id": "ember-farmfields-fardos-solid",
+      "name": "Fardos de feno",
+      "kit": "farmfields",
+      "model": "ember-farmfields-fardos-solid",
+      "file": "/game/ember/farmfields/fardos-solid-v01.glb",
+      "height": 0.94,
+      "width": 1.046,
+      "footprint": "one",
+      "section": "Fazenda",
+      "blocks": false,
+      "triangles": 213036
+    },
+    {
+      "id": "ember-farmfields-placa-ferraria-solid",
+      "name": "Placa da Ferraria de Duarte",
+      "kit": "farmfields",
+      "model": "ember-farmfields-placa-ferraria-solid",
+      "file": "/game/ember/farmfields/placa-ferraria-solid-v01.glb",
+      "height": 1.715,
+      "width": 1.261,
+      "footprint": "one",
+      "section": "Fazenda",
+      "blocks": false,
+      "triangles": 72182
+    },
+    {
+      "id": "ember-farmfields-placa-botica-solid",
+      "name": "Placa da Botica de Lia",
+      "kit": "farmfields",
+      "model": "ember-farmfields-placa-botica-solid",
+      "file": "/game/ember/farmfields/placa-botica-solid-v01.glb",
+      "height": 1.526,
+      "width": 0.51,
+      "footprint": "one",
+      "section": "Fazenda",
+      "blocks": false,
+      "triangles": 55187
+    },
+    {
+      "id": "ember-farmfields-placa-armazem-solid",
+      "name": "Placa do Armazém dos Campos",
+      "kit": "farmfields",
+      "model": "ember-farmfields-placa-armazem-solid",
+      "file": "/game/ember/farmfields/placa-armazem-solid-v01.glb",
+      "height": 1.475,
+      "width": 0.574,
+      "footprint": "one",
+      "section": "Fazenda",
+      "blocks": false,
+      "triangles": 55457
+    },
+    {
+      "id": "ember-farmfields-placa-pousada-solid",
+      "name": "Placa da Pequena Pousada",
+      "kit": "farmfields",
+      "model": "ember-farmfields-placa-pousada-solid",
+      "file": "/game/ember/farmfields/placa-pousada-solid-v01.glb",
+      "height": 1.408,
+      "width": 0.904,
+      "footprint": "one",
+      "section": "Fazenda",
+      "blocks": false,
+      "triangles": 62030
+    },
+    {
+      "id": "ember-farmfields-placa-taverna-solid",
+      "name": "Placa da Taverna dos Campos",
+      "kit": "farmfields",
+      "model": "ember-farmfields-placa-taverna-solid",
+      "file": "/game/ember/farmfields/placa-taverna-solid-v01.glb",
+      "height": 1.476,
+      "width": 0.7,
+      "footprint": "one",
+      "section": "Fazenda",
+      "blocks": false,
+      "triangles": 50391
+    },
+    {
+      "id": "ember-farmfields-vegetable-row-solid-v02",
+      "name": "Fileira de horta — repolhos e alfaces",
+      "kit": "farmfields",
+      "model": "ember-farmfields-vegetable-row-solid-v02",
+      "file": "/game/ember/farmfields/vegetable-row-solid-v02.glb",
+      "height": 0.55,
+      "width": 0.944,
+      "footprint": "triple",
+      "section": "Fazenda",
+      "blocks": false,
+      "triangles": 25295
+    },
+    {
+      "id": "ember-farmfields-porteira-aberta-solid",
+      "name": "Porteira aberta de três tábuas",
+      "kit": "farmfields",
+      "model": "ember-farmfields-porteira-aberta-solid",
+      "file": "/game/ember/farmfields/porteira-aberta-solid-v01.glb",
+      "height": 1.4,
+      "width": 2.235,
+      "footprint": "triple",
+      "section": "Fazenda",
+      "blocks": false,
+      "triangles": 40813
+    },
+    {
+      "id": "ember-living-bastion-v02-arch",
+      "name": "Arco de galhos",
+      "kit": "deepashen",
+      "model": "ember-living-bastion-v02-arch",
+      "file": "/game/ember/deepashen/living-bastion-v02/arch.glb",
+      "lod1": "/game/ember/deepashen/living-bastion-v02/arch-lod1.glb",
+      "height": 6.6926,
+      "width": 7.1045,
+      "footprint": "one",
+      "section": "Santuário das Raízes",
+      "blocks": false,
+      "standOn": true
+    },
+    {
+      "id": "ember-living-bastion-v02-banner",
+      "name": "Estandarte apodrecido",
+      "kit": "deepashen",
+      "model": "ember-living-bastion-v02-banner",
+      "file": "/game/ember/deepashen/living-bastion-v02/banner.glb",
+      "lod1": "/game/ember/deepashen/living-bastion-v02/banner-lod1.glb",
+      "height": 5.0724,
+      "width": 2.7933,
+      "footprint": "one",
+      "section": "Santuário das Raízes",
+      "blocks": false,
+      "standOn": true
+    },
+    {
+      "id": "ember-living-bastion-v02-column",
+      "name": "Coluna de raiz",
+      "kit": "deepashen",
+      "model": "ember-living-bastion-v02-column",
+      "file": "/game/ember/deepashen/living-bastion-v02/column.glb",
+      "lod1": "/game/ember/deepashen/living-bastion-v02/column-lod1.glb",
+      "height": 9.0374,
+      "width": 3.9685,
+      "footprint": "one",
+      "section": "Santuário das Raízes",
+      "blocks": true,
+      "standOn": false
+    },
+    {
+      "id": "ember-living-bastion-v02-column-royal",
+      "name": "Coluna do anel real",
+      "kit": "deepashen",
+      "model": "ember-living-bastion-v02-column-royal",
+      "file": "/game/ember/deepashen/living-bastion-v02/column-royal.glb",
+      "lod1": "/game/ember/deepashen/living-bastion-v02/column-royal-lod1.glb",
+      "height": 29.5198,
+      "width": 5.4154,
+      "footprint": "one",
+      "section": "Santuário das Raízes",
+      "blocks": true,
+      "standOn": false
+    },
+    {
+      "id": "ember-living-bastion-v02-column-twist",
+      "name": "Coluna torcida",
+      "kit": "deepashen",
+      "model": "ember-living-bastion-v02-column-twist",
+      "file": "/game/ember/deepashen/living-bastion-v02/column-twist.glb",
+      "lod1": "/game/ember/deepashen/living-bastion-v02/column-twist-lod1.glb",
+      "height": 9.0374,
+      "width": 5.4154,
+      "footprint": "one",
+      "section": "Santuário das Raízes",
+      "blocks": true,
+      "standOn": false
+    },
+    {
+      "id": "ember-living-bastion-v02-creep",
+      "name": "Raízes rasteiras",
+      "kit": "deepashen",
+      "model": "ember-living-bastion-v02-creep",
+      "file": "/game/ember/deepashen/living-bastion-v02/creep.glb",
+      "lod1": "/game/ember/deepashen/living-bastion-v02/creep-lod1.glb",
+      "height": 0.5836,
+      "width": 3.9157,
+      "footprint": "one",
+      "section": "Santuário das Raízes",
+      "blocks": false,
+      "standOn": true
+    },
+    {
+      "id": "ember-living-bastion-v02-fallen",
+      "name": "Galho caído",
+      "kit": "deepashen",
+      "model": "ember-living-bastion-v02-fallen",
+      "file": "/game/ember/deepashen/living-bastion-v02/fallen.glb",
+      "lod1": "/game/ember/deepashen/living-bastion-v02/fallen-lod1.glb",
+      "height": 1.5353,
+      "width": 4.0879,
+      "footprint": "one",
+      "section": "Santuário das Raízes",
+      "blocks": true,
+      "standOn": false
+    },
+    {
+      "id": "ember-living-bastion-v02-gallery",
+      "name": "Abóbada de rocha e raízes",
+      "kit": "deepashen",
+      "model": "ember-living-bastion-v02-gallery",
+      "file": "/game/ember/deepashen/living-bastion-v02/gallery.glb",
+      "lod1": "/game/ember/deepashen/living-bastion-v02/gallery-lod1.glb",
+      "height": 5.518,
+      "width": 3.5807,
+      "footprint": "one",
+      "section": "Santuário das Raízes",
+      "blocks": true,
+      "standOn": false
+    },
+    {
+      "id": "ember-living-bastion-v02-hollow",
+      "name": "Tronco oco",
+      "kit": "deepashen",
+      "model": "ember-living-bastion-v02-hollow",
+      "file": "/game/ember/deepashen/living-bastion-v02/hollow.glb",
+      "lod1": "/game/ember/deepashen/living-bastion-v02/hollow-lod1.glb",
+      "height": 9.8657,
+      "width": 18.4921,
+      "footprint": "one",
+      "section": "Santuário das Raízes",
+      "blocks": false,
+      "standOn": true,
+      "light": {
+        "color": [
+          0.34,
+          0.51,
+          0.82
+        ],
+        "intensity": 3,
+        "radius": 7,
+        "flicker": 0,
+        "minHeight": 7.8,
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "ember-living-bastion-v02-knot",
+      "name": "Nó de seiva",
+      "kit": "deepashen",
+      "model": "ember-living-bastion-v02-knot",
+      "file": "/game/ember/deepashen/living-bastion-v02/knot.glb",
+      "lod1": "/game/ember/deepashen/living-bastion-v02/knot-lod1.glb",
+      "height": 3.6615,
+      "width": 1.8127,
+      "footprint": "one",
+      "section": "Santuário das Raízes",
+      "blocks": true,
+      "standOn": false,
+      "light": {
+        "color": [
+          1,
+          0.219,
+          0.047
+        ],
+        "intensity": 6,
+        "radius": 5.9,
+        "flicker": 0,
+        "minHeight": 1.93,
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "ember-living-bastion-v02-knot-dim",
+      "name": "Nó de seiva fraco",
+      "kit": "deepashen",
+      "model": "ember-living-bastion-v02-knot-dim",
+      "file": "/game/ember/deepashen/living-bastion-v02/knot-dim.glb",
+      "lod1": "/game/ember/deepashen/living-bastion-v02/knot-dim-lod1.glb",
+      "height": 3.6615,
+      "width": 1.8127,
+      "footprint": "one",
+      "section": "Santuário das Raízes",
+      "blocks": true,
+      "standOn": false,
+      "light": {
+        "color": [
+          1,
+          0.219,
+          0.047
+        ],
+        "intensity": 3,
+        "radius": 5,
+        "flicker": 0,
+        "minHeight": 1.93,
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "ember-living-bastion-v02-knot-hot",
+      "name": "Nó de seiva intenso",
+      "kit": "deepashen",
+      "model": "ember-living-bastion-v02-knot-hot",
+      "file": "/game/ember/deepashen/living-bastion-v02/knot-hot.glb",
+      "lod1": "/game/ember/deepashen/living-bastion-v02/knot-hot-lod1.glb",
+      "height": 3.6615,
+      "width": 1.8127,
+      "footprint": "one",
+      "section": "Santuário das Raízes",
+      "blocks": true,
+      "standOn": false,
+      "light": {
+        "color": [
+          1,
+          0.219,
+          0.047
+        ],
+        "intensity": 9,
+        "radius": 6.5,
+        "flicker": 0,
+        "minHeight": 1.93,
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "ember-living-bastion-v02-pool",
+      "name": "Poça de seiva",
+      "kit": "deepashen",
+      "model": "ember-living-bastion-v02-pool",
+      "file": "/game/ember/deepashen/living-bastion-v02/pool.glb",
+      "lod1": "/game/ember/deepashen/living-bastion-v02/pool-lod1.glb",
+      "height": 4.2089,
+      "width": 4.5409,
+      "footprint": "one",
+      "section": "Santuário das Raízes",
+      "blocks": false,
+      "standOn": true,
+      "light": {
+        "color": [
+          1,
+          0.219,
+          0.047
+        ],
+        "intensity": 14,
+        "radius": 8,
+        "flicker": 0,
+        "minHeight": 1.32,
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "ember-living-bastion-v02-relic1",
+      "name": "Restos engolidos 1",
+      "kit": "deepashen",
+      "model": "ember-living-bastion-v02-relic1",
+      "file": "/game/ember/deepashen/living-bastion-v02/relic1.glb",
+      "lod1": "/game/ember/deepashen/living-bastion-v02/relic1-lod1.glb",
+      "height": 4.5743,
+      "width": 2.8629,
+      "footprint": "one",
+      "section": "Santuário das Raízes",
+      "blocks": true,
+      "standOn": false
+    },
+    {
+      "id": "ember-living-bastion-v02-relic2",
+      "name": "Restos engolidos 2",
+      "kit": "deepashen",
+      "model": "ember-living-bastion-v02-relic2",
+      "file": "/game/ember/deepashen/living-bastion-v02/relic2.glb",
+      "lod1": "/game/ember/deepashen/living-bastion-v02/relic2-lod1.glb",
+      "height": 4.5743,
+      "width": 2.8629,
+      "footprint": "one",
+      "section": "Santuário das Raízes",
+      "blocks": true,
+      "standOn": false
+    },
+    {
+      "id": "ember-living-bastion-v02-relic3",
+      "name": "Restos engolidos 3",
+      "kit": "deepashen",
+      "model": "ember-living-bastion-v02-relic3",
+      "file": "/game/ember/deepashen/living-bastion-v02/relic3.glb",
+      "lod1": "/game/ember/deepashen/living-bastion-v02/relic3-lod1.glb",
+      "height": 4.5743,
+      "width": 2.6636,
+      "footprint": "one",
+      "section": "Santuário das Raízes",
+      "blocks": true,
+      "standOn": false
+    },
+    {
+      "id": "ember-living-bastion-v02-relic4",
+      "name": "Restos engolidos 4",
+      "kit": "deepashen",
+      "model": "ember-living-bastion-v02-relic4",
+      "file": "/game/ember/deepashen/living-bastion-v02/relic4.glb",
+      "lod1": "/game/ember/deepashen/living-bastion-v02/relic4-lod1.glb",
+      "height": 4.5743,
+      "width": 2.8629,
+      "footprint": "one",
+      "section": "Santuário das Raízes",
+      "blocks": true,
+      "standOn": false
+    },
+    {
+      "id": "ember-living-bastion-v02-relic5",
+      "name": "Restos engolidos 5",
+      "kit": "deepashen",
+      "model": "ember-living-bastion-v02-relic5",
+      "file": "/game/ember/deepashen/living-bastion-v02/relic5.glb",
+      "lod1": "/game/ember/deepashen/living-bastion-v02/relic5-lod1.glb",
+      "height": 4.5743,
+      "width": 2.6636,
+      "footprint": "one",
+      "section": "Santuário das Raízes",
+      "blocks": true,
+      "standOn": false
+    },
+    {
+      "id": "ember-living-bastion-v02-rock",
+      "name": "Rocha rachada",
+      "kit": "deepashen",
+      "model": "ember-living-bastion-v02-rock",
+      "file": "/game/ember/deepashen/living-bastion-v02/rock.glb",
+      "lod1": "/game/ember/deepashen/living-bastion-v02/rock-lod1.glb",
+      "height": 3.4277,
+      "width": 3.3827,
+      "footprint": "one",
+      "section": "Santuário das Raízes",
+      "blocks": true,
+      "standOn": false
+    },
+    {
+      "id": "ember-living-bastion-v02-royal",
+      "name": "Muralha da árvore real",
+      "kit": "deepashen",
+      "model": "ember-living-bastion-v02-royal",
+      "file": "/game/ember/deepashen/living-bastion-v02/royal.glb",
+      "lod1": "/game/ember/deepashen/living-bastion-v02/royal-lod1.glb",
+      "height": 29.7862,
+      "width": 7.64,
+      "footprint": "one",
+      "section": "Santuário das Raízes",
+      "blocks": true,
+      "standOn": false
+    },
+    {
+      "id": "ember-living-bastion-v02-stairs4",
+      "name": "Escada de raízes 4 m",
+      "kit": "deepashen",
+      "model": "ember-living-bastion-v02-stairs4",
+      "file": "/game/ember/deepashen/living-bastion-v02/stairs4.glb",
+      "lod1": "/game/ember/deepashen/living-bastion-v02/stairs4-lod1.glb",
+      "height": 6.0545,
+      "width": 5.9028,
+      "footprint": "one",
+      "section": "Santuário das Raízes",
+      "blocks": false,
+      "standOn": true
+    },
+    {
+      "id": "ember-living-bastion-v02-stairs8",
+      "name": "Escada de raízes 8 m",
+      "kit": "deepashen",
+      "model": "ember-living-bastion-v02-stairs8",
+      "file": "/game/ember/deepashen/living-bastion-v02/stairs8.glb",
+      "lod1": "/game/ember/deepashen/living-bastion-v02/stairs8-lod1.glb",
+      "height": 11.9347,
+      "width": 5.9342,
+      "footprint": "one",
+      "section": "Santuário das Raízes",
+      "blocks": false,
+      "standOn": true
+    },
+    {
+      "id": "ember-living-bastion-v02-stump1",
+      "name": "Toco partido 1",
+      "kit": "deepashen",
+      "model": "ember-living-bastion-v02-stump1",
+      "file": "/game/ember/deepashen/living-bastion-v02/stump1.glb",
+      "lod1": "/game/ember/deepashen/living-bastion-v02/stump1-lod1.glb",
+      "height": 2.4461,
+      "width": 2.7201,
+      "footprint": "one",
+      "section": "Santuário das Raízes",
+      "blocks": true,
+      "standOn": false
+    },
+    {
+      "id": "ember-living-bastion-v02-stump2",
+      "name": "Toco partido 2",
+      "kit": "deepashen",
+      "model": "ember-living-bastion-v02-stump2",
+      "file": "/game/ember/deepashen/living-bastion-v02/stump2.glb",
+      "lod1": "/game/ember/deepashen/living-bastion-v02/stump2-lod1.glb",
+      "height": 2.6442,
+      "width": 2.7201,
+      "footprint": "one",
+      "section": "Santuário das Raízes",
+      "blocks": true,
+      "standOn": false
+    },
+    {
+      "id": "ember-living-bastion-v02-stump3",
+      "name": "Toco partido 3",
+      "kit": "deepashen",
+      "model": "ember-living-bastion-v02-stump3",
+      "file": "/game/ember/deepashen/living-bastion-v02/stump3.glb",
+      "lod1": "/game/ember/deepashen/living-bastion-v02/stump3-lod1.glb",
+      "height": 2.8883,
+      "width": 2.7201,
+      "footprint": "one",
+      "section": "Santuário das Raízes",
+      "blocks": true,
+      "standOn": false
+    },
+    {
+      "id": "ember-living-bastion-v02-throne",
+      "name": "Trono e coroa engolida",
+      "kit": "deepashen",
+      "model": "ember-living-bastion-v02-throne",
+      "file": "/game/ember/deepashen/living-bastion-v02/throne.glb",
+      "lod1": "/game/ember/deepashen/living-bastion-v02/throne-lod1.glb",
+      "height": 30.1864,
+      "width": 13.6654,
+      "footprint": "one",
+      "section": "Santuário das Raízes",
+      "blocks": true,
+      "standOn": false,
+      "light": {
+        "color": [
+          1,
+          0.219,
+          0.047
+        ],
+        "intensity": 21,
+        "radius": 10,
+        "flicker": 0,
+        "minHeight": 4.2,
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "ember-living-bastion-v02-tower",
+      "name": "Torre de tronco",
+      "kit": "deepashen",
+      "model": "ember-living-bastion-v02-tower",
+      "file": "/game/ember/deepashen/living-bastion-v02/tower.glb",
+      "lod1": "/game/ember/deepashen/living-bastion-v02/tower-lod1.glb",
+      "height": 21.5504,
+      "width": 10.7848,
+      "footprint": "one",
+      "section": "Santuário das Raízes",
+      "blocks": true,
+      "standOn": false
+    },
+    {
+      "id": "ember-living-bastion-v02-trace",
+      "name": "Rastro de seiva",
+      "kit": "deepashen",
+      "model": "ember-living-bastion-v02-trace",
+      "file": "/game/ember/deepashen/living-bastion-v02/trace.glb",
+      "lod1": "/game/ember/deepashen/living-bastion-v02/trace-lod1.glb",
+      "height": 0.3272,
+      "width": 3.835,
+      "footprint": "one",
+      "section": "Santuário das Raízes",
+      "blocks": false,
+      "standOn": true
+    },
+    {
+      "id": "ember-living-bastion-v02-vault-high",
+      "name": "Teto da nave real",
+      "kit": "deepashen",
+      "model": "ember-living-bastion-v02-vault-high",
+      "file": "/game/ember/deepashen/living-bastion-v02/vault-high.glb",
+      "lod1": "/game/ember/deepashen/living-bastion-v02/vault-high-lod1.glb",
+      "height": 29.8703,
+      "width": 9.9335,
+      "footprint": "one",
+      "section": "Santuário das Raízes",
+      "blocks": false,
+      "standOn": true,
+      "light": {
+        "color": [
+          0.34,
+          0.51,
+          0.82
+        ],
+        "intensity": 3,
+        "radius": 9,
+        "flicker": 0,
+        "minHeight": 7.5,
+        "offset": [
+          0,
+          -19.5
+        ]
+      }
+    },
+    {
+      "id": "ember-living-bastion-v02-vault-low",
+      "name": "Teto baixo das galerias",
+      "kit": "deepashen",
+      "model": "ember-living-bastion-v02-vault-low",
+      "file": "/game/ember/deepashen/living-bastion-v02/vault-low.glb",
+      "lod1": "/game/ember/deepashen/living-bastion-v02/vault-low-lod1.glb",
+      "height": 5.8562,
+      "width": 9.9335,
+      "footprint": "one",
+      "section": "Santuário das Raízes",
+      "blocks": false,
+      "standOn": true
+    },
+    {
+      "id": "ember-living-bastion-v02-veil",
+      "name": "Passagem entre raízes",
+      "kit": "deepashen",
+      "model": "ember-living-bastion-v02-veil",
+      "file": "/game/ember/deepashen/living-bastion-v02/veil.glb",
+      "lod1": "/game/ember/deepashen/living-bastion-v02/veil-lod1.glb",
+      "height": 7.0061,
+      "width": 4.9452,
+      "footprint": "one",
+      "section": "Santuário das Raízes",
+      "blocks": false,
+      "standOn": true
+    },
+    {
+      "id": "ember-living-bastion-v02-wall0",
+      "name": "Muralha reta",
+      "kit": "deepashen",
+      "model": "ember-living-bastion-v02-wall0",
+      "file": "/game/ember/deepashen/living-bastion-v02/wall0.glb",
+      "lod1": "/game/ember/deepashen/living-bastion-v02/wall0-lod1.glb",
+      "height": 10.416,
+      "width": 7.5832,
+      "footprint": "one",
+      "section": "Santuário das Raízes",
+      "blocks": true,
+      "standOn": false
+    },
+    {
+      "id": "ember-living-bastion-v02-wall30",
+      "name": "Muralha curva 30°",
+      "kit": "deepashen",
+      "model": "ember-living-bastion-v02-wall30",
+      "file": "/game/ember/deepashen/living-bastion-v02/wall30.glb",
+      "lod1": "/game/ember/deepashen/living-bastion-v02/wall30-lod1.glb",
+      "height": 10.7587,
+      "width": 7.5832,
+      "footprint": "one",
+      "section": "Santuário das Raízes",
+      "blocks": true,
+      "standOn": false
+    },
+    {
+      "id": "ember-living-bastion-v02-wall60",
+      "name": "Muralha curva 60°",
+      "kit": "deepashen",
+      "model": "ember-living-bastion-v02-wall60",
+      "file": "/game/ember/deepashen/living-bastion-v02/wall60.glb",
+      "lod1": "/game/ember/deepashen/living-bastion-v02/wall60-lod1.glb",
+      "height": 10.6983,
+      "width": 7.5832,
+      "footprint": "one",
+      "section": "Santuário das Raízes",
+      "blocks": true,
+      "standOn": false
+    },
+    {
+      "id": "ember-heartwood-gate",
+      "model": "ember-heartwood-gate",
+      "name": "Portão de Raízes",
+      "file": "/game/ember/deepashen/heartwood/root-gate-closed.glb",
+      "kit": "deepashen/heartwood",
+      "section": "Santuário das Raízes",
+      "width": 20.2656,
+      "height": 11.59107,
+      "footprintOffsets": [
+        {
+          "dx": -2,
+          "dy": 0
+        },
+        {
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "dx": 2,
+          "dy": 0
+        }
+      ],
+      "blocks": true,
+      "standOn": false
     }
   ]
 }

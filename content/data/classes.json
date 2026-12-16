@@ -59,7 +59,7 @@
       "mov": 4
     },
     "carnivorousPlant": {
-      "mov": 5
+      "mov": 0
     },
     "charcoalBurner": {
       "mov": 3
@@ -363,6 +363,21 @@
     },
     "moonwarden": {
       "mov": 5
+    },
+    "skeletonWarrior": {
+      "mov": 3
+    },
+    "threeHeadedGoose": {
+      "mov": 4
+    },
+    "midHorror": {
+      "mov": 4
+    },
+    "groksAparition": {
+      "mov": 5
+    },
+    "lurkingHorror": {
+      "mov": 4
     }
   }
 }

@@ -1041,6 +1041,19 @@
    "row": 1,
    "x": 51.0427,
    "y": 9.8927
+  },
+  {
+   "id": "sporehaven",
+   "name": "Sporehaven",
+   "col": 3,
+   "row": 6,
+   "x": 25.4,
+   "y": 35.31,
+   "missionIds": [
+    "misty-spore-basin",
+    "misty-sporehaven",
+    "misty-deep-mycelium"
+   ]
   }
  ]
 }

@@ -1,0 +1,8 @@
+{
+  "_": "Oclusão da câmera 002 (spec do usuário 2026-12-10): objeto inteiro desbota quando um raio da câmera até cabeça, peito ou pés de uma unidade do jogador o atravessa antes da unidade. engine/render/OcclusionFade.h",
+  "_off": "DESLIGADA 2026-12-13, o usuário: 'eu quero a oclusão original do jogo como foi implementada na primeira vez e nunca deveria ter mudado eu nunca pedi mudança'. enabled false = o jogo usa só a original ('Antiga'), qualquer que seja a escolha salva. Não religar sem a palavra dele.",
+  "enabled": false,
+  "occluder": { "minHeight": 1.2, "unitMargin": 0.3 },
+  "time": { "startDelay": 0.15, "fadeOutSeconds": 0.25, "returnDelay": 0.5, "fadeInSeconds": 0.4 },
+  "fade": { "minOpacity": 0.2 }
+}

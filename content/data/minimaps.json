@@ -1,0 +1,74 @@
+{
+ "farmlands-north": {
+  "image": "content/minimaps/farmlands-north.jpg",
+  "originCol": 3,
+  "originRow": 3,
+  "colsAcross": 94.5,
+  "rowsDown": 192.0,
+  "labels": [
+   {
+    "pt": "Ferraria de Duarte",
+    "en": "Duarte's Smithy",
+    "u": 0.3148,
+    "v": 0.1823
+   },
+   {
+    "pt": "Botica de Lia",
+    "en": "Lia's Apothecary",
+    "u": 0.6852,
+    "v": 0.4844
+   },
+   {
+    "pt": "Armazém dos Campos",
+    "en": "Fields Store",
+    "u": 0.3148,
+    "v": 0.7969
+   },
+   {
+    "pt": "Campos do Sul",
+    "en": "South Fields",
+    "u": 0.47,
+    "v": 0.978
+   }
+  ]
+ },
+ "farmlands": {
+  "image": "content/minimaps/farmlands-south.jpg",
+  "originCol": 3,
+  "originRow": 3,
+  "colsAcross": 94.5,
+  "rowsDown": 192.0,
+  "labels": [
+   {
+    "pt": "A Pequena Pousada",
+    "en": "The Little Inn",
+    "u": 0.7222,
+    "v": 0.1927
+   },
+   {
+    "pt": "A Taberna dos Campos",
+    "en": "Fields Tavern",
+    "u": 0.3148,
+    "v": 0.5365
+   },
+   {
+    "pt": "Casa dos Moradores",
+    "en": "Villagers' House",
+    "u": 0.713,
+    "v": 0.8099
+   },
+   {
+    "pt": "Saída",
+    "en": "Way out",
+    "u": 0.5,
+    "v": 0.975
+   },
+   {
+    "pt": "Campos do Norte",
+    "en": "North Fields",
+    "u": 0.47,
+    "v": 0.022
+   }
+  ]
+ }
+}

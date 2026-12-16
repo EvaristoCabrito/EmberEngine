@@ -30,6 +30,6 @@
   "_missions": "The chapter's maps in order (mission id = map id in content/maps/ember, the newest serial plays). TEMPORARY: a placeholder exploration map (interlude-city: free roam, a floor connector to the fight) and a placeholder fight (interlude-placeholder) until the user's Interlude maps arrive.",
   "missions": [
     "interlude-city",
-    "interlude-placeholder"
+    "interlude-castelo-hablock"
   ]
 }

@@ -8849,13 +8849,13 @@
         "blocksPath": true
       },
       {
-        "id": "wilds-candle-menhir",
+        "id": "ember-fire-candle-menhir-slate-v03",
         "x": 26,
         "y": 21,
         "blocksPath": true
       },
       {
-        "id": "wilds-candle-menhir",
+        "id": "ember-fire-candle-menhir-slate-v03",
         "x": 33,
         "y": 21,
         "blocksPath": true
@@ -9353,7 +9353,7 @@
         "targetMapId": "cemiterio-esquecidos-cripta"
       },
       {
-        "id": "wilds-candle-menhir",
+        "id": "ember-fire-candle-menhir-slate-v03",
         "x": 8,
         "y": 14,
         "blocksPath": true
@@ -9700,7 +9700,7 @@
         "y": 24
       },
       {
-        "id": "wilds-candle-menhir",
+        "id": "ember-fire-candle-menhir-slate-v03",
         "x": 1,
         "y": 20,
         "blocksPath": true

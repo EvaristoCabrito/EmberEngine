@@ -3580,17 +3580,6 @@
      }
     },
     {
-     "name": "wilds-candle-menhir",
-     "fps": 1.0,
-     "mode": "loop",
-     "pack": "decor",
-     "frames": {
-      "list": [
-       "decoracoes-2d/wilds-candle-menhir.png"
-      ]
-     }
-    },
-    {
      "name": "wilds-cave-amethyst-boulder",
      "fps": 1.0,
      "mode": "loop",

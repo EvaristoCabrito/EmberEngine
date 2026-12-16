@@ -2,9 +2,15 @@
   "limits": {
     "minDistance": 3.0,
     "fitDistanceMultiplier": 1.15,
-    "maxZoomOut": 50.0,
+    "maxZoomOut": 40.0,
     "marginHexes": 2.0,
     "maxLookUpAngleDegrees": 60.0
+  },
+  "bigUnits": {
+    "fromUnits": 4.0,
+    "margin": 0.15,
+    "ceiling": 1.5,
+    "classes": {}
   },
   "framing": {
     "meleePitch": 12.0,

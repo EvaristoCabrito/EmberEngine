@@ -24,6 +24,8 @@
   "ancient-golem": {"src": "content/assets/game/sprites/ancient-golem/1.png", "box": [0.33, 0.18, 0.67, 0.55]},
   "wardog": {"src": "content/assets/game/sprites/wardog/1.png", "box": [0.70, 0.22, 0.98, 0.70]},
   "horror": {"src": "content/assets/game/sprites/horror/1.png"},
-  "Asherah": {"src": "content/assets/game/sprites/Asherah/1.png"}
+  "Asherah": {"src": "content/assets/game/sprites/Asherah/1.png"},
+  "three-headed-goose": {"src": "content/portraits/three-headed-goose-portrait.jpg", "box": [0.36, 0.175, 0.64, 0.575], "why": "the user, 2026-12-09: GoosePortrait.jpg (Desktop/Characters/Monsters/3 Headed Goose), his own portrait; the three heads, read on a grid, centred so the photo's top falls in the margin the status box does not show"},
+  "lurking-horror": {"src": "content/portraits/lurking-horror-portrait.jpg", "box": [0.30, 0.11, 0.65, 0.38], "ours": true, "why": "the user, 2026-12-12: 5OFPh.jpg_05cf8d06.jpg (Desktop/Horrors/Lurking Horror), \"Reference image is his portrait to be used in game\"; the fused skulls and shoulders centred straight"}
  }
 }

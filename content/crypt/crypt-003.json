@@ -1,0 +1,397 @@
+{
+  "_doc": "Luz da cripta, look 003 = look 002 (the light comes out of the painting's own window, a real directional light through a shadow slab: looks/crypt/README.md) plus what the user asked on 2026-12-10 after seeing 002 in the game: 'como assim o teto é todo furado e só tem uma única luz?' and 'essa luz não tem raio, é só onde bate e acabou?'. So: (1) ONE RECORD PER PAINTED HOLE: every hole of the painted ceiling is in 'holes' with its own place in the picture (u, v, measured on the image); the first hole names the hexagon its light lands on, the others land where the painted vault puts them (roof.vaultHeight: the vault's height over the floor), each with its own patch on the floor and its own beam running up towards its own painted hole. (2) SPILL: every patch lights the room AROUND it too (floor, pieces, units), fading out with the distance: 'spill'. No particles (dust.amount 0). 002 stays saved as it was.",
+  "look": "003",
+  "enabled": true,
+  "stage": "a+b+d",
+  "roof": {
+    "_about": "strength: the patch's light on the floor at full key (noon, clear), display units; the key's level by hour and weather multiplies it. ceilingHeight: the shadow slab's height above the floor. beamHeight: how far up the visible beam runs towards the painted window. minDegrees / fullDegrees / flattestDegrees: only for the fallback (a painting with no source): the real key fades in between the first two altitudes and its ray never lies flatter than the third. shaft: the atmosphere's share of this light (0: the beam is the look's own). keyFloor: the least the light ever falls to, as a share of noon (it may darken with the hour, it never goes out). vaultHeight: the painted vault's height over the floor, world units: sets how far apart the painted holes' patches land on the board.",
+    "strength": 16.0,
+    "ceilingHeight": 6.0,
+    "minDegrees": 5.0,
+    "fullDegrees": 16.0,
+    "flattestDegrees": 22.0,
+    "shaft": 0.0,
+    "beamHeight": 30.0,
+    "keyFloor": 0.2,
+    "vaultHeight": 36.0
+  },
+  "_painted": "Os pontos claros do fundo e do teto pintados. lumFrom..lumTo: de que claridade (0..1, como se vê na imagem) um ponto começa a seguir a hora até seguir por inteiro. warmCut: pontos quentes (velas pintadas) ficam de fora. fromDegrees: só acima desta elevação (o chão pintado abaixo fica como é).",
+  "painted": {
+    "lumFrom": 0.2,
+    "lumTo": 0.4,
+    "warmCut": 0.12,
+    "fromDegrees": -2.0,
+    "fadeDegrees": 1.5
+  },
+  "_hour": "Cor e força pela hora (1 = o meio-dia, a pintura como foi pintada). lowSunDegrees: até onde o sol conta como baixo (cor de amanhecer / entardecer).",
+  "hour": {
+    "_noon": "O sol alto e o nublado: os valores da captura build/crypt-captures/mausoleu-003d-dia.png, que o usuário apontou como a certa em 2026-12-11 ('essa aqui que já tinha arrumado'; 'eu aprovei a anterior ... não vou aceitar nenhuma outra variedade'; 'não vai mudar de cor nunca mais'). NUNCA mudar. Antes disso eram branco puro 1.0, 1.0, 1.0 e nublado 0.8, 0.82, 0.86 (rejeitados: 'luz branca ... LED').",
+    "noon": [
+      1.0,
+      0.91,
+      0.76
+    ],
+    "dawn": [
+      1.0,
+      0.74,
+      0.72
+    ],
+    "dusk": [
+      1.0,
+      0.68,
+      0.38
+    ],
+    "twilight": [
+      0.52,
+      0.58,
+      0.82
+    ],
+    "moon": [
+      0.62,
+      0.72,
+      1.0
+    ],
+    "stars": [
+      0.5,
+      0.58,
+      0.85
+    ],
+    "overcast": [
+      0.86,
+      0.82,
+      0.76
+    ],
+    "lightning": [
+      0.85,
+      0.9,
+      1.0
+    ],
+    "lowSunDegrees": 30.0,
+    "lowSunLevel": 0.8,
+    "twilightLevel": 0.16,
+    "moonLevel": 0.26,
+    "starLevel": 0.045,
+    "overcastLevel": 0.5,
+    "lightningLevel": 1.6
+  },
+  "_beam": "Os feixes. strength: a força da mancha no chão ao meio-dia. width: multiplica o raio de todo furo. air: a força do feixe no ar. skyShare: a luz difusa do céu que desce reta pelo furo, em parte da força do feixe. minDegrees..fullDegrees: a altura do sol / da lua em que o feixe começa a entrar e em que entra inteiro. frestaFrom / frestaTo: a fresta lateral só recebe luz com o astro entre essas alturas.",
+  "beam": {
+    "strength": 7.0,
+    "width": 1.0,
+    "air": 0.035,
+    "skyShare": 0.0,
+    "minDegrees": 5.0,
+    "fullDegrees": 16.0,
+    "frestaFrom": 2.0,
+    "frestaTo": 32.0,
+    "streaks": 0.45,
+    "topFade": 0.55
+  },
+  "_dust": "Poeira dentro dos feixes (só aparece onde a luz passa). amount 0 = sem poeira.",
+  "dust": {
+    "amount": 0.0,
+    "size": 0.3,
+    "drift": 0.05
+  },
+  "_bounce": "Luz indireta: o chão onde a luz bate rebate um pouco em volta (parte da força do feixe; alcance em unidades).",
+  "bounce": {
+    "strength": 0.12,
+    "range": 14.0
+  },
+  "_spill": "A luz de cada mancha na sala em volta dela (chão, peças e unidades fora da mancha, sumindo com a distância). share: a luz no chão na borda da mancha, em parte da força da mancha (0 = nenhuma). height: a altura da luz sobre o chão, x o raio do furo (nunca acima do teto da sala: acima dele a luz não ilumina a sala). reach: o alcance, x o raio do furo.",
+  "spill": {
+    "share": 1.0,
+    "height": 0.9,
+    "reach": 4.5
+  },
+  "_shadows": "Escuridão fora dos feixes: multiplica a luz de preenchimento da sala (1 = como o mapa é hoje, 0 = breu fora dos feixes e das chamas).",
+  "shadows": {
+    "fill": 1.0
+  },
+  "_weather": "Clima da superfície pelos furos. cloudPass: quanto uma nuvem que passa tira do feixe; cloudSeconds: o tempo de uma passagem. overcastBeam: o que sobra do feixe com o céu fechado. rain / snow: as colunas que caem sob os furos (0 = nada). windDust: o vento enche os feixes de partículas.",
+  "weather": {
+    "cloudPass": 0.75,
+    "cloudSeconds": 11.0,
+    "overcastBeam": 0.14,
+    "overcastSky": 2.2,
+    "rain": 0.0,
+    "rainColor": [
+      0.6,
+      0.66,
+      0.78
+    ],
+    "rainSpeed": 11.0,
+    "snow": 0.0,
+    "snowColor": [
+      0.92,
+      0.95,
+      1.0
+    ],
+    "snowSpeed": 1.1,
+    "windDust": 0.0,
+    "rainDim": 0.3
+  },
+  "_quality": "Alta: feixes no ar, poeira, luz indireta, chuva e neve pelos furos. Média: feixes simples, menos poeira, sem luz indireta, sem chuva / neve. Baixa: só as manchas de luz no chão (e os pontos pintados), sem feixes no ar e sem partículas.",
+  "quality": {
+    "low": {
+      "air": false,
+      "dust": 0.0,
+      "dustSteps": 0,
+      "bounce": false,
+      "streaks": false,
+      "precipitation": false
+    },
+    "medium": {
+      "air": true,
+      "dust": 0.5,
+      "dustSteps": 2,
+      "bounce": false,
+      "streaks": false,
+      "precipitation": false
+    },
+    "high": {
+      "air": true,
+      "dust": 1.0,
+      "dustSteps": 4,
+      "bounce": true,
+      "streaks": true,
+      "precipitation": true
+    }
+  },
+  "_maps": "Os mapas e os furos de cada um, um registro por furo PINTADO. u, v = o lugar do furo na pintura (0..1, medido na imagem). col, row = o hexágono onde a luz cai (só o primeiro furo precisa; os outros caem onde a abóbada pintada os põe). radius em unidades; tipos: oculo, desabamento, rachadura, grade. 'sources' = o furo de onde vem a direção da luz (o mais claro da pintura).",
+  "maps": {
+    "_about": "Per map: 'sources' = the painted window the light's direction comes from, per painting file; 'holes' = one record per painted hole.",
+    "cemiterio-esquecidos-mausoleu": {
+      "sources": {
+        "cemiterio-cripta1-v02.jpg": {
+          "u": 0.505,
+          "v": 0.585
+        }
+      },
+      "holes": [
+        {
+          "_what": "the one gridded oculus of the painting",
+          "type": "oculo",
+          "col": 26,
+          "row": 16,
+          "radius": 5.0,
+          "u": 0.505,
+          "v": 0.585
+        },
+        {
+          "_what": "2026-12-15, the user, pointing at this tomb in the game: 'preciso de uma luz nesse caixão'. The stone altar of the south-west alcove (decoration ember-dungeon-altar at 7, 33). No painted hole of its own: it takes the main hole's direction.",
+          "type": "oculo",
+          "col": 7,
+          "row": 33,
+          "radius": 5.0,
+          "_angle": "2026-12-15, the user: 'a luz precisa vir do mesmo ângulo dos furos no teto'. The painting repeats mirrored beyond its edges, so its oculus shows again on each side (u = -0.505 on the left, 1.495 on the right). This light, on the left of the room, runs up to the left copy.",
+          "u": -0.505,
+          "v": 0.585
+        },
+        {
+          "_what": "2026-12-15, the user, of the sarcophagus marked red on the grid (ember-mausoleum-ancestral-sarcophagus at 10, 19, west row of the main hall): a light on it. His rule the same day: 'preciso que todas as entradas de luz sejam iguais à primeira que fez' (the altar's first try at radius 1.6 was 'muito fajuta'): every light entry of this map = the first one, oculo, radius 5.0.",
+          "type": "oculo",
+          "col": 10,
+          "row": 19,
+          "radius": 5.0,
+          "u": -0.505,
+          "v": 0.585
+        }
+      ]
+    },
+    "cemiterio-esquecidos-cripta": {
+      "sources": {
+        "cemiterio-cripta2-v02.jpg": {
+          "u": 0.51,
+          "v": 0.695
+        }
+      },
+      "holes": [
+        {
+          "_what": "the ceiling collapse, the brightest: in the far room (rows 1-5), behind the row of oculi as in the painting. Before 2026-12-11: col 28, row 17, and the five oculi had no hexagon (three of them fell on the void).",
+          "type": "desabamento",
+          "col": 22,
+          "row": 3,
+          "radius": 4.0,
+          "u": 0.51,
+          "v": 0.695
+        },
+        {
+          "_what": "centre vault oculus: the middle of the main hall",
+          "type": "oculo",
+          "col": 22,
+          "row": 16,
+          "radius": 3.4,
+          "u": 0.5,
+          "v": 0.621
+        },
+        {
+          "_what": "oculus left of centre",
+          "type": "oculo",
+          "col": 17,
+          "row": 16,
+          "radius": 2.8,
+          "u": 0.35,
+          "v": 0.641
+        },
+        {
+          "_what": "oculus right of centre",
+          "type": "oculo",
+          "col": 27,
+          "row": 16,
+          "radius": 2.8,
+          "u": 0.657,
+          "v": 0.641
+        },
+        {
+          "_what": "far left oculus",
+          "type": "oculo",
+          "col": 13,
+          "row": 16,
+          "radius": 2.6,
+          "u": 0.175,
+          "v": 0.598
+        },
+        {
+          "_what": "far right oculus",
+          "type": "oculo",
+          "col": 31,
+          "row": 16,
+          "radius": 2.6,
+          "u": 0.825,
+          "v": 0.598
+        }
+      ]
+    },
+    "cripta-salazar-1": {
+      "_about": "2026-12-11, the user: the Salazar crypt takes Luz da cripta on its FIRST floor only ('só o primeiro andar tem luz da superfície, o resto vai ser tudo tochas e velas'). The same painting as the Cripta (cemiterio-cripta2-v02.jpg), so the same six painted holes (u, v as measured there); each lands on a real floor hexagon of this map: the collapse in the Transepto Norte (the far room), the five oculi in a row across the Nave dos Ossos (row 22, columns 20-35 are floor).",
+      "sources": {
+        "cemiterio-cripta2-v02.jpg": {
+          "u": 0.51,
+          "v": 0.695
+        }
+      },
+      "holes": [
+        {
+          "_what": "the ceiling collapse: the middle of the Transepto Norte",
+          "type": "desabamento",
+          "col": 27,
+          "row": 8,
+          "radius": 4.0,
+          "u": 0.51,
+          "v": 0.695
+        },
+        {
+          "_what": "centre vault oculus: the middle of the Nave dos Ossos",
+          "type": "oculo",
+          "col": 28,
+          "row": 22,
+          "radius": 3.4,
+          "u": 0.5,
+          "v": 0.621
+        },
+        {
+          "_what": "oculus left of centre",
+          "type": "oculo",
+          "col": 24,
+          "row": 22,
+          "radius": 2.8,
+          "u": 0.35,
+          "v": 0.641
+        },
+        {
+          "_what": "oculus right of centre",
+          "type": "oculo",
+          "col": 32,
+          "row": 22,
+          "radius": 2.8,
+          "u": 0.657,
+          "v": 0.641
+        },
+        {
+          "_what": "far left oculus",
+          "type": "oculo",
+          "col": 21,
+          "row": 22,
+          "radius": 2.6,
+          "u": 0.175,
+          "v": 0.598
+        },
+        {
+          "_what": "far right oculus",
+          "type": "oculo",
+          "col": 34,
+          "row": 22,
+          "radius": 2.6,
+          "u": 0.825,
+          "v": 0.598
+        }
+      ]
+    },
+      "cripta-submersa": {
+        "_about": "2026-12-11, the user's brief for A Cripta Submersa: 'apenas fachos frios de luz pálida descendo por rachaduras no teto e pelo óculo quebrado da câmara final. Sem tochas nem luz quente.' The same painting as the Cripta (cemiterio-cripta2-v02.jpg), so the same six painted holes (u, v as measured there), each on a real hexagon of this map: the collapse = the broken oculus over the altar's platform, the five oculi in a row across the Nave Alagada (row 36). The colours are the look's own (never changed).",
+        "sources": {
+          "cemiterio-cripta2-v02.jpg": {
+            "u": 0.51,
+            "v": 0.695
+          }
+        },
+        "holes": [
+          {
+            "_what": "the broken oculus over the altar platform",
+            "type": "desabamento",
+            "col": 30,
+            "row": 12,
+            "radius": 4.0,
+            "u": 0.51,
+            "v": 0.695
+          },
+          {
+            "_what": "the nave, over the walkway",
+            "type": "oculo",
+            "col": 30,
+            "row": 36,
+            "radius": 3.4,
+            "u": 0.5,
+            "v": 0.621
+          },
+          {
+            "_what": "the nave, west water",
+            "type": "oculo",
+            "col": 26,
+            "row": 36,
+            "radius": 2.8,
+            "u": 0.35,
+            "v": 0.641
+          },
+          {
+            "_what": "the nave, east water",
+            "type": "oculo",
+            "col": 35,
+            "row": 36,
+            "radius": 2.8,
+            "u": 0.657,
+            "v": 0.641
+          },
+          {
+            "_what": "the nave, under the gallery",
+            "type": "oculo",
+            "col": 22,
+            "row": 36,
+            "radius": 2.6,
+            "u": 0.175,
+            "v": 0.598
+          },
+          {
+            "_what": "the nave, east wall",
+            "type": "oculo",
+            "col": 39,
+            "row": 36,
+            "radius": 2.6,
+            "u": 0.825,
+            "v": 0.598
+          }
+        ]
+      }
+  }
+}

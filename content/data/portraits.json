@@ -20,6 +20,14 @@
   "framed": true
  },
  "sprites": {
+  "templar": {
+   "src": "/game/portraits/aldric-portrait-v04.jpg",
+   "framed": true
+  },
+  "sentinel": {
+   "src": "/game/portraits/aldric-portrait-v04.jpg",
+   "framed": true
+  },
   "Asherah": {
    "src": "/game/portraits/sprites/Asherah.png",
    "framed": true
@@ -398,6 +406,14 @@
   },
   "corrosive-slime-64": {
    "src": "/game/portraits/sprites/corrosive-slime-64.png",
+   "framed": true
+  },
+  "three-headed-goose": {
+   "src": "/game/portraits/sprites/three-headed-goose.png",
+   "framed": true
+  },
+  "lurking-horror": {
+   "src": "/game/portraits/sprites/lurking-horror.png",
    "framed": true
   }
  }
