@@ -1,0 +1,87 @@
+{
+ "base": [
+  "cut-36-media.json",
+  "cut-64-media.json",
+  "cut.json"
+ ],
+ "atk": [
+  "cut-36-media.json",
+  "cut-64-media.json",
+  "cut.json"
+ ],
+ "cast": [
+  "cut-36-media.json",
+  "cut-64-media.json",
+  "cut.json"
+ ],
+ "counter-staff": [
+  "cut-36-media.json",
+  "cut-64-media.json",
+  "cut.json"
+ ],
+ "staff-def": [
+  "cut-36-media.json",
+  "cut-64-media.json",
+  "cut.json"
+ ],
+ "hit": [
+  "cut-36-media.json",
+  "cut-64-media.json",
+  "cut.json"
+ ],
+ "buff": [
+  "cut-36-media.json",
+  "cut-64-media.json",
+  "cut.json"
+ ],
+ "potion": [
+  "cut-36-media.json",
+  "cut-64-media.json",
+  "cut.json"
+ ],
+ "cast-back": [
+  "cut-36-media.json",
+  "cut-64-media.json",
+  "cut.json"
+ ],
+ "turn-back": [
+  "cut-36-media.json",
+  "cut-64-media.json",
+  "cut.json"
+ ],
+ "barrier": [
+  "cut-36-media.json",
+  "cut-64-media.json",
+  "cut.json"
+ ],
+ "special": [
+  "cut-36-media.json",
+  "cut-64-media.json",
+  "cut.json"
+ ],
+ "death": [
+  "cut-36-media.json",
+  "cut-64-media.json",
+  "cut.json"
+ ],
+ "hit-react1": [
+  "cut-36-media.json",
+  "cut-64-media.json",
+  "cut.json"
+ ],
+ "move-up": [
+  "cut-36-media.json",
+  "cut-64-media.json",
+  "cut.json"
+ ],
+ "move": [
+  "cut-36-media.json",
+  "cut-64-media.json",
+  "cut.json"
+ ],
+ "move-left": [
+  "cut-36-media.json",
+  "cut-64-media.json",
+  "cut.json"
+ ]
+}

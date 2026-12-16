@@ -1,0 +1,3522 @@
+{
+ "about": "Every cut version of a clip, kept and switchable (tools/scripts/sprites/clip_versions.py; the user, 2026-11-30: \"allow me to go back between versions\"). Never delete a version's frame folders without his yes.",
+ "clips": {
+  "base": {
+   "Voss EX 2026-12-05": {
+    "note": "VossIldeFire.mp4",
+    "saved": "2026-12-10 11:40 AM",
+    "spec": {
+     "cut.json": {
+      "clip": "base",
+      "pose": "base",
+      "src": "build/video-cut/voss-ex/idle-fire",
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossIldeFire.mp4",
+      "first": 0,
+      "last": 142,
+      "mode": "once",
+      "kind": "stand",
+      "figurePx": 869.0,
+      "floorRow": 1024,
+      "bodyAt": -0.242,
+      "bodyAtFrame": 0,
+      "sharedFrameZero": true,
+      "why": "o usuário, 2026-12-05: \"VossEX\", \"Save it as Voss EX\", \"use the gemini frame zero tek\": VossIldeFire.mp4, whole, black wall; OG TEK: plain matte + cut, the video's own colours",
+      "lightKey": {
+       "frames": [
+        21,
+        118
+       ],
+       "knee": 0.08,
+       "gain": 1.0
+      },
+      "modeWhy": "o usuário, 2026-12-10: \"o voss não precisa ficar em ping pong como ele foi cortado no og tek\" (last frame 0.73x off frame 0)"
+     },
+     "cut-64-media.json": {
+      "clip": "base",
+      "pose": "base",
+      "src": "build/video-cut/voss-ex/idle-fire",
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossIldeFire.mp4",
+      "first": 0,
+      "last": 142,
+      "mode": "once",
+      "kind": "stand",
+      "figurePx": 869.0,
+      "floorRow": 1024,
+      "bodyAt": -0.242,
+      "bodyAtFrame": 0,
+      "sharedFrameZero": true,
+      "lightKey": {
+       "frames": [
+        21,
+        118
+       ],
+       "knee": 0.08,
+       "gain": 1.0
+      },
+      "scaleTo": 610,
+      "modeWhy": "o usuário, 2026-12-10: \"o voss não precisa ficar em ping pong como ele foi cortado no og tek\" (last frame 0.73x off frame 0)"
+     },
+     "cut-36-media.json": {
+      "clip": "base",
+      "pose": "base",
+      "src": "build/video-cut/voss-ex/idle-fire",
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossIldeFire.mp4",
+      "first": 0,
+      "last": 142,
+      "mode": "once",
+      "kind": "stand",
+      "figurePx": 869.0,
+      "floorRow": 1024,
+      "bodyAt": -0.242,
+      "bodyAtFrame": 0,
+      "sharedFrameZero": true,
+      "lightKey": {
+       "frames": [
+        21,
+        118
+       ],
+       "knee": 0.08,
+       "gain": 1.0
+      },
+      "scaleTo": 610,
+      "modeWhy": "o usuário, 2026-12-10: \"o voss não precisa ficar em ping pong como ele foi cortado no og tek\" (last frame 0.73x off frame 0)"
+     }
+    },
+    "result": {
+     "cut-result.json": {
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossIldeFire.mp4",
+      "first": 0,
+      "last": 142,
+      "sharedFrameZero": true,
+      "bootRow": 1024,
+      "bootRows": [
+       1024,
+       1024
+      ],
+      "figurePx": 869.0,
+      "bodyAtFrame": 0,
+      "bodyAt": -0.2427,
+      "frames": 143,
+      "frameMs": 41.666666666666664,
+      "nat": [
+       1450,
+       1031
+      ],
+      "crop": [
+       464,
+       0,
+       608,
+       1026
+      ],
+      "box": {
+       "w": 4.48349,
+       "h": 3.18791,
+       "foot": 0.01855
+      },
+      "pattern": "content/sprites/vossex/base-r01/base-{}.png"
+     },
+     "cut-result-64-media.json": {
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossIldeFire.mp4",
+      "first": 0,
+      "last": 142,
+      "sharedFrameZero": true,
+      "bootRow": 1024,
+      "bootRows": [
+       1024,
+       1024
+      ],
+      "frameCountFrom": 143,
+      "figurePx": 869.0,
+      "bodyAtFrame": 0,
+      "bodyAt": -0.2427,
+      "scaledTo": 610.2,
+      "frames": 64,
+      "frameMs": 93.09895833333333,
+      "nat": [
+       1018,
+       724
+      ],
+      "crop": [
+       326,
+       0,
+       426,
+       720
+      ],
+      "box": {
+       "w": 4.48349,
+       "h": 3.18865,
+       "foot": 0.0179
+      },
+      "pattern": "content/sprites/vossex/base-media64-r01/base-{}.png"
+     },
+     "cut-result-36-media.json": {
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossIldeFire.mp4",
+      "first": 0,
+      "last": 142,
+      "sharedFrameZero": true,
+      "bootRow": 1024,
+      "bootRows": [
+       1024,
+       1024
+      ],
+      "frameCountFrom": 143,
+      "figurePx": 869.0,
+      "bodyAtFrame": 0,
+      "bodyAt": -0.2427,
+      "scaledTo": 610.2,
+      "frames": 36,
+      "frameMs": 165.50925925925924,
+      "nat": [
+       1018,
+       724
+      ],
+      "crop": [
+       326,
+       3,
+       422,
+       717
+      ],
+      "box": {
+       "w": 4.48349,
+       "h": 3.18865,
+       "foot": 0.0179
+      },
+      "pattern": "content/sprites/vossex/base-media36-r01/base-{}.png"
+     },
+     "cut-result-cine-media.json": {
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossIldeFire.mp4",
+      "first": 0,
+      "last": 142,
+      "sharedFrameZero": true,
+      "bootRow": 1024,
+      "bootRows": [
+       1024,
+       1024
+      ],
+      "figurePx": 869.0,
+      "bodyAtFrame": 0,
+      "bodyAt": -0.2427,
+      "scaledTo": 610.2,
+      "frames": 143,
+      "frameMs": 41.666666666666664,
+      "nat": [
+       1018,
+       724
+      ],
+      "crop": [
+       326,
+       0,
+       426,
+       720
+      ],
+      "box": {
+       "w": 4.48349,
+       "h": 3.18865,
+       "foot": 0.0179
+      },
+      "pattern": "content/sprites/vossex/base-cine-r01/base-{}.png"
+     }
+    }
+   }
+  },
+  "atk": {
+   "Voss EX 2026-12-05": {
+    "note": "VossATTpurple.mp4",
+    "saved": "2026-12-10 11:42 AM",
+    "spec": {
+     "cut.json": {
+      "clip": "atk",
+      "pose": "atk",
+      "src": "build/video-cut/voss-ex/atk",
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossATTpurple.mp4",
+      "first": 0,
+      "last": 93,
+      "mode": "once",
+      "kind": "stand",
+      "figurePx": 869.0,
+      "floorRow": 1024,
+      "bodyAt": -0.242,
+      "bodyAtFrame": 0,
+      "frameZeroIn": true,
+      "frameZeroOut": true,
+      "why": "o usuário, 2026-12-05: \"VossEX\", \"Save it as Voss EX\", \"use the gemini frame zero tek\": VossATTpurple.mp4, whole, black wall; light variation evened, no colour remap",
+      "lightKey": {
+       "frames": [
+        12,
+        32
+       ],
+       "knee": 0.08,
+       "gain": 1.0
+      },
+      "impactFrame": 19
+     },
+     "cut-64-media.json": {
+      "clip": "atk",
+      "pose": "atk",
+      "src": "build/video-cut/voss-ex/atk",
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossATTpurple.mp4",
+      "first": 0,
+      "last": 93,
+      "mode": "once",
+      "kind": "stand",
+      "figurePx": 869.0,
+      "floorRow": 1024,
+      "bodyAt": -0.242,
+      "bodyAtFrame": 0,
+      "frameZeroIn": true,
+      "frameZeroOut": true,
+      "lightKey": {
+       "frames": [
+        12,
+        32
+       ],
+       "knee": 0.08,
+       "gain": 1.0
+      },
+      "impactFrame": 19,
+      "scaleTo": 610
+     },
+     "cut-36-media.json": {
+      "clip": "atk",
+      "pose": "atk",
+      "src": "build/video-cut/voss-ex/atk",
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossATTpurple.mp4",
+      "first": 0,
+      "last": 93,
+      "mode": "once",
+      "kind": "stand",
+      "figurePx": 869.0,
+      "floorRow": 1024,
+      "bodyAt": -0.242,
+      "bodyAtFrame": 0,
+      "frameZeroIn": true,
+      "frameZeroOut": true,
+      "lightKey": {
+       "frames": [
+        12,
+        32
+       ],
+       "knee": 0.08,
+       "gain": 1.0
+      },
+      "impactFrame": 19,
+      "scaleTo": 610
+     }
+    },
+    "result": {
+     "cut-result.json": {
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossATTpurple.mp4",
+      "first": 0,
+      "last": 93,
+      "frameZeroIn": true,
+      "frameZeroOut": true,
+      "bootRow": 1024,
+      "bootRows": [
+       1024,
+       1024
+      ],
+      "figurePx": 869.0,
+      "bodyAtFrame": 0,
+      "bodyAt": -0.2427,
+      "frames": 94,
+      "frameMs": 41.666666666666664,
+      "nat": [
+       947,
+       981
+      ],
+      "crop": [
+       208,
+       57,
+       610,
+       919
+      ],
+      "box": {
+       "w": 2.92818,
+       "h": 3.03331,
+       "foot": 0.01855
+      },
+      "pattern": "content/sprites/vossex/atk-r01/atk-{}.png",
+      "impact": 0.2021
+     },
+     "cut-result-64-media.json": {
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossATTpurple.mp4",
+      "first": 0,
+      "last": 93,
+      "frameZeroIn": true,
+      "frameZeroOut": true,
+      "bootRow": 1024,
+      "bootRows": [
+       1024,
+       1024
+      ],
+      "frameCountFrom": 94,
+      "figurePx": 869.0,
+      "bodyAtFrame": 0,
+      "bodyAt": -0.2427,
+      "scaledTo": 610.3,
+      "frames": 64,
+      "frameMs": 61.197916666666664,
+      "nat": [
+       665,
+       689
+      ],
+      "crop": [
+       146,
+       40,
+       429,
+       645
+      ],
+      "box": {
+       "w": 2.92818,
+       "h": 3.03386,
+       "foot": 0.0179
+      },
+      "pattern": "content/sprites/vossex/atk-media64-r01/atk-{}.png",
+      "impact": 0.2021
+     },
+     "cut-result-36-media.json": {
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossATTpurple.mp4",
+      "first": 0,
+      "last": 93,
+      "frameZeroIn": true,
+      "frameZeroOut": true,
+      "bootRow": 1024,
+      "bootRows": [
+       1024,
+       1024
+      ],
+      "frameCountFrom": 94,
+      "figurePx": 869.0,
+      "bodyAtFrame": 0,
+      "bodyAt": -0.2427,
+      "scaledTo": 610.3,
+      "frames": 36,
+      "frameMs": 108.79629629629629,
+      "nat": [
+       665,
+       689
+      ],
+      "crop": [
+       146,
+       42,
+       425,
+       643
+      ],
+      "box": {
+       "w": 2.92818,
+       "h": 3.03386,
+       "foot": 0.0179
+      },
+      "pattern": "content/sprites/vossex/atk-media36-r01/atk-{}.png",
+      "impact": 0.2021
+     },
+     "cut-result-cine-media.json": {
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossATTpurple.mp4",
+      "first": 0,
+      "last": 93,
+      "frameZeroIn": true,
+      "frameZeroOut": true,
+      "bootRow": 1024,
+      "bootRows": [
+       1024,
+       1024
+      ],
+      "figurePx": 869.0,
+      "bodyAtFrame": 0,
+      "bodyAt": -0.2427,
+      "scaledTo": 610.3,
+      "frames": 94,
+      "frameMs": 41.666666666666664,
+      "nat": [
+       665,
+       689
+      ],
+      "crop": [
+       146,
+       40,
+       429,
+       645
+      ],
+      "box": {
+       "w": 2.92818,
+       "h": 3.03386,
+       "foot": 0.0179
+      },
+      "pattern": "content/sprites/vossex/atk-cine-r01/atk-{}.png",
+      "impact": 0.2021
+     }
+    }
+   }
+  },
+  "cast": {
+   "Voss EX 2026-12-05": {
+    "note": "Vosscastoingpurple.mp4",
+    "saved": "2026-12-10 11:43 AM",
+    "spec": {
+     "cut.json": {
+      "clip": "cast",
+      "pose": "cast",
+      "src": "build/video-cut/voss-ex/cast",
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\Vosscastoingpurple.mp4",
+      "first": 0,
+      "last": 93,
+      "mode": "once",
+      "kind": "stand",
+      "figurePx": 869.0,
+      "floorRow": 1024,
+      "bodyAt": -0.242,
+      "bodyAtFrame": 0,
+      "frameZeroIn": true,
+      "frameZeroOut": true,
+      "why": "o usuário, 2026-12-05: \"VossEX\", \"Save it as Voss EX\", \"use the gemini frame zero tek\": Vosscastoingpurple.mp4, whole, black wall; light variation evened, no colour remap",
+      "lightKey": {
+       "frames": [
+        8,
+        72
+       ],
+       "knee": 0.08,
+       "gain": 1.0
+      }
+     },
+     "cut-64-media.json": {
+      "clip": "cast",
+      "pose": "cast",
+      "src": "build/video-cut/voss-ex/cast",
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\Vosscastoingpurple.mp4",
+      "first": 0,
+      "last": 93,
+      "mode": "once",
+      "kind": "stand",
+      "figurePx": 869.0,
+      "floorRow": 1024,
+      "bodyAt": -0.242,
+      "bodyAtFrame": 0,
+      "frameZeroIn": true,
+      "frameZeroOut": true,
+      "lightKey": {
+       "frames": [
+        8,
+        72
+       ],
+       "knee": 0.08,
+       "gain": 1.0
+      },
+      "scaleTo": 610
+     },
+     "cut-36-media.json": {
+      "clip": "cast",
+      "pose": "cast",
+      "src": "build/video-cut/voss-ex/cast",
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\Vosscastoingpurple.mp4",
+      "first": 0,
+      "last": 93,
+      "mode": "once",
+      "kind": "stand",
+      "figurePx": 869.0,
+      "floorRow": 1024,
+      "bodyAt": -0.242,
+      "bodyAtFrame": 0,
+      "frameZeroIn": true,
+      "frameZeroOut": true,
+      "lightKey": {
+       "frames": [
+        8,
+        72
+       ],
+       "knee": 0.08,
+       "gain": 1.0
+      },
+      "scaleTo": 610
+     }
+    },
+    "result": {
+     "cut-result.json": {
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\Vosscastoingpurple.mp4",
+      "first": 0,
+      "last": 93,
+      "frameZeroIn": true,
+      "frameZeroOut": true,
+      "bootRow": 1024,
+      "bootRows": [
+       1024,
+       1024
+      ],
+      "figurePx": 869.0,
+      "bodyAtFrame": 0,
+      "bodyAt": -0.2427,
+      "frames": 94,
+      "frameMs": 41.666666666666664,
+      "nat": [
+       1886,
+       1063
+      ],
+      "crop": [
+       414,
+       0,
+       794,
+       1026
+      ],
+      "box": {
+       "w": 5.83162,
+       "h": 3.28686,
+       "foot": 0.1175
+      },
+      "pattern": "content/sprites/vossex/cast-r01/cast-{}.png"
+     },
+     "cut-result-64-media.json": {
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\Vosscastoingpurple.mp4",
+      "first": 0,
+      "last": 93,
+      "frameZeroIn": true,
+      "frameZeroOut": true,
+      "bootRow": 1024,
+      "bootRows": [
+       1024,
+       1024
+      ],
+      "frameCountFrom": 94,
+      "figurePx": 869.0,
+      "bodyAtFrame": 0,
+      "bodyAt": -0.2427,
+      "scaledTo": 609.9,
+      "frames": 64,
+      "frameMs": 61.197916666666664,
+      "nat": [
+       1324,
+       746
+      ],
+      "crop": [
+       291,
+       3,
+       557,
+       717
+      ],
+      "box": {
+       "w": 5.83162,
+       "h": 3.28579,
+       "foot": 0.1168
+      },
+      "pattern": "content/sprites/vossex/cast-media64-r01/cast-{}.png"
+     },
+     "cut-result-36-media.json": {
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\Vosscastoingpurple.mp4",
+      "first": 0,
+      "last": 93,
+      "frameZeroIn": true,
+      "frameZeroOut": true,
+      "bootRow": 1024,
+      "bootRows": [
+       1024,
+       1024
+      ],
+      "frameCountFrom": 94,
+      "figurePx": 869.0,
+      "bodyAtFrame": 0,
+      "bodyAt": -0.2427,
+      "scaledTo": 609.9,
+      "frames": 36,
+      "frameMs": 108.79629629629629,
+      "nat": [
+       1324,
+       746
+      ],
+      "crop": [
+       326,
+       18,
+       522,
+       702
+      ],
+      "box": {
+       "w": 5.83162,
+       "h": 3.28579,
+       "foot": 0.1168
+      },
+      "pattern": "content/sprites/vossex/cast-media36-r01/cast-{}.png"
+     },
+     "cut-result-cine-media.json": {
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\Vosscastoingpurple.mp4",
+      "first": 0,
+      "last": 93,
+      "frameZeroIn": true,
+      "frameZeroOut": true,
+      "bootRow": 1024,
+      "bootRows": [
+       1024,
+       1024
+      ],
+      "figurePx": 869.0,
+      "bodyAtFrame": 0,
+      "bodyAt": -0.2427,
+      "scaledTo": 609.9,
+      "frames": 94,
+      "frameMs": 41.666666666666664,
+      "nat": [
+       1324,
+       746
+      ],
+      "crop": [
+       287,
+       0,
+       561,
+       720
+      ],
+      "box": {
+       "w": 5.83162,
+       "h": 3.28579,
+       "foot": 0.1168
+      },
+      "pattern": "content/sprites/vossex/cast-cine-r01/cast-{}.png"
+     }
+    }
+   }
+  },
+  "counter-staff": {
+   "Voss EX 2026-12-05": {
+    "note": "VossCounterStaff.mp4",
+    "saved": "2026-12-10 11:45 AM",
+    "spec": {
+     "cut.json": {
+      "clip": "counter-staff",
+      "pose": "counter-staff",
+      "src": "build/video-cut/voss-ex/counter2",
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossCounterStaff.mp4",
+      "first": 0,
+      "last": 93,
+      "mode": "once",
+      "kind": "stand",
+      "figurePx": 869.0,
+      "floorRow": 1024,
+      "bodyAt": -0.242,
+      "bodyAtFrame": 0,
+      "frameZeroIn": true,
+      "frameZeroOut": true,
+      "why": "o usuário, 2026-12-05: \"VossEX\", \"Save it as Voss EX\", \"use the gemini frame zero tek\": VossCounterStaff.mp4, whole, black wall; light variation evened, no colour remap"
+     },
+     "cut-64-media.json": {
+      "clip": "counter-staff",
+      "pose": "counter-staff",
+      "src": "build/video-cut/voss-ex/counter2",
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossCounterStaff.mp4",
+      "first": 0,
+      "last": 93,
+      "mode": "once",
+      "kind": "stand",
+      "figurePx": 869.0,
+      "floorRow": 1024,
+      "bodyAt": -0.242,
+      "bodyAtFrame": 0,
+      "frameZeroIn": true,
+      "frameZeroOut": true,
+      "scaleTo": 610
+     },
+     "cut-36-media.json": {
+      "clip": "counter-staff",
+      "pose": "counter-staff",
+      "src": "build/video-cut/voss-ex/counter2",
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossCounterStaff.mp4",
+      "first": 0,
+      "last": 93,
+      "mode": "once",
+      "kind": "stand",
+      "figurePx": 869.0,
+      "floorRow": 1024,
+      "bodyAt": -0.242,
+      "bodyAtFrame": 0,
+      "frameZeroIn": true,
+      "frameZeroOut": true,
+      "scaleTo": 610
+     }
+    },
+    "result": {
+     "cut-result.json": {
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossCounterStaff.mp4",
+      "first": 0,
+      "last": 93,
+      "frameZeroIn": true,
+      "frameZeroOut": true,
+      "bootRow": 1024,
+      "bootRows": [
+       1024,
+       1024
+      ],
+      "figurePx": 869.0,
+      "bodyAtFrame": 0,
+      "bodyAt": -0.2427,
+      "frames": 94,
+      "frameMs": 41.666666666666664,
+      "nat": [
+       1012,
+       990
+      ],
+      "crop": [
+       4,
+       4,
+       940,
+       981
+      ],
+      "box": {
+       "w": 3.12916,
+       "h": 3.06114,
+       "foot": 0.01855
+      },
+      "pattern": "content/sprites/vossex/counter-staff-r01/counter-staff-{}.png"
+     },
+     "cut-result-64-media.json": {
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossCounterStaff.mp4",
+      "first": 0,
+      "last": 93,
+      "frameZeroIn": true,
+      "frameZeroOut": true,
+      "bootRow": 1024,
+      "bootRows": [
+       1024,
+       1024
+      ],
+      "frameCountFrom": 94,
+      "figurePx": 869.0,
+      "bodyAtFrame": 0,
+      "bodyAt": -0.2427,
+      "scaledTo": 610.1,
+      "frames": 64,
+      "frameMs": 61.197916666666664,
+      "nat": [
+       710,
+       695
+      ],
+      "crop": [
+       3,
+       3,
+       659,
+       688
+      ],
+      "box": {
+       "w": 3.12916,
+       "h": 3.06306,
+       "foot": 0.01791
+      },
+      "pattern": "content/sprites/vossex/counter-staff-media64-r01/counter-staff-{}.png"
+     },
+     "cut-result-36-media.json": {
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossCounterStaff.mp4",
+      "first": 0,
+      "last": 93,
+      "frameZeroIn": true,
+      "frameZeroOut": true,
+      "bootRow": 1024,
+      "bootRows": [
+       1024,
+       1024
+      ],
+      "frameCountFrom": 94,
+      "figurePx": 869.0,
+      "bodyAtFrame": 0,
+      "bodyAt": -0.2427,
+      "scaledTo": 610.1,
+      "frames": 36,
+      "frameMs": 108.79629629629629,
+      "nat": [
+       710,
+       695
+      ],
+      "crop": [
+       3,
+       3,
+       659,
+       688
+      ],
+      "box": {
+       "w": 3.12916,
+       "h": 3.06306,
+       "foot": 0.01791
+      },
+      "pattern": "content/sprites/vossex/counter-staff-media36-r01/counter-staff-{}.png"
+     },
+     "cut-result-cine-media.json": {
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossCounterStaff.mp4",
+      "first": 0,
+      "last": 93,
+      "frameZeroIn": true,
+      "frameZeroOut": true,
+      "bootRow": 1024,
+      "bootRows": [
+       1024,
+       1024
+      ],
+      "figurePx": 869.0,
+      "bodyAtFrame": 0,
+      "bodyAt": -0.2427,
+      "scaledTo": 610.1,
+      "frames": 94,
+      "frameMs": 41.666666666666664,
+      "nat": [
+       710,
+       695
+      ],
+      "crop": [
+       3,
+       3,
+       659,
+       688
+      ],
+      "box": {
+       "w": 3.12916,
+       "h": 3.06306,
+       "foot": 0.01791
+      },
+      "pattern": "content/sprites/vossex/counter-staff-cine-r01/counter-staff-{}.png"
+     }
+    }
+   }
+  },
+  "staff-def": {
+   "Voss EX 2026-12-05": {
+    "note": "VossStaffCounterEX.mp4",
+    "saved": "2026-12-10 11:47 AM",
+    "spec": {
+     "cut.json": {
+      "clip": "staff-def",
+      "pose": "staff-def",
+      "src": "build/video-cut/voss-ex/counter",
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossStaffCounterEX.mp4",
+      "first": 0,
+      "last": 93,
+      "mode": "once",
+      "kind": "stand",
+      "figurePx": 869.0,
+      "floorRow": 1024,
+      "bodyAt": -0.242,
+      "bodyAtFrame": 0,
+      "frameZeroIn": true,
+      "frameZeroOut": true,
+      "why": "o usuário, 2026-12-05: \"VossEX\", \"Save it as Voss EX\", \"use the gemini frame zero tek\": VossStaffCounterEX.mp4, whole, black wall; light variation evened, no colour remap"
+     },
+     "cut-64-media.json": {
+      "clip": "staff-def",
+      "pose": "staff-def",
+      "src": "build/video-cut/voss-ex/counter",
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossStaffCounterEX.mp4",
+      "first": 0,
+      "last": 93,
+      "mode": "once",
+      "kind": "stand",
+      "figurePx": 869.0,
+      "floorRow": 1024,
+      "bodyAt": -0.242,
+      "bodyAtFrame": 0,
+      "frameZeroIn": true,
+      "frameZeroOut": true,
+      "scaleTo": 610
+     },
+     "cut-36-media.json": {
+      "clip": "staff-def",
+      "pose": "staff-def",
+      "src": "build/video-cut/voss-ex/counter",
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossStaffCounterEX.mp4",
+      "first": 0,
+      "last": 93,
+      "mode": "once",
+      "kind": "stand",
+      "figurePx": 869.0,
+      "floorRow": 1024,
+      "bodyAt": -0.242,
+      "bodyAtFrame": 0,
+      "frameZeroIn": true,
+      "frameZeroOut": true,
+      "scaleTo": 610
+     }
+    },
+    "result": {
+     "cut-result.json": {
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossStaffCounterEX.mp4",
+      "first": 0,
+      "last": 93,
+      "frameZeroIn": true,
+      "frameZeroOut": true,
+      "bootRow": 1024,
+      "bootRows": [
+       1024,
+       1024
+      ],
+      "figurePx": 869.0,
+      "bodyAtFrame": 0,
+      "bodyAt": -0.2427,
+      "frames": 94,
+      "frameMs": 41.666666666666664,
+      "nat": [
+       945,
+       998
+      ],
+      "crop": [
+       23,
+       5,
+       918,
+       989
+      ],
+      "box": {
+       "w": 2.922,
+       "h": 3.08588,
+       "foot": 0.10822
+      },
+      "pattern": "content/sprites/vossex/staff-def-r01/staff-def-{}.png"
+     },
+     "cut-result-64-media.json": {
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossStaffCounterEX.mp4",
+      "first": 0,
+      "last": 93,
+      "frameZeroIn": true,
+      "frameZeroOut": true,
+      "bootRow": 1024,
+      "bootRows": [
+       1024,
+       1024
+      ],
+      "frameCountFrom": 94,
+      "figurePx": 869.0,
+      "bodyAtFrame": 0,
+      "bodyAt": -0.2427,
+      "scaledTo": 610.4,
+      "frames": 64,
+      "frameMs": 61.197916666666664,
+      "nat": [
+       663,
+       701
+      ],
+      "crop": [
+       16,
+       4,
+       644,
+       694
+      ],
+      "box": {
+       "w": 2.922,
+       "h": 3.08947,
+       "foot": 0.10769
+      },
+      "pattern": "content/sprites/vossex/staff-def-media64-r01/staff-def-{}.png"
+     },
+     "cut-result-36-media.json": {
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossStaffCounterEX.mp4",
+      "first": 0,
+      "last": 93,
+      "frameZeroIn": true,
+      "frameZeroOut": true,
+      "bootRow": 1024,
+      "bootRows": [
+       1024,
+       1024
+      ],
+      "frameCountFrom": 94,
+      "figurePx": 869.0,
+      "bodyAtFrame": 0,
+      "bodyAt": -0.2427,
+      "scaledTo": 610.4,
+      "frames": 36,
+      "frameMs": 108.79629629629629,
+      "nat": [
+       663,
+       701
+      ],
+      "crop": [
+       17,
+       4,
+       643,
+       694
+      ],
+      "box": {
+       "w": 2.922,
+       "h": 3.08947,
+       "foot": 0.10769
+      },
+      "pattern": "content/sprites/vossex/staff-def-media36-r01/staff-def-{}.png"
+     },
+     "cut-result-cine-media.json": {
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossStaffCounterEX.mp4",
+      "first": 0,
+      "last": 93,
+      "frameZeroIn": true,
+      "frameZeroOut": true,
+      "bootRow": 1024,
+      "bootRows": [
+       1024,
+       1024
+      ],
+      "figurePx": 869.0,
+      "bodyAtFrame": 0,
+      "bodyAt": -0.2427,
+      "scaledTo": 610.4,
+      "frames": 94,
+      "frameMs": 41.666666666666664,
+      "nat": [
+       663,
+       701
+      ],
+      "crop": [
+       16,
+       4,
+       644,
+       694
+      ],
+      "box": {
+       "w": 2.922,
+       "h": 3.08947,
+       "foot": 0.10769
+      },
+      "pattern": "content/sprites/vossex/staff-def-cine-r01/staff-def-{}.png"
+     }
+    }
+   }
+  },
+  "hit": {
+   "Voss EX 2026-12-05": {
+    "note": "VosstReact2.mp4",
+    "saved": "2026-12-10 11:48 AM",
+    "spec": {
+     "cut.json": {
+      "clip": "hit",
+      "pose": "hit",
+      "src": "build/video-cut/voss-ex/react2",
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VosstReact2.mp4",
+      "first": 0,
+      "last": 93,
+      "mode": "once",
+      "kind": "stand",
+      "figurePx": 869.0,
+      "floorRow": 1024,
+      "bodyAt": -0.242,
+      "bodyAtFrame": 0,
+      "frameZeroIn": false,
+      "frameZeroOut": true,
+      "why": "o usuário, 2026-12-05: \"VossEX\", \"Save it as Voss EX\", \"use the gemini frame zero tek\": VosstReact2.mp4, whole, black wall; light variation evened, no colour remap"
+     },
+     "cut-64-media.json": {
+      "clip": "hit",
+      "pose": "hit",
+      "src": "build/video-cut/voss-ex/react2",
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VosstReact2.mp4",
+      "first": 0,
+      "last": 93,
+      "mode": "once",
+      "kind": "stand",
+      "figurePx": 869.0,
+      "floorRow": 1024,
+      "bodyAt": -0.242,
+      "bodyAtFrame": 0,
+      "frameZeroIn": false,
+      "frameZeroOut": true,
+      "scaleTo": 610
+     },
+     "cut-36-media.json": {
+      "clip": "hit",
+      "pose": "hit",
+      "src": "build/video-cut/voss-ex/react2",
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VosstReact2.mp4",
+      "first": 0,
+      "last": 93,
+      "mode": "once",
+      "kind": "stand",
+      "figurePx": 869.0,
+      "floorRow": 1024,
+      "bodyAt": -0.242,
+      "bodyAtFrame": 0,
+      "frameZeroIn": false,
+      "frameZeroOut": true,
+      "scaleTo": 610
+     }
+    },
+    "result": {
+     "cut-result.json": {
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VosstReact2.mp4",
+      "first": 0,
+      "last": 93,
+      "frameZeroIn": false,
+      "frameZeroOut": true,
+      "bootRow": 1024,
+      "bootRows": [
+       1024,
+       1024
+      ],
+      "figurePx": 869.0,
+      "bodyAtFrame": 0,
+      "bodyAt": -0.2427,
+      "frames": 94,
+      "frameMs": 41.666666666666664,
+      "nat": [
+       603,
+       929
+      ],
+      "crop": [
+       6,
+       5,
+       591,
+       919
+      ],
+      "box": {
+       "w": 1.86451,
+       "h": 2.87252,
+       "foot": 0.01855
+      },
+      "pattern": "content/sprites/vossex/hit-r01/hit-{}.png"
+     },
+     "cut-result-64-media.json": {
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VosstReact2.mp4",
+      "first": 0,
+      "last": 93,
+      "frameZeroIn": false,
+      "frameZeroOut": true,
+      "bootRow": 1024,
+      "bootRows": [
+       1024,
+       1024
+      ],
+      "frameCountFrom": 94,
+      "figurePx": 869.0,
+      "bodyAtFrame": 0,
+      "bodyAt": -0.2427,
+      "scaledTo": 609.9,
+      "frames": 64,
+      "frameMs": 61.197916666666664,
+      "nat": [
+       423,
+       652
+      ],
+      "crop": [
+       4,
+       3,
+       415,
+       646
+      ],
+      "box": {
+       "w": 1.86451,
+       "h": 2.87391,
+       "foot": 0.0179
+      },
+      "pattern": "content/sprites/vossex/hit-media64-r01/hit-{}.png"
+     },
+     "cut-result-36-media.json": {
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VosstReact2.mp4",
+      "first": 0,
+      "last": 93,
+      "frameZeroIn": false,
+      "frameZeroOut": true,
+      "bootRow": 1024,
+      "bootRows": [
+       1024,
+       1024
+      ],
+      "frameCountFrom": 94,
+      "figurePx": 869.0,
+      "bodyAtFrame": 0,
+      "bodyAt": -0.2427,
+      "scaledTo": 609.9,
+      "frames": 36,
+      "frameMs": 108.79629629629629,
+      "nat": [
+       423,
+       652
+      ],
+      "crop": [
+       4,
+       4,
+       411,
+       645
+      ],
+      "box": {
+       "w": 1.86451,
+       "h": 2.87391,
+       "foot": 0.0179
+      },
+      "pattern": "content/sprites/vossex/hit-media36-r01/hit-{}.png"
+     },
+     "cut-result-cine-media.json": {
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VosstReact2.mp4",
+      "first": 0,
+      "last": 93,
+      "frameZeroIn": false,
+      "frameZeroOut": true,
+      "bootRow": 1024,
+      "bootRows": [
+       1024,
+       1024
+      ],
+      "figurePx": 869.0,
+      "bodyAtFrame": 0,
+      "bodyAt": -0.2427,
+      "scaledTo": 609.9,
+      "frames": 94,
+      "frameMs": 41.666666666666664,
+      "nat": [
+       423,
+       652
+      ],
+      "crop": [
+       4,
+       3,
+       415,
+       646
+      ],
+      "box": {
+       "w": 1.86451,
+       "h": 2.87391,
+       "foot": 0.0179
+      },
+      "pattern": "content/sprites/vossex/hit-cine-r01/hit-{}.png"
+     }
+    }
+   }
+  },
+  "buff": {
+   "Voss EX 2026-12-05": {
+    "note": "VossIten.mp4",
+    "saved": "2026-12-10 11:50 AM",
+    "spec": {
+     "cut.json": {
+      "clip": "buff",
+      "pose": "buff",
+      "src": "build/video-cut/voss-ex/item",
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossIten.mp4",
+      "first": 0,
+      "last": 93,
+      "mode": "once",
+      "kind": "stand",
+      "figurePx": 869.0,
+      "floorRow": 1024,
+      "bodyAt": -0.242,
+      "bodyAtFrame": 0,
+      "frameZeroIn": true,
+      "frameZeroOut": true,
+      "why": "o usuário, 2026-12-05: \"VossEX\", \"Save it as Voss EX\", \"use the gemini frame zero tek\": VossIten.mp4, whole, black wall; light variation evened, no colour remap",
+      "lightKey": {
+       "frames": [
+        34,
+        70
+       ],
+       "knee": 0.08,
+       "gain": 1.0
+      }
+     },
+     "cut-64-media.json": {
+      "clip": "buff",
+      "pose": "buff",
+      "src": "build/video-cut/voss-ex/item",
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossIten.mp4",
+      "first": 0,
+      "last": 93,
+      "mode": "once",
+      "kind": "stand",
+      "figurePx": 869.0,
+      "floorRow": 1024,
+      "bodyAt": -0.242,
+      "bodyAtFrame": 0,
+      "frameZeroIn": true,
+      "frameZeroOut": true,
+      "lightKey": {
+       "frames": [
+        34,
+        70
+       ],
+       "knee": 0.08,
+       "gain": 1.0
+      },
+      "scaleTo": 610
+     },
+     "cut-36-media.json": {
+      "clip": "buff",
+      "pose": "buff",
+      "src": "build/video-cut/voss-ex/item",
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossIten.mp4",
+      "first": 0,
+      "last": 93,
+      "mode": "once",
+      "kind": "stand",
+      "figurePx": 869.0,
+      "floorRow": 1024,
+      "bodyAt": -0.242,
+      "bodyAtFrame": 0,
+      "frameZeroIn": true,
+      "frameZeroOut": true,
+      "lightKey": {
+       "frames": [
+        34,
+        70
+       ],
+       "knee": 0.08,
+       "gain": 1.0
+      },
+      "scaleTo": 610
+     }
+    },
+    "result": {
+     "cut-result.json": {
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossIten.mp4",
+      "first": 0,
+      "last": 93,
+      "frameZeroIn": true,
+      "frameZeroOut": true,
+      "bootRow": 1024,
+      "bootRows": [
+       1024,
+       1024
+      ],
+      "figurePx": 869.0,
+      "bodyAtFrame": 0,
+      "bodyAt": -0.2427,
+      "frames": 94,
+      "frameMs": 41.666666666666664,
+      "nat": [
+       1657,
+       1080
+      ],
+      "crop": [
+       283,
+       0,
+       1152,
+       1055
+      ],
+      "box": {
+       "w": 5.12354,
+       "h": 3.33942,
+       "foot": 0.17006
+      },
+      "pattern": "content/sprites/vossex/buff-r01/buff-{}.png"
+     },
+     "cut-result-64-media.json": {
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossIten.mp4",
+      "first": 0,
+      "last": 93,
+      "frameZeroIn": true,
+      "frameZeroOut": true,
+      "bootRow": 1024,
+      "bootRows": [
+       1024,
+       1024
+      ],
+      "frameCountFrom": 94,
+      "figurePx": 869.0,
+      "bodyAtFrame": 0,
+      "bodyAt": -0.2427,
+      "scaledTo": 609.9,
+      "frames": 64,
+      "frameMs": 61.197916666666664,
+      "nat": [
+       1163,
+       758
+      ],
+      "crop": [
+       199,
+       0,
+       808,
+       740
+      ],
+      "box": {
+       "w": 5.12354,
+       "h": 3.33933,
+       "foot": 0.1694
+      },
+      "pattern": "content/sprites/vossex/buff-media64-r01/buff-{}.png"
+     },
+     "cut-result-36-media.json": {
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossIten.mp4",
+      "first": 0,
+      "last": 93,
+      "frameZeroIn": true,
+      "frameZeroOut": true,
+      "bootRow": 1024,
+      "bootRows": [
+       1024,
+       1024
+      ],
+      "frameCountFrom": 94,
+      "figurePx": 869.0,
+      "bodyAtFrame": 0,
+      "bodyAt": -0.2427,
+      "scaledTo": 609.9,
+      "frames": 36,
+      "frameMs": 108.79629629629629,
+      "nat": [
+       1163,
+       758
+      ],
+      "crop": [
+       199,
+       0,
+       808,
+       732
+      ],
+      "box": {
+       "w": 5.12354,
+       "h": 3.33933,
+       "foot": 0.1694
+      },
+      "pattern": "content/sprites/vossex/buff-media36-r01/buff-{}.png"
+     },
+     "cut-result-cine-media.json": {
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossIten.mp4",
+      "first": 0,
+      "last": 93,
+      "frameZeroIn": true,
+      "frameZeroOut": true,
+      "bootRow": 1024,
+      "bootRows": [
+       1024,
+       1024
+      ],
+      "figurePx": 869.0,
+      "bodyAtFrame": 0,
+      "bodyAt": -0.2427,
+      "scaledTo": 609.9,
+      "frames": 94,
+      "frameMs": 41.666666666666664,
+      "nat": [
+       1163,
+       758
+      ],
+      "crop": [
+       199,
+       0,
+       808,
+       740
+      ],
+      "box": {
+       "w": 5.12354,
+       "h": 3.33933,
+       "foot": 0.1694
+      },
+      "pattern": "content/sprites/vossex/buff-cine-r01/buff-{}.png"
+     }
+    }
+   }
+  },
+  "potion": {
+   "Voss EX 2026-12-05": {
+    "note": "VossItenUse.mp4",
+    "saved": "2026-12-10 11:51 AM",
+    "spec": {
+     "cut.json": {
+      "clip": "potion",
+      "pose": "potion",
+      "src": "build/video-cut/voss-ex/item-use",
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossItenUse.mp4",
+      "first": 0,
+      "last": 93,
+      "mode": "once",
+      "kind": "stand",
+      "figurePx": 869.0,
+      "floorRow": 1024,
+      "bodyAt": -0.242,
+      "bodyAtFrame": 0,
+      "frameZeroIn": true,
+      "frameZeroOut": false,
+      "why": "o usuário, 2026-12-05: \"VossEX\", \"Save it as Voss EX\", \"use the gemini frame zero tek\": VossItenUse.mp4, whole, black wall; light variation evened, no colour remap"
+     },
+     "cut-64-media.json": {
+      "clip": "potion",
+      "pose": "potion",
+      "src": "build/video-cut/voss-ex/item-use",
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossItenUse.mp4",
+      "first": 0,
+      "last": 93,
+      "mode": "once",
+      "kind": "stand",
+      "figurePx": 869.0,
+      "floorRow": 1024,
+      "bodyAt": -0.242,
+      "bodyAtFrame": 0,
+      "frameZeroIn": true,
+      "frameZeroOut": false,
+      "scaleTo": 610
+     },
+     "cut-36-media.json": {
+      "clip": "potion",
+      "pose": "potion",
+      "src": "build/video-cut/voss-ex/item-use",
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossItenUse.mp4",
+      "first": 0,
+      "last": 93,
+      "mode": "once",
+      "kind": "stand",
+      "figurePx": 869.0,
+      "floorRow": 1024,
+      "bodyAt": -0.242,
+      "bodyAtFrame": 0,
+      "frameZeroIn": true,
+      "frameZeroOut": false,
+      "scaleTo": 610
+     }
+    },
+    "result": {
+     "cut-result.json": {
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossItenUse.mp4",
+      "first": 0,
+      "last": 93,
+      "frameZeroIn": true,
+      "frameZeroOut": false,
+      "bootRow": 1024,
+      "bootRows": [
+       1024,
+       1024
+      ],
+      "figurePx": 869.0,
+      "bodyAtFrame": 0,
+      "bodyAt": -0.2427,
+      "frames": 94,
+      "frameMs": 41.666666666666664,
+      "nat": [
+       559,
+       925
+      ],
+      "crop": [
+       5,
+       5,
+       542,
+       915
+      ],
+      "box": {
+       "w": 1.72846,
+       "h": 2.86016,
+       "foot": 0.01855
+      },
+      "pattern": "content/sprites/vossex/potion-r01/potion-{}.png"
+     },
+     "cut-result-64-media.json": {
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossItenUse.mp4",
+      "first": 0,
+      "last": 93,
+      "frameZeroIn": true,
+      "frameZeroOut": false,
+      "bootRow": 1024,
+      "bootRows": [
+       1024,
+       1024
+      ],
+      "frameCountFrom": 94,
+      "figurePx": 869.0,
+      "bodyAtFrame": 0,
+      "bodyAt": -0.2427,
+      "scaledTo": 609.7,
+      "frames": 64,
+      "frameMs": 61.197916666666664,
+      "nat": [
+       392,
+       649
+      ],
+      "crop": [
+       4,
+       3,
+       380,
+       642
+      ],
+      "box": {
+       "w": 1.72846,
+       "h": 2.86166,
+       "foot": 0.0179
+      },
+      "pattern": "content/sprites/vossex/potion-media64-r01/potion-{}.png"
+     },
+     "cut-result-36-media.json": {
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossItenUse.mp4",
+      "first": 0,
+      "last": 93,
+      "frameZeroIn": true,
+      "frameZeroOut": false,
+      "bootRow": 1024,
+      "bootRows": [
+       1024,
+       1024
+      ],
+      "frameCountFrom": 94,
+      "figurePx": 869.0,
+      "bodyAtFrame": 0,
+      "bodyAt": -0.2427,
+      "scaledTo": 609.7,
+      "frames": 36,
+      "frameMs": 108.79629629629629,
+      "nat": [
+       392,
+       649
+      ],
+      "crop": [
+       4,
+       3,
+       380,
+       642
+      ],
+      "box": {
+       "w": 1.72846,
+       "h": 2.86166,
+       "foot": 0.0179
+      },
+      "pattern": "content/sprites/vossex/potion-media36-r01/potion-{}.png"
+     },
+     "cut-result-cine-media.json": {
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossItenUse.mp4",
+      "first": 0,
+      "last": 93,
+      "frameZeroIn": true,
+      "frameZeroOut": false,
+      "bootRow": 1024,
+      "bootRows": [
+       1024,
+       1024
+      ],
+      "figurePx": 869.0,
+      "bodyAtFrame": 0,
+      "bodyAt": -0.2427,
+      "scaledTo": 609.7,
+      "frames": 94,
+      "frameMs": 41.666666666666664,
+      "nat": [
+       392,
+       649
+      ],
+      "crop": [
+       4,
+       3,
+       380,
+       642
+      ],
+      "box": {
+       "w": 1.72846,
+       "h": 2.86166,
+       "foot": 0.0179
+      },
+      "pattern": "content/sprites/vossex/potion-cine-r01/potion-{}.png"
+     }
+    }
+   }
+  },
+  "cast-back": {
+   "Voss EX 2026-12-05": {
+    "note": "VossBackCasting.mp4",
+    "saved": "2026-12-10 11:53 AM",
+    "spec": {
+     "cut.json": {
+      "clip": "cast-back",
+      "pose": "cast-back",
+      "src": "build/video-cut/voss-ex/back-cast",
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossBackCasting.mp4",
+      "first": 0,
+      "last": 93,
+      "mode": "once",
+      "kind": "stand",
+      "figurePx": 869.0,
+      "bodyAt": -0.242,
+      "bodyAtFrame": 0,
+      "why": "o usuário, 2026-12-05: \"VossEX\", \"Save it as Voss EX\", \"use the gemini frame zero tek\": VossBackCasting.mp4, whole, black wall; light variation evened, no colour remap",
+      "lightKey": {
+       "frames": [
+        20,
+        76
+       ],
+       "knee": 0.08,
+       "gain": 1.0
+      }
+     },
+     "cut-64-media.json": {
+      "clip": "cast-back",
+      "pose": "cast-back",
+      "src": "build/video-cut/voss-ex/back-cast",
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossBackCasting.mp4",
+      "first": 0,
+      "last": 93,
+      "mode": "once",
+      "kind": "stand",
+      "figurePx": 869.0,
+      "bodyAt": -0.242,
+      "bodyAtFrame": 0,
+      "lightKey": {
+       "frames": [
+        20,
+        76
+       ],
+       "knee": 0.08,
+       "gain": 1.0
+      },
+      "scaleTo": 610
+     },
+     "cut-36-media.json": {
+      "clip": "cast-back",
+      "pose": "cast-back",
+      "src": "build/video-cut/voss-ex/back-cast",
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossBackCasting.mp4",
+      "first": 0,
+      "last": 93,
+      "mode": "once",
+      "kind": "stand",
+      "figurePx": 869.0,
+      "bodyAt": -0.242,
+      "bodyAtFrame": 0,
+      "lightKey": {
+       "frames": [
+        20,
+        76
+       ],
+       "knee": 0.08,
+       "gain": 1.0
+      },
+      "scaleTo": 610
+     }
+    },
+    "result": {
+     "cut-result.json": {
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossBackCasting.mp4",
+      "first": 0,
+      "last": 93,
+      "bootRow": 1027,
+      "bootRows": [
+       1026,
+       1028
+      ],
+      "sizeAtSeams": true,
+      "figurePx": 869.0,
+      "bodyAtFrame": 0,
+      "bodyAt": -0.2427,
+      "frames": 94,
+      "frameMs": 41.666666666666664,
+      "nat": [
+       1856,
+       1058
+      ],
+      "crop": [
+       250,
+       8,
+       831,
+       1002
+      ],
+      "box": {
+       "w": 5.73886,
+       "h": 3.2714,
+       "foot": 0.16079
+      },
+      "pattern": "content/sprites/vossex/cast-back-r01/cast-back-{}.png"
+     },
+     "cut-result-64-media.json": {
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossBackCasting.mp4",
+      "first": 0,
+      "last": 93,
+      "bootRow": 1027,
+      "bootRows": [
+       1026,
+       1028
+      ],
+      "sizeAtSeams": true,
+      "frameCountFrom": 94,
+      "figurePx": 869.0,
+      "bodyAtFrame": 0,
+      "bodyAt": -0.2427,
+      "scaledTo": 610.3,
+      "frames": 64,
+      "frameMs": 61.197916666666664,
+      "nat": [
+       1303,
+       743
+      ],
+      "crop": [
+       176,
+       6,
+       583,
+       704
+      ],
+      "box": {
+       "w": 5.73886,
+       "h": 3.27243,
+       "foot": 0.16018
+      },
+      "pattern": "content/sprites/vossex/cast-back-media64-r01/cast-back-{}.png"
+     },
+     "cut-result-36-media.json": {
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossBackCasting.mp4",
+      "first": 0,
+      "last": 93,
+      "bootRow": 1027,
+      "bootRows": [
+       1026,
+       1028
+      ],
+      "sizeAtSeams": true,
+      "frameCountFrom": 94,
+      "figurePx": 869.0,
+      "bodyAtFrame": 0,
+      "bodyAt": -0.2427,
+      "scaledTo": 610.3,
+      "frames": 36,
+      "frameMs": 108.79629629629629,
+      "nat": [
+       1303,
+       743
+      ],
+      "crop": [
+       176,
+       6,
+       583,
+       704
+      ],
+      "box": {
+       "w": 5.73886,
+       "h": 3.27243,
+       "foot": 0.16018
+      },
+      "pattern": "content/sprites/vossex/cast-back-media36-r01/cast-back-{}.png"
+     },
+     "cut-result-cine-media.json": {
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossBackCasting.mp4",
+      "first": 0,
+      "last": 93,
+      "bootRow": 1027,
+      "bootRows": [
+       1026,
+       1028
+      ],
+      "sizeAtSeams": true,
+      "figurePx": 869.0,
+      "bodyAtFrame": 0,
+      "bodyAt": -0.2427,
+      "scaledTo": 610.3,
+      "frames": 94,
+      "frameMs": 41.666666666666664,
+      "nat": [
+       1303,
+       743
+      ],
+      "crop": [
+       176,
+       6,
+       583,
+       704
+      ],
+      "box": {
+       "w": 5.73886,
+       "h": 3.27243,
+       "foot": 0.16018
+      },
+      "pattern": "content/sprites/vossex/cast-back-cine-r01/cast-back-{}.png"
+     }
+    }
+   }
+  },
+  "turn-back": {
+   "Voss EX 2026-12-05": {
+    "note": "VossTurnAroundES.mp4",
+    "saved": "2026-12-10 11:55 AM",
+    "spec": {
+     "cut.json": {
+      "clip": "turn-back",
+      "pose": "turn-back",
+      "src": "build/video-cut/voss-ex/turn",
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossTurnAroundES.mp4",
+      "first": 0,
+      "last": 93,
+      "mode": "once",
+      "kind": "stand",
+      "figurePx": 869.0,
+      "floorRow": 1024,
+      "bodyAt": -0.242,
+      "bodyAtFrame": 0,
+      "frameZeroIn": true,
+      "frameZeroOut": false,
+      "why": "o usuário, 2026-12-05: \"VossEX\", \"Save it as Voss EX\", \"use the gemini frame zero tek\": VossTurnAroundES.mp4, whole, black wall; OG TEK: plain matte + cut, the video's own colours"
+     },
+     "cut-64-media.json": {
+      "clip": "turn-back",
+      "pose": "turn-back",
+      "src": "build/video-cut/voss-ex/turn",
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossTurnAroundES.mp4",
+      "first": 0,
+      "last": 93,
+      "mode": "once",
+      "kind": "stand",
+      "figurePx": 869.0,
+      "floorRow": 1024,
+      "bodyAt": -0.242,
+      "bodyAtFrame": 0,
+      "frameZeroIn": true,
+      "frameZeroOut": false,
+      "scaleTo": 610
+     },
+     "cut-36-media.json": {
+      "clip": "turn-back",
+      "pose": "turn-back",
+      "src": "build/video-cut/voss-ex/turn",
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossTurnAroundES.mp4",
+      "first": 0,
+      "last": 93,
+      "mode": "once",
+      "kind": "stand",
+      "figurePx": 869.0,
+      "floorRow": 1024,
+      "bodyAt": -0.242,
+      "bodyAtFrame": 0,
+      "frameZeroIn": true,
+      "frameZeroOut": false,
+      "scaleTo": 610
+     }
+    },
+    "result": {
+     "cut-result.json": {
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossTurnAroundES.mp4",
+      "first": 0,
+      "last": 93,
+      "frameZeroIn": true,
+      "frameZeroOut": false,
+      "bootRow": 1024,
+      "bootRows": [
+       1024,
+       1024
+      ],
+      "figurePx": 869.0,
+      "bodyAtFrame": 0,
+      "bodyAt": -0.2427,
+      "frames": 94,
+      "frameMs": 41.666666666666664,
+      "nat": [
+       766,
+       966
+      ],
+      "crop": [
+       5,
+       5,
+       723,
+       956
+      ],
+      "box": {
+       "w": 2.36852,
+       "h": 2.98693,
+       "foot": 0.10822
+      },
+      "pattern": "content/sprites/vossex/turn-back-r01/turn-back-{}.png"
+     },
+     "cut-result-64-media.json": {
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossTurnAroundES.mp4",
+      "first": 0,
+      "last": 93,
+      "frameZeroIn": true,
+      "frameZeroOut": false,
+      "bootRow": 1024,
+      "bootRows": [
+       1024,
+       1024
+      ],
+      "frameCountFrom": 94,
+      "figurePx": 869.0,
+      "bodyAtFrame": 0,
+      "bodyAt": -0.2427,
+      "scaledTo": 609.9,
+      "frames": 64,
+      "frameMs": 61.197916666666664,
+      "nat": [
+       538,
+       678
+      ],
+      "crop": [
+       4,
+       5,
+       507,
+       670
+      ],
+      "box": {
+       "w": 2.36852,
+       "h": 2.98486,
+       "foot": 0.10749
+      },
+      "pattern": "content/sprites/vossex/turn-back-media64-r01/turn-back-{}.png"
+     },
+     "cut-result-36-media.json": {
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossTurnAroundES.mp4",
+      "first": 0,
+      "last": 93,
+      "frameZeroIn": true,
+      "frameZeroOut": false,
+      "bootRow": 1024,
+      "bootRows": [
+       1024,
+       1024
+      ],
+      "frameCountFrom": 94,
+      "figurePx": 869.0,
+      "bodyAtFrame": 0,
+      "bodyAt": -0.2427,
+      "scaledTo": 609.9,
+      "frames": 36,
+      "frameMs": 108.79629629629629,
+      "nat": [
+       538,
+       678
+      ],
+      "crop": [
+       4,
+       5,
+       507,
+       669
+      ],
+      "box": {
+       "w": 2.36852,
+       "h": 2.98486,
+       "foot": 0.10749
+      },
+      "pattern": "content/sprites/vossex/turn-back-media36-r01/turn-back-{}.png"
+     },
+     "cut-result-cine-media.json": {
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossTurnAroundES.mp4",
+      "first": 0,
+      "last": 93,
+      "frameZeroIn": true,
+      "frameZeroOut": false,
+      "bootRow": 1024,
+      "bootRows": [
+       1024,
+       1024
+      ],
+      "figurePx": 869.0,
+      "bodyAtFrame": 0,
+      "bodyAt": -0.2427,
+      "scaledTo": 609.9,
+      "frames": 94,
+      "frameMs": 41.666666666666664,
+      "nat": [
+       538,
+       678
+      ],
+      "crop": [
+       4,
+       4,
+       507,
+       671
+      ],
+      "box": {
+       "w": 2.36852,
+       "h": 2.98486,
+       "foot": 0.10749
+      },
+      "pattern": "content/sprites/vossex/turn-back-cine-r01/turn-back-{}.png"
+     }
+    }
+   }
+  },
+  "barrier": {
+   "Voss EX 2026-12-05": {
+    "note": "VossBarrier.mp4",
+    "saved": "2026-12-10 11:56 AM",
+    "spec": {
+     "cut.json": {
+      "clip": "barrier",
+      "pose": "barrier",
+      "src": "build/video-cut/voss-ex/barrier",
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossBarrier.mp4",
+      "first": 0,
+      "last": 93,
+      "mode": "once",
+      "kind": "stand",
+      "figurePx": 869.0,
+      "floorRow": 1024,
+      "bodyAt": -0.242,
+      "bodyAtFrame": 0,
+      "frameZeroIn": true,
+      "frameZeroOut": true,
+      "why": "o usuário, 2026-12-05: \"VossEX\", \"Save it as Voss EX\", \"use the gemini frame zero tek\": VossBarrier.mp4, whole, black wall; light variation evened, no colour remap",
+      "lightKey": {
+       "frames": [
+        12,
+        92
+       ],
+       "knee": 0.08,
+       "gain": 1.0
+      }
+     },
+     "cut-64-media.json": {
+      "clip": "barrier",
+      "pose": "barrier",
+      "src": "build/video-cut/voss-ex/barrier",
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossBarrier.mp4",
+      "first": 0,
+      "last": 93,
+      "mode": "once",
+      "kind": "stand",
+      "figurePx": 869.0,
+      "floorRow": 1024,
+      "bodyAt": -0.242,
+      "bodyAtFrame": 0,
+      "frameZeroIn": true,
+      "frameZeroOut": true,
+      "lightKey": {
+       "frames": [
+        12,
+        92
+       ],
+       "knee": 0.08,
+       "gain": 1.0
+      },
+      "scaleTo": 610
+     },
+     "cut-36-media.json": {
+      "clip": "barrier",
+      "pose": "barrier",
+      "src": "build/video-cut/voss-ex/barrier",
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossBarrier.mp4",
+      "first": 0,
+      "last": 93,
+      "mode": "once",
+      "kind": "stand",
+      "figurePx": 869.0,
+      "floorRow": 1024,
+      "bodyAt": -0.242,
+      "bodyAtFrame": 0,
+      "frameZeroIn": true,
+      "frameZeroOut": true,
+      "lightKey": {
+       "frames": [
+        12,
+        92
+       ],
+       "knee": 0.08,
+       "gain": 1.0
+      },
+      "scaleTo": 610
+     }
+    },
+    "result": {
+     "cut-result.json": {
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossBarrier.mp4",
+      "first": 0,
+      "last": 93,
+      "frameZeroIn": true,
+      "frameZeroOut": true,
+      "bootRow": 1024,
+      "bootRows": [
+       1024,
+       1024
+      ],
+      "figurePx": 869.0,
+      "bodyAtFrame": 0,
+      "bodyAt": -0.2427,
+      "frames": 94,
+      "frameMs": 41.666666666666664,
+      "nat": [
+       1183,
+       1080
+      ],
+      "crop": [
+       26,
+       0,
+       1146,
+       1076
+      ],
+      "box": {
+       "w": 3.65791,
+       "h": 3.33942,
+       "foot": 0.17006
+      },
+      "pattern": "content/sprites/vossex/barrier-r01/barrier-{}.png"
+     },
+     "cut-result-64-media.json": {
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossBarrier.mp4",
+      "first": 0,
+      "last": 93,
+      "frameZeroIn": true,
+      "frameZeroOut": true,
+      "bootRow": 1024,
+      "bootRows": [
+       1024,
+       1024
+      ],
+      "frameCountFrom": 94,
+      "figurePx": 869.0,
+      "bodyAtFrame": 0,
+      "bodyAt": -0.2427,
+      "scaledTo": 609.9,
+      "frames": 64,
+      "frameMs": 61.197916666666664,
+      "nat": [
+       830,
+       758
+      ],
+      "crop": [
+       19,
+       0,
+       799,
+       750
+      ],
+      "box": {
+       "w": 3.65791,
+       "h": 3.34059,
+       "foot": 0.16947
+      },
+      "pattern": "content/sprites/vossex/barrier-media64-r01/barrier-{}.png"
+     },
+     "cut-result-36-media.json": {
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossBarrier.mp4",
+      "first": 0,
+      "last": 93,
+      "frameZeroIn": true,
+      "frameZeroOut": true,
+      "bootRow": 1024,
+      "bootRows": [
+       1024,
+       1024
+      ],
+      "frameCountFrom": 94,
+      "figurePx": 869.0,
+      "bodyAtFrame": 0,
+      "bodyAt": -0.2427,
+      "scaledTo": 609.9,
+      "frames": 36,
+      "frameMs": 108.79629629629629,
+      "nat": [
+       830,
+       758
+      ],
+      "crop": [
+       28,
+       4,
+       790,
+       746
+      ],
+      "box": {
+       "w": 3.65791,
+       "h": 3.34059,
+       "foot": 0.16947
+      },
+      "pattern": "content/sprites/vossex/barrier-media36-r01/barrier-{}.png"
+     },
+     "cut-result-cine-media.json": {
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossBarrier.mp4",
+      "first": 0,
+      "last": 93,
+      "frameZeroIn": true,
+      "frameZeroOut": true,
+      "bootRow": 1024,
+      "bootRows": [
+       1024,
+       1024
+      ],
+      "figurePx": 869.0,
+      "bodyAtFrame": 0,
+      "bodyAt": -0.2427,
+      "scaledTo": 609.9,
+      "frames": 94,
+      "frameMs": 41.666666666666664,
+      "nat": [
+       830,
+       758
+      ],
+      "crop": [
+       19,
+       0,
+       803,
+       755
+      ],
+      "box": {
+       "w": 3.65791,
+       "h": 3.34059,
+       "foot": 0.16947
+      },
+      "pattern": "content/sprites/vossex/barrier-cine-r01/barrier-{}.png"
+     }
+    }
+   }
+  },
+  "special": {
+   "Voss EX 2026-12-05": {
+    "note": "VossEspecilMagic.mp4",
+    "saved": "2026-12-10 11:58 AM",
+    "spec": {
+     "cut.json": {
+      "clip": "special",
+      "pose": "special",
+      "src": "build/video-cut/voss-ex/special",
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossEspecilMagic.mp4",
+      "first": 0,
+      "last": 142,
+      "mode": "once",
+      "kind": "stand",
+      "figurePx": 869.0,
+      "floorRow": 1024,
+      "bodyAt": -0.242,
+      "bodyAtFrame": 0,
+      "frameZeroIn": true,
+      "frameZeroOut": true,
+      "why": "o usuário, 2026-12-05: \"VossEX\", \"Save it as Voss EX\", \"use the gemini frame zero tek\": VossEspecilMagic.mp4, whole, black wall; light variation evened, no colour remap",
+      "lightKey": {
+       "frames": [
+        24,
+        116
+       ],
+       "knee": 0.08,
+       "gain": 1.0
+      },
+      "impactFrame": 86
+     },
+     "cut-64-media.json": {
+      "clip": "special",
+      "pose": "special",
+      "src": "build/video-cut/voss-ex/special",
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossEspecilMagic.mp4",
+      "first": 0,
+      "last": 142,
+      "mode": "once",
+      "kind": "stand",
+      "figurePx": 869.0,
+      "floorRow": 1024,
+      "bodyAt": -0.242,
+      "bodyAtFrame": 0,
+      "frameZeroIn": true,
+      "frameZeroOut": true,
+      "lightKey": {
+       "frames": [
+        24,
+        116
+       ],
+       "knee": 0.08,
+       "gain": 1.0
+      },
+      "impactFrame": 86,
+      "scaleTo": 610
+     },
+     "cut-36-media.json": {
+      "clip": "special",
+      "pose": "special",
+      "src": "build/video-cut/voss-ex/special",
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossEspecilMagic.mp4",
+      "first": 0,
+      "last": 142,
+      "mode": "once",
+      "kind": "stand",
+      "figurePx": 869.0,
+      "floorRow": 1024,
+      "bodyAt": -0.242,
+      "bodyAtFrame": 0,
+      "frameZeroIn": true,
+      "frameZeroOut": true,
+      "lightKey": {
+       "frames": [
+        24,
+        116
+       ],
+       "knee": 0.08,
+       "gain": 1.0
+      },
+      "impactFrame": 86,
+      "scaleTo": 610
+     }
+    },
+    "result": {
+     "cut-result.json": {
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossEspecilMagic.mp4",
+      "first": 0,
+      "last": 142,
+      "frameZeroIn": true,
+      "frameZeroOut": true,
+      "bootRow": 1024,
+      "bootRows": [
+       1024,
+       1024
+      ],
+      "figurePx": 869.0,
+      "bodyAtFrame": 0,
+      "bodyAt": -0.2427,
+      "frames": 143,
+      "frameMs": 41.666666666666664,
+      "nat": [
+       1954,
+       1080
+      ],
+      "crop": [
+       34,
+       0,
+       1920,
+       1080
+      ],
+      "box": {
+       "w": 6.04188,
+       "h": 3.33942,
+       "foot": 0.17006
+      },
+      "pattern": "content/sprites/vossex/special-r01/special-{}.png",
+      "impact": 0.6014
+     },
+     "cut-result-64-media.json": {
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossEspecilMagic.mp4",
+      "first": 0,
+      "last": 142,
+      "frameZeroIn": true,
+      "frameZeroOut": true,
+      "bootRow": 1024,
+      "bootRows": [
+       1024,
+       1024
+      ],
+      "frameCountFrom": 143,
+      "figurePx": 869.0,
+      "bodyAtFrame": 0,
+      "bodyAt": -0.2427,
+      "scaledTo": 609.9,
+      "frames": 64,
+      "frameMs": 93.09895833333333,
+      "nat": [
+       1372,
+       758
+      ],
+      "crop": [
+       24,
+       0,
+       1348,
+       758
+      ],
+      "box": {
+       "w": 6.04188,
+       "h": 3.33801,
+       "foot": 0.16933
+      },
+      "pattern": "content/sprites/vossex/special-media64-r01/special-{}.png",
+      "impact": 0.6014
+     },
+     "cut-result-36-media.json": {
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossEspecilMagic.mp4",
+      "first": 0,
+      "last": 142,
+      "frameZeroIn": true,
+      "frameZeroOut": true,
+      "bootRow": 1024,
+      "bootRows": [
+       1024,
+       1024
+      ],
+      "frameCountFrom": 143,
+      "figurePx": 869.0,
+      "bodyAtFrame": 0,
+      "bodyAt": -0.2427,
+      "scaledTo": 609.9,
+      "frames": 36,
+      "frameMs": 165.50925925925924,
+      "nat": [
+       1372,
+       758
+      ],
+      "crop": [
+       24,
+       0,
+       1348,
+       758
+      ],
+      "box": {
+       "w": 6.04188,
+       "h": 3.33801,
+       "foot": 0.16933
+      },
+      "pattern": "content/sprites/vossex/special-media36-r01/special-{}.png",
+      "impact": 0.6014
+     },
+     "cut-result-cine-media.json": {
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossEspecilMagic.mp4",
+      "first": 0,
+      "last": 142,
+      "frameZeroIn": true,
+      "frameZeroOut": true,
+      "bootRow": 1024,
+      "bootRows": [
+       1024,
+       1024
+      ],
+      "figurePx": 869.0,
+      "bodyAtFrame": 0,
+      "bodyAt": -0.2427,
+      "scaledTo": 609.9,
+      "frames": 143,
+      "frameMs": 41.666666666666664,
+      "nat": [
+       1372,
+       758
+      ],
+      "crop": [
+       24,
+       0,
+       1348,
+       758
+      ],
+      "box": {
+       "w": 6.04188,
+       "h": 3.33801,
+       "foot": 0.16933
+      },
+      "pattern": "content/sprites/vossex/special-cine-r01/special-{}.png",
+      "impact": 0.6014
+     }
+    }
+   }
+  },
+  "death": {
+   "Voss EX 2026-12-05": {
+    "note": "VossFall,cutduring the lastframedown.mp4",
+    "saved": "2026-12-10 12:00 PM",
+    "spec": {
+     "cut.json": {
+      "clip": "death",
+      "pose": "death",
+      "src": "build/video-cut/voss-ex/fall",
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossFall,cutduring the lastframedown.mp4",
+      "first": 0,
+      "last": 93,
+      "mode": "once",
+      "kind": "stand",
+      "figurePx": 869.0,
+      "floorRow": 1024,
+      "bodyAt": -0.242,
+      "bodyAtFrame": 0,
+      "frameZeroIn": false,
+      "frameZeroOut": false,
+      "why": "o usuário, 2026-12-05: \"VossEX\", \"Save it as Voss EX\", \"use the gemini frame zero tek\": VossFall,cutduring the lastframedown.mp4, whole, black wall; light variation evened, no colour remap"
+     },
+     "cut-64-media.json": {
+      "clip": "death",
+      "pose": "death",
+      "src": "build/video-cut/voss-ex/fall",
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossFall,cutduring the lastframedown.mp4",
+      "first": 0,
+      "last": 93,
+      "mode": "once",
+      "kind": "stand",
+      "figurePx": 869.0,
+      "floorRow": 1024,
+      "bodyAt": -0.242,
+      "bodyAtFrame": 0,
+      "frameZeroIn": false,
+      "frameZeroOut": false,
+      "scaleTo": 610
+     },
+     "cut-36-media.json": {
+      "clip": "death",
+      "pose": "death",
+      "src": "build/video-cut/voss-ex/fall",
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossFall,cutduring the lastframedown.mp4",
+      "first": 0,
+      "last": 93,
+      "mode": "once",
+      "kind": "stand",
+      "figurePx": 869.0,
+      "floorRow": 1024,
+      "bodyAt": -0.242,
+      "bodyAtFrame": 0,
+      "frameZeroIn": false,
+      "frameZeroOut": false,
+      "scaleTo": 610
+     }
+    },
+    "result": {
+     "cut-result.json": {
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossFall,cutduring the lastframedown.mp4",
+      "first": 0,
+      "last": 93,
+      "frameZeroIn": false,
+      "frameZeroOut": false,
+      "bootRow": 1024,
+      "bootRows": [
+       1024,
+       1024
+      ],
+      "figurePx": 869.0,
+      "bodyAtFrame": 0,
+      "bodyAt": -0.2427,
+      "frames": 94,
+      "frameMs": 41.666666666666664,
+      "nat": [
+       1115,
+       1039
+      ],
+      "crop": [
+       4,
+       5,
+       1051,
+       1029
+      ],
+      "box": {
+       "w": 3.44765,
+       "h": 3.21265,
+       "foot": 0.12677
+      },
+      "pattern": "content/sprites/vossex/death-r01/death-{}.png"
+     },
+     "cut-result-64-media.json": {
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossFall,cutduring the lastframedown.mp4",
+      "first": 0,
+      "last": 93,
+      "frameZeroIn": false,
+      "frameZeroOut": false,
+      "bootRow": 1024,
+      "bootRows": [
+       1024,
+       1024
+      ],
+      "frameCountFrom": 94,
+      "figurePx": 869.0,
+      "bodyAtFrame": 0,
+      "bodyAt": -0.2427,
+      "scaledTo": 609.7,
+      "frames": 64,
+      "frameMs": 61.197916666666664,
+      "nat": [
+       783,
+       729
+      ],
+      "crop": [
+       3,
+       4,
+       738,
+       722
+      ],
+      "box": {
+       "w": 3.44765,
+       "h": 3.20988,
+       "foot": 0.12601
+      },
+      "pattern": "content/sprites/vossex/death-media64-r01/death-{}.png"
+     },
+     "cut-result-36-media.json": {
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossFall,cutduring the lastframedown.mp4",
+      "first": 0,
+      "last": 93,
+      "frameZeroIn": false,
+      "frameZeroOut": false,
+      "bootRow": 1024,
+      "bootRows": [
+       1024,
+       1024
+      ],
+      "frameCountFrom": 94,
+      "figurePx": 869.0,
+      "bodyAtFrame": 0,
+      "bodyAt": -0.2427,
+      "scaledTo": 609.7,
+      "frames": 36,
+      "frameMs": 108.79629629629629,
+      "nat": [
+       783,
+       729
+      ],
+      "crop": [
+       3,
+       4,
+       733,
+       722
+      ],
+      "box": {
+       "w": 3.44765,
+       "h": 3.20988,
+       "foot": 0.12601
+      },
+      "pattern": "content/sprites/vossex/death-media36-r01/death-{}.png"
+     },
+     "cut-result-cine-media.json": {
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossFall,cutduring the lastframedown.mp4",
+      "first": 0,
+      "last": 93,
+      "frameZeroIn": false,
+      "frameZeroOut": false,
+      "bootRow": 1024,
+      "bootRows": [
+       1024,
+       1024
+      ],
+      "figurePx": 869.0,
+      "bodyAtFrame": 0,
+      "bodyAt": -0.2427,
+      "scaledTo": 609.7,
+      "frames": 94,
+      "frameMs": 41.666666666666664,
+      "nat": [
+       783,
+       729
+      ],
+      "crop": [
+       3,
+       4,
+       738,
+       722
+      ],
+      "box": {
+       "w": 3.44765,
+       "h": 3.20988,
+       "foot": 0.12601
+      },
+      "pattern": "content/sprites/vossex/death-cine-r01/death-{}.png"
+     }
+    }
+   }
+  },
+  "hit-react1": {
+   "Voss EX 2026-12-05": {
+    "note": "VossRecoil.mp4",
+    "saved": "2026-12-10 12:01 PM",
+    "spec": {
+     "cut.json": {
+      "clip": "hit-react1",
+      "pose": "hit-react1",
+      "src": "build/video-cut/voss-ex/recoil",
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossRecoil.mp4",
+      "first": 0,
+      "last": 93,
+      "mode": "once",
+      "kind": "stand",
+      "figurePx": 869.0,
+      "floorRow": 1024,
+      "bodyAt": -0.242,
+      "bodyAtFrame": 0,
+      "frameZeroIn": false,
+      "frameZeroOut": true,
+      "why": "o usuário, 2026-12-05: \"VossEX\", \"Save it as Voss EX\", \"use the gemini frame zero tek\": VossRecoil.mp4, whole, black wall; light variation evened, no colour remap"
+     },
+     "cut-64-media.json": {
+      "clip": "hit-react1",
+      "pose": "hit-react1",
+      "src": "build/video-cut/voss-ex/recoil",
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossRecoil.mp4",
+      "first": 0,
+      "last": 93,
+      "mode": "once",
+      "kind": "stand",
+      "figurePx": 869.0,
+      "floorRow": 1024,
+      "bodyAt": -0.242,
+      "bodyAtFrame": 0,
+      "frameZeroIn": false,
+      "frameZeroOut": true,
+      "scaleTo": 610
+     },
+     "cut-36-media.json": {
+      "clip": "hit-react1",
+      "pose": "hit-react1",
+      "src": "build/video-cut/voss-ex/recoil",
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossRecoil.mp4",
+      "first": 0,
+      "last": 93,
+      "mode": "once",
+      "kind": "stand",
+      "figurePx": 869.0,
+      "floorRow": 1024,
+      "bodyAt": -0.242,
+      "bodyAtFrame": 0,
+      "frameZeroIn": false,
+      "frameZeroOut": true,
+      "scaleTo": 610
+     }
+    },
+    "result": {
+     "cut-result.json": {
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossRecoil.mp4",
+      "first": 0,
+      "last": 93,
+      "frameZeroIn": false,
+      "frameZeroOut": true,
+      "bootRow": 1024,
+      "bootRows": [
+       1024,
+       1024
+      ],
+      "figurePx": 869.0,
+      "bodyAtFrame": 0,
+      "bodyAt": -0.2427,
+      "frames": 94,
+      "frameMs": 41.666666666666664,
+      "nat": [
+       772,
+       982
+      ],
+      "crop": [
+       48,
+       5,
+       717,
+       972
+      ],
+      "box": {
+       "w": 2.38707,
+       "h": 3.0364,
+       "foot": 0.0773
+      },
+      "pattern": "content/sprites/vossex/hit-react1-r01/hit-react1-{}.png"
+     },
+     "cut-result-64-media.json": {
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossRecoil.mp4",
+      "first": 0,
+      "last": 93,
+      "frameZeroIn": false,
+      "frameZeroOut": true,
+      "bootRow": 1024,
+      "bootRows": [
+       1024,
+       1024
+      ],
+      "frameCountFrom": 94,
+      "figurePx": 869.0,
+      "bodyAtFrame": 0,
+      "bodyAt": -0.2427,
+      "scaledTo": 609.7,
+      "frames": 64,
+      "frameMs": 61.197916666666664,
+      "nat": [
+       542,
+       689
+      ],
+      "crop": [
+       34,
+       3,
+       503,
+       682
+      ],
+      "box": {
+       "w": 2.38707,
+       "h": 3.03449,
+       "foot": 0.0766
+      },
+      "pattern": "content/sprites/vossex/hit-react1-media64-r01/hit-react1-{}.png"
+     },
+     "cut-result-36-media.json": {
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossRecoil.mp4",
+      "first": 0,
+      "last": 93,
+      "frameZeroIn": false,
+      "frameZeroOut": true,
+      "bootRow": 1024,
+      "bootRows": [
+       1024,
+       1024
+      ],
+      "frameCountFrom": 94,
+      "figurePx": 869.0,
+      "bodyAtFrame": 0,
+      "bodyAt": -0.2427,
+      "scaledTo": 609.7,
+      "frames": 36,
+      "frameMs": 108.79629629629629,
+      "nat": [
+       542,
+       689
+      ],
+      "crop": [
+       38,
+       3,
+       482,
+       679
+      ],
+      "box": {
+       "w": 2.38707,
+       "h": 3.03449,
+       "foot": 0.0766
+      },
+      "pattern": "content/sprites/vossex/hit-react1-media36-r01/hit-react1-{}.png"
+     },
+     "cut-result-cine-media.json": {
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossRecoil.mp4",
+      "first": 0,
+      "last": 93,
+      "frameZeroIn": false,
+      "frameZeroOut": true,
+      "bootRow": 1024,
+      "bootRows": [
+       1024,
+       1024
+      ],
+      "figurePx": 869.0,
+      "bodyAtFrame": 0,
+      "bodyAt": -0.2427,
+      "scaledTo": 609.7,
+      "frames": 94,
+      "frameMs": 41.666666666666664,
+      "nat": [
+       542,
+       689
+      ],
+      "crop": [
+       34,
+       3,
+       503,
+       682
+      ],
+      "box": {
+       "w": 2.38707,
+       "h": 3.03449,
+       "foot": 0.0766
+      },
+      "pattern": "content/sprites/vossex/hit-react1-cine-r01/hit-react1-{}.png"
+     }
+    }
+   }
+  },
+  "move-up": {
+   "Voss EX 2026-12-05": {
+    "note": "VossEXwalkUP.mp4",
+    "saved": "2026-12-10 12:02 PM",
+    "spec": {
+     "cut.json": {
+      "clip": "move-up",
+      "pose": "move-up",
+      "src": "build/video-cut/voss-ex/up",
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossEXwalkUP.mp4",
+      "first": 0,
+      "last": 142,
+      "mode": "loop",
+      "kind": "walk",
+      "bodyAt": -0.242,
+      "why": "o usuário, 2026-12-05: \"VossEX\", \"Save it as Voss EX\", \"use the gemini frame zero tek\": VossEXwalkUP.mp4, whole, black wall; light variation evened, no colour remap"
+     },
+     "cut-64-media.json": {
+      "clip": "move-up",
+      "pose": "move-up",
+      "src": "build/video-cut/voss-ex/up",
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossEXwalkUP.mp4",
+      "first": 0,
+      "last": 142,
+      "mode": "loop",
+      "kind": "walk",
+      "bodyAt": -0.242,
+      "scaleTo": 610
+     },
+     "cut-36-media.json": {
+      "clip": "move-up",
+      "pose": "move-up",
+      "src": "build/video-cut/voss-ex/up",
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossEXwalkUP.mp4",
+      "first": 0,
+      "last": 142,
+      "mode": "loop",
+      "kind": "walk",
+      "bodyAt": -0.242,
+      "scaleTo": 610
+     }
+    },
+    "result": {
+     "cut-result.json": {
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossEXwalkUP.mp4",
+      "first": 0,
+      "last": 142,
+      "sizeAtSeams": true,
+      "loopFirst": 0,
+      "loopLast": 142,
+      "seamSteps": NaN,
+      "bootRow": 1024,
+      "bodyDrift": [
+       -19,
+       25
+      ],
+      "figurePx": 886.0,
+      "bodyAt": -0.2426,
+      "frames": 143,
+      "frameMs": 41.666666666666664,
+      "nat": [
+       1100,
+       948
+      ],
+      "crop": [
+       5,
+       5,
+       722,
+       937
+      ],
+      "box": {
+       "w": 3.336,
+       "h": 2.87503,
+       "foot": 0.04549
+      },
+      "pattern": "content/sprites/vossex/move-up-r01/move-up-{}.png"
+     },
+     "cut-result-64-media.json": {
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossEXwalkUP.mp4",
+      "first": 0,
+      "last": 142,
+      "sizeAtSeams": true,
+      "loopFirst": 0,
+      "loopLast": 142,
+      "seamSteps": NaN,
+      "bootRow": 1024,
+      "bodyDrift": [
+       -19,
+       25
+      ],
+      "frameCountFrom": 143,
+      "figurePx": 886.0,
+      "bodyAt": -0.2426,
+      "scaledTo": 610.3,
+      "frames": 64,
+      "frameMs": 93.09895833333333,
+      "nat": [
+       757,
+       653
+      ],
+      "crop": [
+       4,
+       3,
+       496,
+       645
+      ],
+      "box": {
+       "w": 3.336,
+       "h": 2.87769,
+       "foot": 0.04485
+      },
+      "pattern": "content/sprites/vossex/move-up-media64-r01/move-up-{}.png"
+     },
+     "cut-result-36-media.json": {
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossEXwalkUP.mp4",
+      "first": 0,
+      "last": 142,
+      "sizeAtSeams": true,
+      "loopFirst": 0,
+      "loopLast": 142,
+      "seamSteps": NaN,
+      "bootRow": 1024,
+      "bodyDrift": [
+       -19,
+       25
+      ],
+      "frameCountFrom": 143,
+      "figurePx": 886.0,
+      "bodyAt": -0.2426,
+      "scaledTo": 610.3,
+      "frames": 36,
+      "frameMs": 165.50925925925924,
+      "nat": [
+       757,
+       653
+      ],
+      "crop": [
+       4,
+       4,
+       496,
+       644
+      ],
+      "box": {
+       "w": 3.336,
+       "h": 2.87769,
+       "foot": 0.04485
+      },
+      "pattern": "content/sprites/vossex/move-up-media36-r01/move-up-{}.png"
+     },
+     "cut-result-cine-media.json": {
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossEXwalkUP.mp4",
+      "first": 0,
+      "last": 142,
+      "sizeAtSeams": true,
+      "loopFirst": 0,
+      "loopLast": 142,
+      "seamSteps": NaN,
+      "bootRow": 1024,
+      "bodyDrift": [
+       -19,
+       25
+      ],
+      "figurePx": 886.0,
+      "bodyAt": -0.2426,
+      "scaledTo": 610.3,
+      "frames": 143,
+      "frameMs": 41.666666666666664,
+      "nat": [
+       757,
+       653
+      ],
+      "crop": [
+       4,
+       3,
+       496,
+       646
+      ],
+      "box": {
+       "w": 3.336,
+       "h": 2.87769,
+       "foot": 0.04485
+      },
+      "pattern": "content/sprites/vossex/move-up-cine-r01/move-up-{}.png"
+     }
+    }
+   }
+  },
+  "move": {
+   "Voss EX 2026-12-05": {
+    "note": "VossEXwalkright.mp4",
+    "saved": "2026-12-10 12:52 PM",
+    "spec": {
+     "cut.json": {
+      "clip": "move",
+      "pose": "move",
+      "src": "build/video-cut/voss-ex/right",
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossEXwalkright.mp4",
+      "first": 0,
+      "last": 142,
+      "mode": "loop",
+      "kind": "walk",
+      "bodyAt": -0.242,
+      "why": "o usuário, 2026-12-05: \"VossEX\", \"Save it as Voss EX\", \"use the gemini frame zero tek\": VossEXwalkright.mp4, whole, black wall; light variation evened, no colour remap"
+     },
+     "cut-64-media.json": {
+      "clip": "move",
+      "pose": "move",
+      "src": "build/video-cut/voss-ex/right",
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossEXwalkright.mp4",
+      "first": 0,
+      "last": 142,
+      "mode": "loop",
+      "kind": "walk",
+      "bodyAt": -0.242,
+      "scaleTo": 610
+     },
+     "cut-36-media.json": {
+      "clip": "move",
+      "pose": "move",
+      "src": "build/video-cut/voss-ex/right",
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossEXwalkright.mp4",
+      "first": 0,
+      "last": 142,
+      "mode": "loop",
+      "kind": "walk",
+      "bodyAt": -0.242,
+      "scaleTo": 610
+     }
+    },
+    "result": {
+     "cut-result.json": {
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossEXwalkright.mp4",
+      "first": 0,
+      "last": 142,
+      "sizeAtSeams": true,
+      "loopFirst": 0,
+      "loopLast": 142,
+      "seamSteps": NaN,
+      "bootRow": 1023,
+      "bodyDrift": [
+       -12,
+       13
+      ],
+      "figurePx": 893.0,
+      "bodyAt": -0.2422,
+      "frames": 143,
+      "frameMs": 41.666666666666664,
+      "nat": [
+       991,
+       944
+      ],
+      "crop": [
+       6,
+       5,
+       588,
+       935
+      ],
+      "box": {
+       "w": 2.98188,
+       "h": 2.84046,
+       "foot": 0.0331
+      },
+      "pattern": "content/sprites/vossex/move-r01/move-{}.png"
+     },
+     "cut-result-64-media.json": {
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossEXwalkright.mp4",
+      "first": 0,
+      "last": 142,
+      "sizeAtSeams": true,
+      "loopFirst": 0,
+      "loopLast": 142,
+      "seamSteps": NaN,
+      "bootRow": 1023,
+      "bodyDrift": [
+       -12,
+       13
+      ],
+      "frameCountFrom": 143,
+      "figurePx": 893.0,
+      "bodyAt": -0.2422,
+      "scaledTo": 610.2,
+      "frames": 64,
+      "frameMs": 93.09895833333333,
+      "nat": [
+       677,
+       645
+      ],
+      "crop": [
+       4,
+       5,
+       402,
+       635
+      ],
+      "box": {
+       "w": 2.98188,
+       "h": 2.84093,
+       "foot": 0.03241
+      },
+      "pattern": "content/sprites/vossex/move-media64-r01/move-{}.png"
+     },
+     "cut-result-36-media.json": {
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossEXwalkright.mp4",
+      "first": 0,
+      "last": 142,
+      "sizeAtSeams": true,
+      "loopFirst": 0,
+      "loopLast": 142,
+      "seamSteps": NaN,
+      "bootRow": 1023,
+      "bodyDrift": [
+       -12,
+       13
+      ],
+      "frameCountFrom": 143,
+      "figurePx": 893.0,
+      "bodyAt": -0.2422,
+      "scaledTo": 610.2,
+      "frames": 36,
+      "frameMs": 165.50925925925924,
+      "nat": [
+       677,
+       645
+      ],
+      "crop": [
+       4,
+       4,
+       401,
+       636
+      ],
+      "box": {
+       "w": 2.98188,
+       "h": 2.84093,
+       "foot": 0.03241
+      },
+      "pattern": "content/sprites/vossex/move-media36-r01/move-{}.png"
+     },
+     "cut-result-cine-media.json": {
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossEXwalkright.mp4",
+      "first": 0,
+      "last": 142,
+      "sizeAtSeams": true,
+      "loopFirst": 0,
+      "loopLast": 142,
+      "seamSteps": NaN,
+      "bootRow": 1023,
+      "bodyDrift": [
+       -12,
+       13
+      ],
+      "figurePx": 893.0,
+      "bodyAt": -0.2422,
+      "scaledTo": 610.2,
+      "frames": 143,
+      "frameMs": 41.666666666666664,
+      "nat": [
+       677,
+       645
+      ],
+      "crop": [
+       4,
+       4,
+       402,
+       638
+      ],
+      "box": {
+       "w": 2.98188,
+       "h": 2.84093,
+       "foot": 0.03241
+      },
+      "pattern": "content/sprites/vossex/move-cine-r01/move-{}.png"
+     }
+    }
+   }
+  },
+  "move-left": {
+   "Voss EX 2026-12-05": {
+    "note": "VossEXleft.mp4",
+    "saved": "2026-12-10 01:40 PM",
+    "spec": {
+     "cut.json": {
+      "clip": "move-left",
+      "pose": "move-left",
+      "src": "build/video-cut/voss-ex/left",
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossEXleft.mp4",
+      "first": 0,
+      "last": 142,
+      "mode": "loop",
+      "kind": "walk",
+      "bodyAt": -0.242,
+      "why": "o usuário, 2026-12-05: \"VossEX\", \"Save it as Voss EX\", \"use the gemini frame zero tek\": VossEXleft.mp4, whole, black wall; light variation evened, no colour remap"
+     },
+     "cut-64-media.json": {
+      "clip": "move-left",
+      "pose": "move-left",
+      "src": "build/video-cut/voss-ex/left",
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossEXleft.mp4",
+      "first": 0,
+      "last": 142,
+      "mode": "loop",
+      "kind": "walk",
+      "bodyAt": -0.242,
+      "scaleTo": 610
+     },
+     "cut-36-media.json": {
+      "clip": "move-left",
+      "pose": "move-left",
+      "src": "build/video-cut/voss-ex/left",
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossEXleft.mp4",
+      "first": 0,
+      "last": 142,
+      "mode": "loop",
+      "kind": "walk",
+      "bodyAt": -0.242,
+      "scaleTo": 610
+     }
+    },
+    "result": {
+     "cut-result.json": {
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossEXleft.mp4",
+      "first": 0,
+      "last": 142,
+      "sizeAtSeams": true,
+      "loopFirst": 0,
+      "loopLast": 142,
+      "seamSteps": NaN,
+      "bootRow": 1038,
+      "bodyDrift": [
+       -6,
+       26
+      ],
+      "figurePx": 909.0,
+      "bodyAt": -0.2424,
+      "frames": 143,
+      "frameMs": 41.666666666666664,
+      "nat": [
+       732,
+       962
+      ],
+      "crop": [
+       99,
+       5,
+       628,
+       952
+      ],
+      "box": {
+       "w": 2.16379,
+       "h": 2.84367,
+       "foot": 0.02365
+      },
+      "pattern": "content/sprites/vossex/move-left-r01/move-left-{}.png"
+     },
+     "cut-result-64-media.json": {
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossEXleft.mp4",
+      "first": 0,
+      "last": 142,
+      "sizeAtSeams": true,
+      "loopFirst": 0,
+      "loopLast": 142,
+      "seamSteps": NaN,
+      "bootRow": 1038,
+      "bodyDrift": [
+       -6,
+       26
+      ],
+      "frameCountFrom": 143,
+      "figurePx": 909.0,
+      "bodyAt": -0.2424,
+      "scaledTo": 610.4,
+      "frames": 64,
+      "frameMs": 93.09895833333333,
+      "nat": [
+       491,
+       646
+      ],
+      "crop": [
+       67,
+       3,
+       420,
+       639
+      ],
+      "box": {
+       "w": 2.16379,
+       "h": 2.84686,
+       "foot": 0.02295
+      },
+      "pattern": "content/sprites/vossex/move-left-media64-r01/move-left-{}.png"
+     },
+     "cut-result-36-media.json": {
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossEXleft.mp4",
+      "first": 0,
+      "last": 142,
+      "sizeAtSeams": true,
+      "loopFirst": 0,
+      "loopLast": 142,
+      "seamSteps": NaN,
+      "bootRow": 1038,
+      "bodyDrift": [
+       -6,
+       26
+      ],
+      "frameCountFrom": 143,
+      "figurePx": 909.0,
+      "bodyAt": -0.2424,
+      "scaledTo": 610.4,
+      "frames": 36,
+      "frameMs": 165.50925925925924,
+      "nat": [
+       491,
+       646
+      ],
+      "crop": [
+       67,
+       4,
+       419,
+       639
+      ],
+      "box": {
+       "w": 2.16379,
+       "h": 2.84686,
+       "foot": 0.02295
+      },
+      "pattern": "content/sprites/vossex/move-left-media36-r01/move-left-{}.png"
+     },
+     "cut-result-cine-media.json": {
+      "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossEXleft.mp4",
+      "first": 0,
+      "last": 142,
+      "sizeAtSeams": true,
+      "loopFirst": 0,
+      "loopLast": 142,
+      "seamSteps": NaN,
+      "bootRow": 1038,
+      "bodyDrift": [
+       -6,
+       26
+      ],
+      "figurePx": 909.0,
+      "bodyAt": -0.2424,
+      "scaledTo": 610.4,
+      "frames": 143,
+      "frameMs": 41.666666666666664,
+      "nat": [
+       491,
+       646
+      ],
+      "crop": [
+       66,
+       3,
+       421,
+       640
+      ],
+      "box": {
+       "w": 2.16379,
+       "h": 2.84686,
+       "foot": 0.02295
+      },
+      "pattern": "content/sprites/vossex/move-left-cine-r01/move-left-{}.png"
+     }
+    }
+   }
+  }
+ },
+ "active": {
+  "base": "Voss EX 2026-12-05",
+  "atk": "Voss EX 2026-12-05",
+  "cast": "Voss EX 2026-12-05",
+  "counter-staff": "Voss EX 2026-12-05",
+  "staff-def": "Voss EX 2026-12-05",
+  "hit": "Voss EX 2026-12-05",
+  "buff": "Voss EX 2026-12-05",
+  "potion": "Voss EX 2026-12-05",
+  "cast-back": "Voss EX 2026-12-05",
+  "turn-back": "Voss EX 2026-12-05",
+  "barrier": "Voss EX 2026-12-05",
+  "special": "Voss EX 2026-12-05",
+  "death": "Voss EX 2026-12-05",
+  "hit-react1": "Voss EX 2026-12-05",
+  "move-up": "Voss EX 2026-12-05",
+  "move": "Voss EX 2026-12-05",
+  "move-left": "Voss EX 2026-12-05"
+ }
+}
