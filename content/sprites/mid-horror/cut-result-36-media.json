@@ -1,0 +1,38 @@
+{
+ "clips": {
+  "base": {
+   "video": "C:\\Users\\evari\\Desktop\\Characters\\Monsters\\Mid Horror\\Mid Horror Idle.mp4",
+   "first": 0,
+   "last": 142,
+   "sharedFrameZero": true,
+   "bootRow": 978,
+   "bootRows": [
+    978,
+    978
+   ],
+   "frameCountFrom": 143,
+   "figurePx": 947.0,
+   "bodyAtFrame": 0,
+   "bodyAt": 0.0,
+   "scaledTo": 610.2,
+   "frames": 36,
+   "frameMs": 165.50925925925924,
+   "nat": [
+    567,
+    634
+   ],
+   "crop": [
+    68,
+    3,
+    496,
+    626
+   ],
+   "box": {
+    "w": 2.47461,
+    "h": 2.76703,
+    "foot": 0.02734
+   },
+   "pattern": "content/sprites/mid-horror/base-media36-r01/base-{}.png"
+  }
+ }
+}

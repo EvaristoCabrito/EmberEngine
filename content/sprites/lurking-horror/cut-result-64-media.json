@@ -1,0 +1,365 @@
+{
+ "clips": {
+  "base": {
+   "video": "C:/Users/evari/Desktop/Horrors/Lurking Horror/Lurking Horror Idle.mp4",
+   "first": 0,
+   "last": 143,
+   "sharedFrameZero": true,
+   "bootRow": 1008,
+   "bootRows": [
+    1008,
+    1008
+   ],
+   "frameCountFrom": 144,
+   "figurePx": 932.0,
+   "bodyAtFrame": 0,
+   "bodyAt": -0.1199,
+   "scaledTo": 610.1,
+   "frames": 64,
+   "frameMs": 93.75,
+   "nat": [
+    357,
+    631
+   ],
+   "crop": [
+    4,
+    3,
+    351,
+    625
+   ],
+   "box": {
+    "w": 1.55547,
+    "h": 2.74931,
+    "foot": 0.02206
+   },
+   "pattern": "content/sprites/lurking-horror/base-media64-r01/base-{}.png"
+  },
+  "atk": {
+   "video": "C:/Users/evari/Desktop/Horrors/Lurking Horror/Lurking Horror ATT.mp4",
+   "first": 0,
+   "last": 95,
+   "frameZeroIn": true,
+   "frameZeroOut": true,
+   "frameZeroLead": 1,
+   "frameZeroTail": 1,
+   "bootRow": 1008,
+   "bootRows": [
+    1008,
+    1008
+   ],
+   "frameCountFrom": 96,
+   "figurePx": 932.0,
+   "bodyAtFrame": 0,
+   "bodyAt": -0.1199,
+   "scaledTo": 609.7,
+   "frames": 64,
+   "frameMs": 62.5,
+   "nat": [
+    1266,
+    666
+   ],
+   "crop": [
+    344,
+    3,
+    456,
+    629
+   ],
+   "box": {
+    "w": 5.51979,
+    "h": 2.90377,
+    "foot": 0.20177
+   },
+   "pattern": "content/sprites/lurking-horror/atk-media64-r01/atk-{}.png",
+   "impact": 0.4583
+  },
+  "cast": {
+   "video": "C:/Users/evari/Desktop/Horrors/Lurking Horror/Lurking Horror EmberCasting.mp4",
+   "first": 0,
+   "last": 95,
+   "frameZeroIn": true,
+   "frameZeroOut": true,
+   "frameZeroLead": 1,
+   "frameZeroTail": 1,
+   "bootRow": 1008,
+   "bootRows": [
+    1008,
+    1008
+   ],
+   "frameCountFrom": 96,
+   "figurePx": 932.0,
+   "bodyAtFrame": 0,
+   "bodyAt": -0.1199,
+   "scaledTo": 610.1,
+   "frames": 64,
+   "frameMs": 62.5,
+   "nat": [
+    1266,
+    707
+   ],
+   "crop": [
+    0,
+    0,
+    1244,
+    707
+   ],
+   "box": {
+    "w": 5.51979,
+    "h": 3.08253,
+    "foot": 0.2019
+   },
+   "pattern": "content/sprites/lurking-horror/cast-media64-r01/cast-{}.png",
+   "impact": 0.5
+  },
+  "dodge": {
+   "video": "C:/Users/evari/Desktop/Horrors/Lurking Horror/LurkingHorrorDodge.mp4",
+   "first": 0,
+   "last": 95,
+   "frameZeroIn": false,
+   "frameZeroOut": true,
+   "frameZeroTail": 1,
+   "bootRow": 1008,
+   "bootRows": [
+    1008,
+    1008
+   ],
+   "frameCountFrom": 96,
+   "figurePx": 932.0,
+   "bodyAtFrame": 0,
+   "bodyAt": -0.1199,
+   "scaledTo": 609.7,
+   "frames": 64,
+   "frameMs": 62.5,
+   "nat": [
+    655,
+    628
+   ],
+   "crop": [
+    130,
+    2,
+    521,
+    622
+   ],
+   "box": {
+    "w": 2.85693,
+    "h": 2.73916,
+    "foot": 0.02207
+   },
+   "pattern": "content/sprites/lurking-horror/dodge-media64-r01/dodge-{}.png"
+  },
+  "hit": {
+   "video": "C:/Users/evari/Desktop/Horrors/Lurking Horror/LurkingHorrorRecoil.mp4",
+   "first": 0,
+   "last": 95,
+   "frameZeroIn": false,
+   "frameZeroOut": true,
+   "frameZeroTail": 1,
+   "bootRow": 1008,
+   "bootRows": [
+    1008,
+    1008
+   ],
+   "frameCountFrom": 96,
+   "figurePx": 932.0,
+   "bodyAtFrame": 0,
+   "bodyAt": -0.1199,
+   "scaledTo": 609.7,
+   "frames": 64,
+   "frameMs": 62.5,
+   "nat": [
+    312,
+    630
+   ],
+   "crop": [
+    2,
+    2,
+    295,
+    625
+   ],
+   "box": {
+    "w": 1.35854,
+    "h": 2.74321,
+    "foot": 0.03628
+   },
+   "pattern": "content/sprites/lurking-horror/hit-media64-r01/hit-{}.png"
+  },
+  "death": {
+   "video": "C:/Users/evari/Desktop/Horrors/Lurking Horror/LurkingHorrorFalldontusestillframes.mp4",
+   "first": 0,
+   "last": 127,
+   "frameZeroIn": false,
+   "frameZeroOut": false,
+   "bootRow": 1008,
+   "bootRows": [
+    1008,
+    1008
+   ],
+   "frameCountFrom": 128,
+   "figurePx": 932.0,
+   "bodyAtFrame": 0,
+   "bodyAt": -0.1199,
+   "scaledTo": 609.7,
+   "frames": 64,
+   "frameMs": 83.33333333333333,
+   "nat": [
+    793,
+    666
+   ],
+   "crop": [
+    193,
+    3,
+    596,
+    659
+   ],
+   "box": {
+    "w": 3.45914,
+    "h": 2.90516,
+    "foot": 0.19901
+   },
+   "pattern": "content/sprites/lurking-horror/death-media64-r01/death-{}.png"
+  },
+  "move": {
+   "video": "C:/Users/evari/Desktop/Horrors/Lurking Horror/Lurking Horror WalkRight.mp4",
+   "first": 0,
+   "last": 143,
+   "sizeAtSeams": true,
+   "loopFirst": 0,
+   "loopLast": 143,
+   "seamSteps": NaN,
+   "bootRow": 1005,
+   "bodyDrift": [
+    0,
+    0
+   ],
+   "frameCountFrom": 144,
+   "figurePx": 933.0,
+   "bodyAt": 0.0,
+   "scaledTo": 610.1,
+   "frames": 64,
+   "frameMs": 93.75,
+   "nat": [
+    566,
+    633
+   ],
+   "crop": [
+    8,
+    3,
+    428,
+    627
+   ],
+   "box": {
+    "w": 2.46898,
+    "h": 2.76125,
+    "foot": 0.04774
+   },
+   "pattern": "content/sprites/lurking-horror/move-media64-r01/move-{}.png"
+  },
+  "move-left": {
+   "video": "C:/Users/evari/Desktop/Horrors/Lurking Horror/Lurking Horror WalkLeft.mp4",
+   "first": 0,
+   "last": 143,
+   "sizeAtSeams": true,
+   "loopFirst": 0,
+   "loopLast": 143,
+   "seamSteps": NaN,
+   "bootRow": 1005,
+   "bodyDrift": [
+    0,
+    0
+   ],
+   "frameCountFrom": 144,
+   "figurePx": 946.0,
+   "bodyAt": 0.0,
+   "scaledTo": 610.4,
+   "frames": 64,
+   "frameMs": 93.75,
+   "nat": [
+    468,
+    631
+   ],
+   "crop": [
+    88,
+    3,
+    376,
+    625
+   ],
+   "box": {
+    "w": 2.0414,
+    "h": 2.75239,
+    "foot": 0.04988
+   },
+   "pattern": "content/sprites/lurking-horror/move-left-media64-r01/move-left-{}.png"
+  },
+  "move-up": {
+   "video": "C:/Users/evari/Desktop/Horrors/Lurking Horror/Lurking Horror WalkUp.mp4",
+   "first": 0,
+   "last": 143,
+   "sizeAtSeams": true,
+   "loopFirst": 0,
+   "loopLast": 143,
+   "seamSteps": NaN,
+   "bootRow": 1007,
+   "bodyDrift": [
+    0,
+    0
+   ],
+   "frameCountFrom": 144,
+   "figurePx": 921.0,
+   "bodyAt": 0.0,
+   "scaledTo": 609.9,
+   "frames": 64,
+   "frameMs": 93.75,
+   "nat": [
+    345,
+    637
+   ],
+   "crop": [
+    12,
+    3,
+    330,
+    628
+   ],
+   "box": {
+    "w": 1.50473,
+    "h": 2.77831,
+    "foot": 0.06858
+   },
+   "pattern": "content/sprites/lurking-horror/move-up-media64-r01/move-up-{}.png"
+  },
+  "move-down": {
+   "video": "C:/Users/evari/Desktop/Horrors/Lurking Horror/Lurking Horror WalkDown.mp4",
+   "first": 0,
+   "last": 142,
+   "sizeAtSeams": true,
+   "loopFirst": 0,
+   "loopLast": 142,
+   "seamSteps": NaN,
+   "bootRow": 1015,
+   "bodyDrift": [
+    0,
+    0
+   ],
+   "frameCountFrom": 143,
+   "figurePx": 951.0,
+   "bodyAt": 0.0,
+   "scaledTo": 610.4,
+   "frames": 64,
+   "frameMs": 93.09895833333333,
+   "nat": [
+    412,
+    638
+   ],
+   "crop": [
+    86,
+    3,
+    323,
+    632
+   ],
+   "box": {
+    "w": 1.79571,
+    "h": 2.78074,
+    "foot": 0.08035
+   },
+   "pattern": "content/sprites/lurking-horror/move-down-media64-r01/move-down-{}.png"
+  }
+ }
+}
