@@ -1,0 +1,36 @@
+{
+ "clips": {
+  "base": {
+   "video": "C:\\Users\\evari\\Desktop\\Characters\\Kael\\V4\\KaelIdle12.mp4",
+   "first": 0,
+   "last": 142,
+   "bootRow": 1048,
+   "bootRows": [
+    1046,
+    1048
+   ],
+   "frameCountFrom": 143,
+   "figurePx": 1019.0,
+   "bodyAt": -0.1899,
+   "scaledTo": 609.8,
+   "frames": 36,
+   "frameMs": 165.50925925925924,
+   "nat": [
+    479,
+    623
+   ],
+   "crop": [
+    3,
+    3,
+    395,
+    617
+   ],
+   "box": {
+    "w": 2.02805,
+    "h": 2.63773,
+    "foot": 0.01689
+   },
+   "pattern": "content/sprites/kael-v4-idle12/base-media36-p1211/base-{}.png"
+  }
+ }
+}

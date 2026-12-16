@@ -1,0 +1,72 @@
+{
+ "clips": {
+  "move-up": {
+   "video": "build/video-cut/kael-v4-walk-new/KaelWalkUp12.mp4 (Man_walking_in_place_loop_daf8d581_1080p.mp4)",
+   "first": 2,
+   "last": 83,
+   "sizeAtSeams": true,
+   "loopFirst": 2,
+   "loopLast": 83,
+   "seamSteps": NaN,
+   "bootRow": 1036,
+   "bodyDrift": [
+    -36,
+    12
+   ],
+   "figurePx": 997.9,
+   "scaledTo": 610.4,
+   "frames": 82,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    354,
+    630
+   ],
+   "crop": [
+    3,
+    3,
+    348,
+    623
+   ],
+   "box": {
+    "w": 1.49696,
+    "h": 2.66409,
+    "foot": 0.0328
+   },
+   "pattern": "content/sprites/kael-v4-walkud/move-up-cine-r01/move-up-{}.png"
+  },
+  "move-down": {
+   "video": "build/video-cut/kael-v4-walk-new/KaelWalkDown12.mp4 (Man_walking_in_place_469ae153_1080p.mp4)",
+   "first": 0,
+   "last": 93,
+   "sizeAtSeams": true,
+   "loopFirst": 0,
+   "loopLast": 93,
+   "seamSteps": NaN,
+   "bootRow": 1048,
+   "bodyDrift": [
+    -52,
+    23
+   ],
+   "figurePx": 1026.7,
+   "scaledTo": 610.2,
+   "frames": 94,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    348,
+    630
+   ],
+   "crop": [
+    2,
+    2,
+    343,
+    625
+   ],
+   "box": {
+    "w": 1.47005,
+    "h": 2.6613,
+    "foot": 0.03178
+   },
+   "pattern": "content/sprites/kael-v4-walkud/move-down-cine-r01/move-down-{}.png"
+  }
+ }
+}

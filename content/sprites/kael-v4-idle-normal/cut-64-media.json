@@ -1,0 +1,31 @@
+{
+ "about": "Kael V4 idle (KaelIdle12, 0-142 ping-pong, two frame zeros) with Kael's old cut (kael-v3: edgeKey only), nothing more, the videos' own colours, as his game actions. The user, 2026-12-08: \"refaz essa merda de uma vez com o corte normal\"; \"o idle está um lixo porque foi corte novo\". build/video-cut/kael-v4-idle-normal/run.py + old_kael_cut.py",
+ "set": "kael-v4-idle-normal-64-media",
+ "version": "media64-r01",
+ "figureUnits": 2.58,
+ "frameCount": 64,
+ "result": "cut-result-64-media.json",
+ "clips": [
+  {
+   "clip": "base",
+   "pose": "idle",
+   "kind": "stand",
+   "mode": "pingpong",
+   "first": 0,
+   "last": 142,
+   "src": "build/video-cut/kael-v4-idle12/idle",
+   "video": "C:\\Users\\evari\\Desktop\\Characters\\Kael\\V4\\KaelIdle12.mp4",
+   "bodyAtFrame": 0,
+   "sharedFrameZero": true,
+   "frameZeroIn": true,
+   "frameZeroOut": true,
+   "frameZeroLead": 1,
+   "frameZeroTail": 1,
+   "bodyAt": -0.1897,
+   "figurePx": 1028,
+   "floorRow": 1049,
+   "scaleTo": 610
+  }
+ ],
+ "edgeKey": true
+}

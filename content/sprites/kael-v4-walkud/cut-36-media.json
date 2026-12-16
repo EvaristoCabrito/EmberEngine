@@ -1,0 +1,36 @@
+{
+ "figureUnits": 2.58,
+ "edgeKey": true,
+ "preserveSourceColor": true,
+ "about": "Kael V4's walk up / walk down from the new videos of 2026-12-09 (build/video-cut/kael-v4-walk-new/run.py): the best loops measured, the videos' own colours, the same settings as kael-v4-actions.",
+ "set": "kael-v4-walkud-36-media",
+ "version": "media36-r01",
+ "result": "cut-result-36-media.json",
+ "frameCount": 36,
+ "clips": [
+  {
+   "clip": "move-up",
+   "pose": "walkUp",
+   "kind": "walk",
+   "mode": "loop",
+   "src": "build/video-cut/kael-v4-walk-new/up",
+   "video": "build/video-cut/kael-v4-walk-new/KaelWalkUp12.mp4 (Man_walking_in_place_loop_daf8d581_1080p.mp4)",
+   "first": 0,
+   "last": 83,
+   "why": "the user, 2026-12-11: \"única regra que existe = maior loop possível\": maior_loop.py's biggest, 0-83",
+   "scaleTo": 610
+  },
+  {
+   "clip": "move-down",
+   "pose": "walkDown",
+   "kind": "walk",
+   "mode": "loop",
+   "src": "build/video-cut/kael-v4-walk-new/down",
+   "video": "build/video-cut/kael-v4-walk-new/KaelWalkDown12.mp4 (Man_walking_in_place_469ae153_1080p.mp4)",
+   "first": 0,
+   "last": 93,
+   "why": "the user, 2026-12-09: the up / down loops were not perfect; this one measured the best (loops.py)",
+   "scaleTo": 610
+  }
+ ]
+}

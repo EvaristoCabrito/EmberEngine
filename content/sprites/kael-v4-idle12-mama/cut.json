@@ -1,0 +1,22 @@
+{
+ "about": "test only: Kael V4 idle12 on videomama (build/video-cut/kael-v4-idle12-gpu/run.py), today's settings minus hairMatte",
+ "set": "kael-v4-idle12-mama",
+ "version": "t01",
+ "figureUnits": 2.58,
+ "preserveSourceColor": true,
+ "edgeKey": true,
+ "clips": [
+  {
+   "clip": "base",
+   "pose": "idle",
+   "kind": "stand",
+   "mode": "pingpong",
+   "first": 0,
+   "last": 142,
+   "video": "C:\\Users\\evari\\Desktop\\Characters\\Kael\\V4\\KaelIdle12.mp4",
+   "bodyAt": -0.1897,
+   "src": "build/video-cut/kael-v4-idle12-gpu/mama",
+   "version": "p1211"
+  }
+ ]
+}
