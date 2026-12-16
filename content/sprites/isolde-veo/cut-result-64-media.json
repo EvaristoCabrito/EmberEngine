@@ -1,263 +1,264 @@
 {
  "clips": {
   "base": {
-   "video": "Attachments/TurnAround/IsoldeIdleCastAlta.mp4",
+   "video": "Attachments/Isolde/IsoldeIdleandCasting.mp4",
    "first": 0,
-   "last": 109,
-   "bootRow": 1833,
+   "last": 115,
+   "bootRow": 1221,
    "bootRows": [
-    1821,
-    1851
+    1213,
+    1233
    ],
-   "frameCountFrom": 110,
-   "figurePx": 1651.0,
-   "scaledTo": 609.7,
+   "loopFirst": 1,
+   "loopLast": 109,
+   "seamSteps": 2.41,
+   "frameCountFrom": 109,
+   "figurePx": 1100.0,
+   "scaledTo": 610.5,
    "frames": 64,
-   "frameMs": 71.61458333333333,
+   "frameMs": 70.96354166666666,
    "nat": [
-    350,
-    633
+    347,
+    636
    ],
    "crop": [
-    2,
-    2,
-    346,
-    628
+    3,
+    3,
+    341,
+    630
    ],
    "box": {
-    "w": 1.52737,
-    "h": 2.76235,
-    "foot": 0.02119
+    "w": 1.51378,
+    "h": 2.77454,
+    "foot": 0.02808
    },
-   "pattern": "content/sprites/isolde-veo/base-media64-r01/base-{}.png"
+   "pattern": "content/sprites/isolde-veo/base-media64-v01/base-{}.png"
   },
   "move": {
-   "video": "Attachments/TurnAround/IsoldeWalk2.mp4",
-   "first": 7,
-   "last": 189,
-   "loopFirst": 7,
-   "loopLast": 189,
-   "seamSteps": NaN,
-   "bootRow": 1841,
+   "video": "Attachments/Isolde/IsoldeRightWalkstartsat2sec.mp4",
+   "first": 30,
+   "last": 143,
+   "loopFirst": 54,
+   "loopLast": 100,
+   "seamSteps": 1.55,
+   "bootRow": 1170,
    "bodyDrift": [
-    -18,
-    24
+    -45,
+    -12
    ],
-   "frameCountFrom": 183,
-   "figurePx": 1733.0,
+   "figurePx": 1031.0,
    "scaledTo": 609.8,
-   "frames": 64,
-   "frameMs": 119.140625,
+   "frames": 47,
+   "frameMs": 41.666666666666664,
    "nat": [
-    377,
-    632
+    339,
+    634
    ],
    "crop": [
-    2,
     3,
-    368,
-    626
+    4,
+    334,
+    627
    ],
    "box": {
-    "w": 1.64389,
-    "h": 2.7558,
-    "foot": 0.0216
+    "w": 1.47835,
+    "h": 2.76482,
+    "foot": 0.02748
    },
-   "pattern": "content/sprites/isolde-veo/move-media64-r01/move-{}.png"
+   "pattern": "content/sprites/isolde-veo/move-media64-v01/move-{}.png"
   },
   "move-left": {
-   "video": "Attachments/TurnAround/IsoldeWalk2.mp4",
-   "first": 7,
-   "last": 189,
-   "loopFirst": 7,
-   "loopLast": 189,
-   "seamSteps": NaN,
-   "bootRow": 1841,
+   "video": "Attachments/Isolde/IsoldeLeftWalk.mp4",
+   "first": 36,
+   "last": 143,
+   "loopFirst": 45,
+   "loopLast": 96,
+   "seamSteps": 1.9,
+   "bootRow": 1162,
    "bodyDrift": [
-    -18,
-    24
+    22,
+    54
    ],
-   "frameCountFrom": 183,
-   "figurePx": 1733.0,
-   "scaledTo": 609.8,
-   "frames": 64,
-   "frameMs": 119.140625,
+   "figurePx": 976.0,
+   "scaledTo": 609.9,
+   "frames": 52,
+   "frameMs": 41.666666666666664,
    "nat": [
-    377,
-    632
+    341,
+    638
    ],
    "crop": [
-    7,
     3,
-    368,
-    626
+    3,
+    335,
+    631
    ],
    "box": {
-    "w": 1.64389,
-    "h": 2.7558,
-    "foot": 0.0216
+    "w": 1.48535,
+    "h": 2.77904,
+    "foot": 0.06723
    },
-   "pattern": "content/sprites/isolde-veo/move-left-media64-r01/move-left-{}.png"
+   "pattern": "content/sprites/isolde-veo/move-left-media64-v01/move-left-{}.png"
   },
   "cast": {
-   "video": "Attachments/TurnAround/IsoldeIdleCastAlta.mp4",
+   "video": "Attachments/Isolde/IsoldeIdleandCasting.mp4",
    "first": 116,
    "last": 214,
-   "bootRow": 1821,
+   "bootRow": 1214,
    "bootRows": [
-    1821,
-    1821
+    1213,
+    1214
    ],
    "frameCountFrom": 99,
-   "figurePx": 1630.0,
-   "bodyAt": -0.226,
-   "scaledTo": 610.4,
+   "figurePx": 1087.0,
+   "bodyAt": -0.2264,
+   "scaledTo": 610.0,
    "frames": 64,
    "frameMs": 64.453125,
    "nat": [
-    332,
-    631
+    343,
+    633
    ],
    "crop": [
-    2,
-    2,
+    3,
+    3,
     313,
     627
    ],
    "box": {
-    "w": 1.44587,
-    "h": 2.74801,
-    "foot": 0.01168
+    "w": 1.49518,
+    "h": 2.75933,
+    "foot": 0.01861
    },
-   "pattern": "content/sprites/isolde-veo/cast-media64-r01/cast-{}.png"
+   "pattern": "content/sprites/isolde-veo/cast-media64-v01/cast-{}.png"
   },
   "hit": {
-   "video": "Attachments/Isolde/IsoldeOGhitreactalta.mp4",
+   "video": "Attachments/Isolde/IsoldeHitReact.mp4",
    "first": 12,
    "last": 56,
-   "bootRow": 1908,
+   "colorMatch": "build/video-cut/isolde-veo/all 0:94",
+   "bootRow": 1272,
    "bootRows": [
-    1879,
-    1914
+    1252,
+    1279
    ],
-   "figurePx": 1810.0,
-   "bodyAt": -0.2263,
-   "scaledTo": 609.9,
+   "figurePx": 1206.0,
+   "bodyAt": -0.2261,
+   "scaledTo": 609.6,
    "frames": 45,
    "frameMs": 41.666666666666664,
    "nat": [
-    385,
+    376,
     647
    ],
    "crop": [
-    21,
+    12,
     0,
     364,
     647
    ],
    "box": {
-    "w": 1.67977,
-    "h": 2.82288,
-    "foot": 0.01473
+    "w": 1.641,
+    "h": 2.82373,
+    "foot": 0.01436
    },
-   "pattern": "content/sprites/isolde-veo/hit-media64-r01/hit-{}.png"
+   "pattern": "content/sprites/isolde-veo/hit-media64-v01/hit-{}.png"
   },
   "counter-staff": {
-   "video": "Attachments/Isolde/IsoldeStattCounterPorperface.mp4",
-   "first": 6,
-   "last": 92,
-   "bootRow": 1018,
+   "video": "Attachments/Isolde/IsoldeStaffCounter.mp4",
+   "first": 18,
+   "last": 112,
+   "bootRow": 1220,
    "bootRows": [
-    998,
-    1018
+    1187,
+    1255
    ],
-   "frameCountFrom": 87,
-   "figurePx": 879.0,
-   "bodyAt": -0.2254,
-   "impact": 0.5287,
-   "scaledTo": 610.0,
-   "frames": 64,
-   "frameMs": 56.640625,
-   "nat": [
-    687,
-    685
-   ],
-   "crop": [
-    15,
-    4,
-    668,
-    678
-   ],
-   "box": {
-    "w": 2.9959,
-    "h": 2.98718,
-    "foot": 0.0296
-   },
-   "pattern": "content/sprites/isolde-veo/counter-staff-media64-r01/counter-staff-{}.png"
-  },
-  "fall": {
-   "video": "Attachments/Isolde/IsoldeFall2.mp4",
-   "first": 54,
-   "last": 130,
-   "bootRow": 1003,
-   "bootRows": [
-    1003,
-    1003
-   ],
-   "frameCountFrom": 77,
-   "figurePx": 882.0,
-   "bodyAt": -0.2262,
+   "frameCountFrom": 95,
+   "figurePx": 1018.0,
+   "bodyAt": -0.226,
    "scaledTo": 609.8,
    "frames": 64,
-   "frameMs": 50.13020833333333,
+   "frameMs": 61.84895833333333,
    "nat": [
-    795,
-    654
+    440,
+    738
    ],
    "crop": [
+    9,
     3,
-    3,
-    695,
-    648
+    431,
+    732
    ],
    "box": {
-    "w": 3.46524,
-    "h": 2.85065,
-    "foot": 0.14397
+    "w": 1.92053,
+    "h": 3.22125,
+    "foot": 0.03573
    },
-   "pattern": "content/sprites/isolde-veo/fall-media64-r01/fall-{}.png"
+   "pattern": "content/sprites/isolde-veo/counter-staff-media64-v01/counter-staff-{}.png",
+   "impact": 0.2526
+  },
+  "fall": {
+   "video": "Attachments/Isolde/Fallat3sec.mp4",
+   "first": 72,
+   "last": 170,
+   "bootRow": 1204,
+   "bootRows": [
+    1204,
+    1204
+   ],
+   "frameCountFrom": 99,
+   "figurePx": 1021.0,
+   "bodyAt": -0.2254,
+   "scaledTo": 609.5,
+   "frames": 64,
+   "frameMs": 64.453125,
+   "nat": [
+    440,
+    637
+   ],
+   "crop": [
+    0,
+    3,
+    430,
+    631
+   ],
+   "box": {
+    "w": 1.9201,
+    "h": 2.77978,
+    "foot": 0.04601
+   },
+   "pattern": "content/sprites/isolde-veo/fall-media64-v01/fall-{}.png"
   },
   "move-up": {
    "video": "Attachments/Isolde/IsoldeUPandDown.mp4",
    "first": 0,
    "last": 119,
-   "loopFirst": 0,
-   "loopLast": 119,
-   "seamSteps": NaN,
+   "loopFirst": 18,
+   "loopLast": 57,
+   "seamSteps": 1.76,
    "bootRow": 1031,
    "bodyDrift": [
     -6,
-    28
+    22
    ],
-   "frameCountFrom": 120,
-   "figurePx": 956.0,
+   "figurePx": 959.0,
    "scaledTo": 609.7,
-   "frames": 64,
-   "frameMs": 78.125,
+   "frames": 40,
+   "frameMs": 41.666666666666664,
    "nat": [
-    337,
-    639
+    324,
+    630
    ],
    "crop": [
     4,
     4,
-    329,
-    632
+    317,
+    623
    ],
    "box": {
-    "w": 1.46912,
-    "h": 2.78566,
-    "foot": 0.03535
+    "w": 1.4146,
+    "h": 2.75061,
+    "foot": 0.03529
    },
    "pattern": "content/sprites/isolde-veo/move-up-media64-v01/move-up-{}.png"
   },
@@ -265,98 +266,97 @@
    "video": "Attachments/Isolde/IsoldeUPandDown.mp4",
    "first": 121,
    "last": 239,
-   "loopFirst": 121,
-   "loopLast": 239,
-   "seamSteps": NaN,
+   "loopFirst": 173,
+   "loopLast": 212,
+   "seamSteps": 0.95,
    "bootRow": 1058,
    "bodyDrift": [
-    -3,
+    10,
     29
    ],
-   "frameCountFrom": 119,
-   "figurePx": 993.0,
+   "figurePx": 995.0,
    "scaledTo": 610.1,
-   "frames": 64,
-   "frameMs": 77.47395833333333,
+   "frames": 40,
+   "frameMs": 41.666666666666664,
    "nat": [
-    359,
-    647
+    356,
+    645
    ],
    "crop": [
-    5,
     3,
-    349,
-    641
+    3,
+    350,
+    639
    ],
    "box": {
-    "w": 1.56707,
-    "h": 2.82422,
-    "foot": 0.04744
+    "w": 1.55323,
+    "h": 2.81413,
+    "foot": 0.04463
    },
    "pattern": "content/sprites/isolde-veo/move-down-media64-v01/move-down-{}.png"
   },
   "turn-back": {
-   "video": "Attachments/Isolde/IsoldeTurnAroundFinal.mp4",
-   "first": 24,
+   "video": "Attachments/KaelV3/supersize/Isolde_turning_in_studio_47cd8c5d.mp4",
+   "first": 18,
    "last": 112,
-   "bootRow": 1025,
+   "bootRow": 1131,
    "bootRows": [
-    1012,
-    1029
+    1129,
+    1146
    ],
-   "frameCountFrom": 89,
-   "figurePx": 925.0,
-   "bodyAt": -0.2257,
-   "scaledTo": 609.9,
+   "frameCountFrom": 95,
+   "figurePx": 914.0,
+   "bodyAt": -0.2255,
+   "scaledTo": 609.6,
    "frames": 64,
-   "frameMs": 57.94270833333333,
+   "frameMs": 61.84895833333333,
    "nat": [
-    603,
-    635
+    502,
+    645
    ],
    "crop": [
+    0,
     4,
-    4,
-    515,
-    627
+    431,
+    636
    ],
    "box": {
-    "w": 2.63124,
-    "h": 2.77088,
-    "foot": 0.05105
+    "w": 2.18853,
+    "h": 2.81196,
+    "foot": 0.06034
    },
-   "pattern": "content/sprites/isolde-veo/turn-back-media64-r01/turn-back-{}.png"
+   "pattern": "content/sprites/isolde-veo/turn-back-media64-v01/turn-back-{}.png"
   },
   "cast-back": {
-   "video": "Attachments/Isolde/IsoldeTurnAroundFinal.mp4",
+   "video": "Attachments/KaelV3/supersize/Isolde_turning_in_studio_47cd8c5d.mp4",
    "first": 135,
    "last": 135,
-   "bootRow": 1025,
+   "bootRow": 1131,
    "bootRows": [
-    1025,
-    1025
+    1131,
+    1131
    ],
-   "figurePx": 927.0,
-   "bodyAt": -0.2267,
-   "scaledTo": 610.5,
+   "figurePx": 914.0,
+   "bodyAt": -0.2255,
+   "scaledTo": 609.7,
    "frames": 1,
    "frameMs": 41.666666666666664,
    "nat": [
     464,
-    623
+    625
    ],
    "crop": [
     3,
     3,
-    280,
-    617
+    289,
+    619
    ],
    "box": {
-    "w": 2.02298,
-    "h": 2.7162,
-    "foot": 0.01648
+    "w": 2.02265,
+    "h": 2.72447,
+    "foot": 0.01963
    },
-   "pattern": "content/sprites/isolde-veo/cast-back-media64-r01/cast-back-{}.png"
+   "pattern": "content/sprites/isolde-veo/cast-back-media64-v01/cast-back-{}.png"
   },
   "emote01": {
    "video": "Attachments/Isolde/IsoldeEmoteStartled.mp4",
@@ -389,7 +389,39 @@
     "h": 2.77003,
     "foot": 0.02498
    },
-   "pattern": "content/sprites/isolde-veo/emote01-media64-r01/emote01-{}.png"
+   "pattern": "content/sprites/isolde-veo/emote01-media64-v1080/emote01-{}.png"
+  },
+  "cast-back-loop": {
+   "video": "Attachments/Isolde/IsoldeTurnAroundFinal.mp4",
+   "first": 101,
+   "last": 142,
+   "bootRow": 1025,
+   "bootRows": [
+    1025,
+    1025
+   ],
+   "sizeAtSeams": true,
+   "figurePx": 926.0,
+   "bodyAt": -0.2255,
+   "scaledTo": 609.8,
+   "frames": 42,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    522,
+    623
+   ],
+   "crop": [
+    3,
+    3,
+    316,
+    617
+   ],
+   "box": {
+    "w": 2.27795,
+    "h": 2.7187,
+    "foot": 0.0165
+   },
+   "pattern": "content/sprites/isolde-veo/cast-back-loop-media64-r01/cast-back-loop-{}.png"
   }
  }
 }
