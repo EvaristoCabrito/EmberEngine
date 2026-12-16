@@ -1,0 +1,41 @@
+{
+ "about": "Summon Update Pack, part 2: the Apostasis's walk up and walk down (the user, 2026-12-04: \"now im adding up and down, these are from\nveo 1080p we are going to mix and see if its noticable. other model cant do certain things right, ApostasisWalkUp\"; \"ApostasisWalkDown\nsame folder\": C:/Users/evari/Downloads). Starts when summon-update-pack.py (part 1, already waiting in the queue and never stopped for\nthis) has ended, and takes ApostasisWalkDown.mp4 when it is there.\n- ApostasisWalkUp.mp4 (Veo, 1920x1080, 143 frames, his back, floating in place; no duplicate frame): walkUp = 0-142, whole.\n- ApostasisWalkDown.mp4: whole, but for exact copies of a frame at its two ends (not one pixel moving), measured when it arrives.\nIts scale as the set's walk left (figureUnits 3.0, the whole take's median height); the edges as the set's (edgeKey); no light curve.",
+ "set": "apostasis-updown",
+ "version": "r01",
+ "figureUnits": 3.0,
+ "scaleNote": "as content/sprites/apostasis/cut.json measures its walk: {'walkup': 952.0, 'walkdown': 942.0}",
+ "edgeNote": [
+  "edge move-up (0-142): none",
+  "edge move-down (0-142): none"
+ ],
+ "edgeKey": true,
+ "lightNote": "no light curve: each video's own colours until the user says yes to a match (2026-12-04)",
+ "clips": [
+  {
+   "clip": "move-up",
+   "pose": "walkUp",
+   "kind": "walk",
+   "src": "build/video-cut/apostasis-updown/walkup",
+   "video": "C:/Users/evari/Downloads/ApostasisWalkUp.mp4",
+   "first": 0,
+   "last": 142,
+   "mode": "loop",
+   "inPlace": true,
+   "figurePx": 952.0,
+   "why": "ApostasisWalkUp.mp4, the whole video (Veo 1080p): floating away, its back, in place"
+  },
+  {
+   "clip": "move-down",
+   "pose": "walkDown",
+   "kind": "walk",
+   "src": "build/video-cut/apostasis-updown/walkdown",
+   "video": "C:/Users/evari/Downloads/ApostasisWalkDown.mp4",
+   "first": 0,
+   "last": 142,
+   "mode": "loop",
+   "inPlace": true,
+   "figurePx": 942.0,
+   "why": "ApostasisWalkDown.mp4, the whole video (Veo 1080p): floating toward us, in place"
+  }
+ ]
+}

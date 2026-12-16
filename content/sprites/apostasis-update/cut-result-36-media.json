@@ -1,0 +1,137 @@
+{
+ "clips": {
+  "move-right": {
+   "video": "C:/Users/evari/Desktop/All Summons/ApostasisSorcerer/ApostasysWalkRight.mp4",
+   "first": 0,
+   "last": 93,
+   "sizeAtSeams": true,
+   "loopFirst": 0,
+   "loopLast": 93,
+   "seamSteps": NaN,
+   "bootRow": 989,
+   "bodyDrift": [
+    0,
+    0
+   ],
+   "frameCountFrom": 94,
+   "figurePx": 892.0,
+   "scaledTo": 610.4,
+   "frames": 36,
+   "frameMs": 108.79629629629629,
+   "nat": [
+    339,
+    620
+   ],
+   "crop": [
+    3,
+    3,
+    333,
+    614
+   ],
+   "box": {
+    "w": 1.6648,
+    "h": 3.04476,
+    "foot": 0.05636
+   },
+   "pattern": "content/sprites/apostasis-update/move-right-media36-r01/move-right-{}.png"
+  },
+  "cast": {
+   "video": "C:/Users/evari/Desktop/All Summons/ApostasisSorcerer/ApostasysCasting.mp4",
+   "first": 0,
+   "last": 120,
+   "bootRow": 668,
+   "bootRows": [
+    489,
+    671
+   ],
+   "sizeAtSeams": true,
+   "frameCountFrom": 121,
+   "figurePx": 637.0,
+   "bodyAt": 0.04,
+   "scaledTo": 610.1,
+   "frames": 36,
+   "frameMs": 140.04629629629628,
+   "nat": [
+    540,
+    681
+   ],
+   "crop": [
+    138,
+    25,
+    398,
+    656
+   ],
+   "box": {
+    "w": 2.6562,
+    "h": 3.34976,
+    "foot": 0.24017
+   },
+   "pattern": "content/sprites/apostasis-update/cast-media36-r01/cast-{}.png"
+  },
+  "hit": {
+   "video": "C:/Users/evari/Desktop/All Summons/ApostasisSorcerer/ApostasyRecoil.mp4",
+   "first": 0,
+   "last": 96,
+   "bootRow": 661,
+   "bootRows": [
+    649,
+    685
+   ],
+   "sizeAtSeams": true,
+   "frameCountFrom": 97,
+   "figurePx": 637.0,
+   "bodyAt": 0.04,
+   "scaledTo": 609.9,
+   "frames": 36,
+   "frameMs": 112.26851851851852,
+   "nat": [
+    366,
+    630
+   ],
+   "crop": [
+    36,
+    4,
+    325,
+    622
+   ],
+   "box": {
+    "w": 1.79906,
+    "h": 3.09674,
+    "foot": 0.09873
+   },
+   "pattern": "content/sprites/apostasis-update/hit-media36-r01/hit-{}.png"
+  },
+  "death": {
+   "video": "C:/Users/evari/Desktop/All Summons/ApostasisSorcerer/ApostasysFall.mp4",
+   "first": 0,
+   "last": 105,
+   "bootRow": 668,
+   "bootRows": [
+    668,
+    668
+   ],
+   "frameCountFrom": 106,
+   "figurePx": 639.0,
+   "bodyAt": 0.0399,
+   "scaledTo": 610.3,
+   "frames": 36,
+   "frameMs": 122.68518518518516,
+   "nat": [
+    739,
+    660
+   ],
+   "crop": [
+    77,
+    5,
+    658,
+    655
+   ],
+   "box": {
+    "w": 3.6338,
+    "h": 3.24534,
+    "foot": 0.23942
+   },
+   "pattern": "content/sprites/apostasis-update/death-media36-r01/death-{}.png"
+  }
+ }
+}

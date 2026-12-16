@@ -1,0 +1,70 @@
+{
+ "about": "Summon Update Pack (the user, 2026-12-04: \"ApostasysWalkRight and ApostasysCasting should go just after the familiar as a Summon\nUpdate Pack\"; then \"ApostasysFall one more same folder\", \"ApostasyRecoil one more\"): the Apostasis (hero `apostasis`) gets four moves from Desktop/All Summons/ApostasisSorcerer, right after the Greater\nFamiliar's job (greater-familiar-after-matte.py) ends. One action per video, each whole (the user: \"all these new videos go in complete\nno need to remove any frames but the dupes\"; measured 2026-12-04: neither video has a duplicate frame):\n- ApostasysWalkRight.mp4 (1920x1080, 94 frames, floating to the right in place): walk = 0-93, its own video instead of the left walk\n  mirrored (it faces the way the mirrored clip did, so no mirror).\n- ApostasysCasting.mp4 (1280x720: under the 1080p standard, said to the user; 121 frames): cast = 0-120, the glow and back to rest.\n- ApostasyRecoil.mp4 (1280x720, 97 frames, no exact copy; its end settles slowly, every frame moving): hit = 0-96, whole.\n- ApostasysFall.mp4 (1280x720, 144 frames): falls out of the air and lies on the floor; 106-143 are exact copies of 105 (not one pixel\n  changes; the game holds the last frame): death = 0-105.\nIts idle, attack and left walk stay as they are (set `apostasis`). No light curve (none without the user's yes after seeing it): each\nvideo keeps its own colours. The edges as the set's (edgeKey); its scale as the set measured it (figureUnits 3.0; the walk by its whole\ntake's median height as the left walk, the cast by its first frames' height as the attack).",
+ "set": "apostasis-update",
+ "version": "r01",
+ "figureUnits": 3.0,
+ "scaleNote": "as content/sprites/apostasis/cut.json measures: {'walkright': 892.0, 'casting': 637.0, 'recoil': 637.0, 'fall': 639.0}",
+ "edgeNote": [
+  "edge move-right (0-93): none",
+  "edge cast (0-120): 62:23px, 63:3px",
+  "edge hit (0-96): none",
+  "edge death (0-105): 33:7px, 34:15px, 35:21px, 36:31px, 37:42px, 38:44px, 39:50px, 40:58px, 41:80px, 42:66px, 43:82px, 44:48px, 45:21px"
+ ],
+ "edgeKey": true,
+ "lightNote": "no light curve: each video's own colours until the user says yes to a match (2026-12-04)",
+ "clips": [
+  {
+   "clip": "move-right",
+   "pose": "walk",
+   "kind": "walk",
+   "src": "build/video-cut/apostasis-update/walkright",
+   "video": "C:/Users/evari/Desktop/All Summons/ApostasisSorcerer/ApostasysWalkRight.mp4",
+   "first": 0,
+   "last": 93,
+   "mode": "loop",
+   "inPlace": true,
+   "figurePx": 892.0,
+   "why": "ApostasysWalkRight, the whole video: floating to the right in place"
+  },
+  {
+   "clip": "cast",
+   "pose": "cast",
+   "kind": "stand",
+   "src": "build/video-cut/apostasis-update/casting",
+   "video": "C:/Users/evari/Desktop/All Summons/ApostasisSorcerer/ApostasysCasting.mp4",
+   "first": 0,
+   "last": 120,
+   "mode": "once",
+   "figurePx": 637.0,
+   "bodyAt": 0.0401,
+   "why": "ApostasysCasting, the whole video: the glow and back to rest"
+  },
+  {
+   "clip": "hit",
+   "pose": "hit",
+   "kind": "stand",
+   "src": "build/video-cut/apostasis-update/recoil",
+   "video": "C:/Users/evari/Desktop/All Summons/ApostasisSorcerer/ApostasyRecoil.mp4",
+   "first": 0,
+   "last": 96,
+   "mode": "once",
+   "figurePx": 637.0,
+   "bodyAt": 0.0401,
+   "why": "ApostasyRecoil, the whole video: recoils and settles back"
+  },
+  {
+   "clip": "death",
+   "pose": "death",
+   "kind": "stand",
+   "src": "build/video-cut/apostasis-update/fall",
+   "video": "C:/Users/evari/Desktop/All Summons/ApostasisSorcerer/ApostasysFall.mp4",
+   "first": 0,
+   "last": 105,
+   "mode": "once",
+   "figurePx": 639.0,
+   "bodyAt": 0.0401,
+   "standUntil": 42,
+   "why": "ApostasysFall to where it lies still (106-143 exact copies of 105): the game holds the last frame"
+  }
+ ]
+}

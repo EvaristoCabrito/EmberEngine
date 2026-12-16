@@ -1,0 +1,137 @@
+{
+ "clips": {
+  "base": {
+   "video": "Attachments/Apostasis/grok-ApostasisIdle.mp4",
+   "first": 0,
+   "last": 144,
+   "colorMatch": "build/video-cut/apostasis/idle 0:144 + the set's grade (match_set_light.py)",
+   "bootRow": 1088,
+   "bootRows": [
+    1080,
+    1092
+   ],
+   "sizeAtSeams": true,
+   "figurePx": 1084.0,
+   "bodyAt": 0.0401,
+   "frames": 145,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    477,
+    1098
+   ],
+   "crop": [
+    5,
+    5,
+    468,
+    1092
+   ],
+   "box": {
+    "w": 1.32011,
+    "h": 3.03875,
+    "foot": 0.04151
+   },
+   "pattern": "content/sprites/apostasis/base-r01/base-{}.png"
+  },
+  "atk": {
+   "video": "Attachments/Apostasis/ApostasisATTGrokBot.mp4",
+   "first": 0,
+   "last": 120,
+   "colorMatch": "build/video-cut/apostasis/idle 0:144 + the set's grade (match_set_light.py)",
+   "bootRow": 823,
+   "bootRows": [
+    780,
+    829
+   ],
+   "sizeAtSeams": true,
+   "figurePx": 687.0,
+   "bodyAt": 0.0393,
+   "frames": 121,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    665,
+    745
+   ],
+   "crop": [
+    5,
+    5,
+    580,
+    734
+   ],
+   "box": {
+    "w": 2.90393,
+    "h": 3.25328,
+    "foot": 0.10044
+   },
+   "pattern": "content/sprites/apostasis/atk-r01/atk-{}.png",
+   "impact": 0.3306
+  },
+  "move": {
+   "video": "Attachments/Apostasis/WalkLeftVeo.mp4",
+   "first": 0,
+   "last": 143,
+   "colorMatch": "build/video-cut/apostasis/idle 0:144 + the set's grade (match_set_light.py)",
+   "sizeAtSeams": true,
+   "loopFirst": 0,
+   "loopLast": 143,
+   "seamSteps": NaN,
+   "bootRow": 673,
+   "bodyDrift": [
+    0,
+    0
+   ],
+   "figurePx": 689.0,
+   "frames": 144,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    336,
+    713
+   ],
+   "crop": [
+    4,
+    0,
+    328,
+    709
+   ],
+   "box": {
+    "w": 1.46299,
+    "h": 3.1045,
+    "foot": 0.16981
+   },
+   "pattern": "content/sprites/apostasis/move-r01/move-{}.png"
+  },
+  "move-left": {
+   "video": "Attachments/Apostasis/WalkLeftVeo.mp4",
+   "first": 0,
+   "last": 143,
+   "colorMatch": "build/video-cut/apostasis/idle 0:144 + the set's grade (match_set_light.py)",
+   "sizeAtSeams": true,
+   "loopFirst": 0,
+   "loopLast": 143,
+   "seamSteps": NaN,
+   "bootRow": 673,
+   "bodyDrift": [
+    0,
+    0
+   ],
+   "figurePx": 689.0,
+   "frames": 144,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    336,
+    713
+   ],
+   "crop": [
+    4,
+    0,
+    328,
+    709
+   ],
+   "box": {
+    "w": 1.46299,
+    "h": 3.1045,
+    "foot": 0.16981
+   },
+   "pattern": "content/sprites/apostasis/move-left-r01/move-left-{}.png"
+  }
+ }
+}

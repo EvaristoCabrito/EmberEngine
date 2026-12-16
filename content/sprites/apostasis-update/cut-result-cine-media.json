@@ -1,0 +1,133 @@
+{
+ "clips": {
+  "move-right": {
+   "video": "C:/Users/evari/Desktop/All Summons/ApostasisSorcerer/ApostasysWalkRight.mp4",
+   "first": 0,
+   "last": 93,
+   "sizeAtSeams": true,
+   "loopFirst": 0,
+   "loopLast": 93,
+   "seamSteps": NaN,
+   "bootRow": 989,
+   "bodyDrift": [
+    0,
+    0
+   ],
+   "figurePx": 892.0,
+   "scaledTo": 610.4,
+   "frames": 94,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    339,
+    620
+   ],
+   "crop": [
+    3,
+    3,
+    333,
+    614
+   ],
+   "box": {
+    "w": 1.6648,
+    "h": 3.04476,
+    "foot": 0.05636
+   },
+   "pattern": "content/sprites/apostasis-update/move-right-cine-r01/move-right-{}.png"
+  },
+  "cast": {
+   "video": "C:/Users/evari/Desktop/All Summons/ApostasisSorcerer/ApostasysCasting.mp4",
+   "first": 0,
+   "last": 120,
+   "bootRow": 668,
+   "bootRows": [
+    489,
+    671
+   ],
+   "sizeAtSeams": true,
+   "figurePx": 637.0,
+   "bodyAt": 0.04,
+   "scaledTo": 610.1,
+   "frames": 121,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    540,
+    681
+   ],
+   "crop": [
+    138,
+    7,
+    398,
+    674
+   ],
+   "box": {
+    "w": 2.6562,
+    "h": 3.34976,
+    "foot": 0.24017
+   },
+   "pattern": "content/sprites/apostasis-update/cast-cine-r01/cast-{}.png"
+  },
+  "hit": {
+   "video": "C:/Users/evari/Desktop/All Summons/ApostasisSorcerer/ApostasyRecoil.mp4",
+   "first": 0,
+   "last": 96,
+   "bootRow": 661,
+   "bootRows": [
+    649,
+    685
+   ],
+   "sizeAtSeams": true,
+   "figurePx": 637.0,
+   "bodyAt": 0.04,
+   "scaledTo": 609.9,
+   "frames": 97,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    366,
+    630
+   ],
+   "crop": [
+    36,
+    4,
+    325,
+    622
+   ],
+   "box": {
+    "w": 1.79906,
+    "h": 3.09674,
+    "foot": 0.09873
+   },
+   "pattern": "content/sprites/apostasis-update/hit-cine-r01/hit-{}.png"
+  },
+  "death": {
+   "video": "C:/Users/evari/Desktop/All Summons/ApostasisSorcerer/ApostasysFall.mp4",
+   "first": 0,
+   "last": 105,
+   "bootRow": 668,
+   "bootRows": [
+    668,
+    668
+   ],
+   "figurePx": 639.0,
+   "bodyAt": 0.0399,
+   "scaledTo": 610.3,
+   "frames": 106,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    739,
+    660
+   ],
+   "crop": [
+    77,
+    5,
+    658,
+    655
+   ],
+   "box": {
+    "w": 3.6338,
+    "h": 3.24534,
+    "foot": 0.23942
+   },
+   "pattern": "content/sprites/apostasis-update/death-cine-r01/death-{}.png"
+  }
+ }
+}

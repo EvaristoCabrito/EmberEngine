@@ -1,0 +1,70 @@
+{
+ "clips": {
+  "move-up": {
+   "video": "C:/Users/evari/Downloads/ApostasisWalkUp.mp4",
+   "first": 0,
+   "last": 142,
+   "sizeAtSeams": true,
+   "loopFirst": 0,
+   "loopLast": 142,
+   "seamSteps": NaN,
+   "bootRow": 1004,
+   "bodyDrift": [
+    0,
+    0
+   ],
+   "figurePx": 952.0,
+   "frames": 143,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    459,
+    969
+   ],
+   "crop": [
+    5,
+    5,
+    449,
+    957
+   ],
+   "box": {
+    "w": 1.44643,
+    "h": 3.05357,
+    "foot": 0.06303
+   },
+   "pattern": "content/sprites/apostasis-updown/move-up-r01/move-up-{}.png"
+  },
+  "move-down": {
+   "video": "C:/Users/evari/Downloads/ApostasisWalkDown.mp4",
+   "first": 0,
+   "last": 142,
+   "sizeAtSeams": true,
+   "loopFirst": 0,
+   "loopLast": 142,
+   "seamSteps": NaN,
+   "bootRow": 992,
+   "bodyDrift": [
+    0,
+    0
+   ],
+   "figurePx": 942.0,
+   "frames": 143,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    469,
+    958
+   ],
+   "crop": [
+    5,
+    4,
+    459,
+    948
+   ],
+   "box": {
+    "w": 1.49363,
+    "h": 3.05096,
+    "foot": 0.07325
+   },
+   "pattern": "content/sprites/apostasis-updown/move-down-r01/move-down-{}.png"
+  }
+ }
+}
