@@ -1,0 +1,482 @@
+{
+ "clips": {
+  "atk": {
+   "video": "Attachments/KaelV3/supersize/ATT.mp4 (cropped x 225..1875 as the 720p one: build/video-cut/kael-v3d/ATT-cropped.mp4)",
+   "first": 28,
+   "last": 110,
+   "bootRow": 1079,
+   "bootRows": [
+    1049,
+    1079
+   ],
+   "sizeAtSeams": true,
+   "figurePx": 1018.5,
+   "bodyAt": -0.19,
+   "frames": 83,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    1332,
+    1065
+   ],
+   "crop": [
+    162,
+    5,
+    1163,
+    1060
+   ],
+   "box": {
+    "w": 3.37414,
+    "h": 2.69779,
+    "foot": 0.0
+   },
+   "pattern": "content/sprites/kael-v4-actions/atk-r1208c/atk-{}.png",
+   "impact": 0.2892
+  },
+  "turn-back": {
+   "video": "Attachments/KaelV3/KaelTurnAroundFinal.mp4",
+   "first": 26,
+   "last": 112,
+   "bootRow": 1045,
+   "bootRows": [
+    1036,
+    1059
+   ],
+   "sizeAtSeams": true,
+   "figurePx": 969.5,
+   "bodyAt": -0.1903,
+   "frames": 87,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    1068,
+    1003
+   ],
+   "crop": [
+    5,
+    4,
+    840,
+    993
+   ],
+   "box": {
+    "w": 2.84212,
+    "h": 2.66915,
+    "foot": 0.03992
+   },
+   "pattern": "content/sprites/kael-v4-actions/turn-back-r1208c/turn-back-{}.png"
+  },
+  "cast-back": {
+   "video": "Attachments/KaelV3/supersize/KaelWalkBack5sec.mp4",
+   "first": 101,
+   "last": 101,
+   "bootRow": 1048,
+   "bootRows": [
+    1048,
+    1048
+   ],
+   "sizeAtSeams": true,
+   "figurePx": 980.0,
+   "bodyAt": -0.1896,
+   "frames": 1,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    539,
+    999
+   ],
+   "crop": [
+    4,
+    5,
+    447,
+    990
+   ],
+   "box": {
+    "w": 1.419,
+    "h": 2.63002,
+    "foot": 0.01316
+   },
+   "pattern": "content/sprites/kael-v4-actions/cast-back-r1208/cast-back-{}.png"
+  },
+  "double-strike": {
+   "video": "Attachments/KaelV3/supersize/BackandDoubleSlash.mp4",
+   "first": 105,
+   "last": 191,
+   "bootRow": 1079,
+   "bootRows": [
+    1048,
+    1079
+   ],
+   "sizeAtSeams": true,
+   "figurePx": 1003.5,
+   "bodyAt": -0.1903,
+   "frames": 87,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    2122,
+    1080
+   ],
+   "crop": [
+    0,
+    0,
+    1644,
+    1080
+   ],
+   "box": {
+    "w": 5.45567,
+    "h": 2.77668,
+    "foot": 0.0
+   },
+   "pattern": "content/sprites/kael-v4-actions/double-strike-r1208/double-strike-{}.png",
+   "impact": 0.4138
+  },
+  "move": {
+   "video": "C:/Users/evari/Desktop/Characters/Kael/V3/FinalWalk/KaelFinalWalkRight.mp4",
+   "first": 0,
+   "last": 142,
+   "sizeAtSeams": true,
+   "loopFirst": 0,
+   "loopLast": 142,
+   "seamSteps": NaN,
+   "bootRow": 1037,
+   "bodyDrift": [
+    -4,
+    69
+   ],
+   "figurePx": 1025.0,
+   "frames": 143,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    790,
+    1052
+   ],
+   "crop": [
+    4,
+    0,
+    782,
+    1045
+   ],
+   "box": {
+    "w": 1.98849,
+    "h": 2.64796,
+    "foot": 0.03524
+   },
+   "pattern": "content/sprites/kael-v4-actions/move-r1208/move-{}.png"
+  },
+  "move-left": {
+   "video": "C:/Users/evari/Desktop/Characters/Kael/V3/FinalWalk/KaelFinalWalkLeft.mp4",
+   "first": 0,
+   "last": 142,
+   "sizeAtSeams": true,
+   "loopFirst": 0,
+   "loopLast": 142,
+   "seamSteps": NaN,
+   "bootRow": 1031,
+   "bodyDrift": [
+    -58,
+    15
+   ],
+   "figurePx": 1021.0,
+   "frames": 143,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    1080,
+    1045
+   ],
+   "crop": [
+    5,
+    0,
+    1070,
+    1040
+   ],
+   "box": {
+    "w": 2.72909,
+    "h": 2.64065,
+    "foot": 0.03285
+   },
+   "pattern": "content/sprites/kael-v4-actions/move-left-r1208/move-left-{}.png"
+  },
+  "special": {
+   "video": "Attachments/KaelV3/supersize/KaleSpecial.mp4",
+   "first": 0,
+   "last": 142,
+   "bootRow": 1063,
+   "bootRows": [
+    1055,
+    1070
+   ],
+   "sizeAtSeams": true,
+   "figurePx": 1012.5,
+   "bodyAt": -0.1898,
+   "frames": 143,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    1589,
+    1076
+   ],
+   "crop": [
+    6,
+    0,
+    1468,
+    1071
+   ],
+   "box": {
+    "w": 4.04901,
+    "h": 2.74181,
+    "foot": 0.03058
+   },
+   "pattern": "content/sprites/kael-v4-actions/special-r1208/special-{}.png",
+   "impact": 0.6294
+  },
+  "hit": {
+   "video": "Attachments/KaelV3/KaelHitreactCharacter_taking_impact_reaction_afb38c9a_1080p.mp4",
+   "first": 0,
+   "last": 93,
+   "bootRow": 1888,
+   "bootRows": [
+    1888,
+    1890
+   ],
+   "sizeAtSeams": true,
+   "figurePx": 1844.0,
+   "bodyAt": -0.1903,
+   "frames": 94,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    1261,
+    1873
+   ],
+   "crop": [
+    4,
+    5,
+    1012,
+    1863
+   ],
+   "box": {
+    "w": 1.76431,
+    "h": 2.62057,
+    "foot": 0.01119
+   },
+   "pattern": "content/sprites/kael-v4-actions/hit-r1208/hit-{}.png"
+  },
+  "death": {
+   "video": "Attachments/KaelV3/supersize/HitandFall.mp4",
+   "first": 116,
+   "last": 215,
+   "bootRow": 1049,
+   "bootRows": [
+    1049,
+    1049
+   ],
+   "figurePx": 980.0,
+   "bodyAt": -0.1896,
+   "frames": 100,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    1181,
+    1039
+   ],
+   "crop": [
+    4,
+    5,
+    1097,
+    1034
+   ],
+   "box": {
+    "w": 3.10916,
+    "h": 2.73533,
+    "foot": 0.07898
+   },
+   "pattern": "content/sprites/kael-v4-actions/death-r1208/death-{}.png"
+  },
+  "move-up": {
+   "video": "Attachments/KaelV3/supersize/KaelWalkBack5sec.mp4",
+   "first": 3,
+   "last": 118,
+   "sizeAtSeams": true,
+   "loopFirst": 3,
+   "loopLast": 118,
+   "seamSteps": NaN,
+   "bootRow": 1046,
+   "bodyDrift": [
+    -13,
+    43
+   ],
+   "figurePx": 994.0,
+   "frames": 116,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    610,
+    1025
+   ],
+   "crop": [
+    4,
+    5,
+    601,
+    1015
+   ],
+   "box": {
+    "w": 1.5833,
+    "h": 2.66046,
+    "foot": 0.02596
+   },
+   "pattern": "content/sprites/kael-v4-actions/move-up-r1209/move-up-{}.png"
+  },
+  "move-down": {
+   "video": "Attachments/KaelV3/supersize/KaelWalkBack5sec.mp4",
+   "first": 131,
+   "last": 239,
+   "sizeAtSeams": true,
+   "loopFirst": 131,
+   "loopLast": 239,
+   "seamSteps": NaN,
+   "bootRow": 1049,
+   "bodyDrift": [
+    -91,
+    0
+   ],
+   "figurePx": 1000.2,
+   "frames": 109,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    560,
+    1030
+   ],
+   "crop": [
+    4,
+    5,
+    551,
+    1020
+   ],
+   "box": {
+    "w": 1.44451,
+    "h": 2.65687,
+    "foot": 0.03353
+   },
+   "pattern": "content/sprites/kael-v4-actions/move-down-r1209/move-down-{}.png"
+  },
+  "special-lightning": {
+   "video": "Attachments/KaelV3/KaelLightingSpecialATT.mp4",
+   "first": 0,
+   "last": 93,
+   "bootRow": 1035,
+   "bootRows": [
+    1034,
+    1050
+   ],
+   "sizeAtSeams": true,
+   "figurePx": 960.0,
+   "bodyAt": -0.1908,
+   "frames": 94,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    1408,
+    1048
+   ],
+   "crop": [
+    5,
+    0,
+    1323,
+    1042
+   ],
+   "box": {
+    "w": 3.784,
+    "h": 2.8165,
+    "foot": 0.03225
+   },
+   "pattern": "content/sprites/kael-v4-actions/special-lightning-r1208/special-lightning-{}.png",
+   "impact": 0.383
+  },
+  "move-down-left": {
+   "video": "C:/Users/evari/Desktop/Characters/Kael/V3/FinalWalk/KaelFinalIsometric.mp4",
+   "first": 0,
+   "last": 142,
+   "sizeAtSeams": true,
+   "loopFirst": 0,
+   "loopLast": 142,
+   "seamSteps": NaN,
+   "bootRow": 892,
+   "bodyDrift": [
+    -64,
+    5
+   ],
+   "figurePx": 794.0,
+   "frames": 143,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    800,
+    828
+   ],
+   "crop": [
+    4,
+    5,
+    791,
+    818
+   ],
+   "box": {
+    "w": 2.5995,
+    "h": 2.69048,
+    "foot": 0.03249
+   },
+   "pattern": "content/sprites/kael-v4-actions/move-down-left-r1208/move-down-left-{}.png"
+  },
+  "block": {
+   "video": "C:/Users/evari/Desktop/Characters/Kael/V3/KaelSwordGuard.mp4",
+   "first": 0,
+   "last": 93,
+   "bootRow": 958,
+   "bootRows": [
+    958,
+    958
+   ],
+   "sizeAtSeams": true,
+   "figurePx": 817.5,
+   "bodyAt": -0.1909,
+   "frames": 94,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    1431,
+    891
+   ],
+   "crop": [
+    6,
+    5,
+    891,
+    881
+   ],
+   "box": {
+    "w": 4.51618,
+    "h": 2.81196,
+    "foot": 0.05681
+   },
+   "pattern": "content/sprites/kael-v4-actions/block-r1208/block-{}.png"
+  },
+  "cast-back-loop": {
+   "video": "Attachments/KaelV3/KaelTurnAroundFinal.mp4",
+   "first": 89,
+   "last": 142,
+   "bootRow": 1045,
+   "bootRows": [
+    1045,
+    1045
+   ],
+   "sizeAtSeams": true,
+   "figurePx": 963.0,
+   "bodyAt": -0.1902,
+   "frames": 54,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    584,
+    986
+   ],
+   "crop": [
+    6,
+    5,
+    460,
+    977
+   ],
+   "box": {
+    "w": 1.56461,
+    "h": 2.64162,
+    "foot": 0.01607
+   },
+   "pattern": "content/sprites/kael-v4-actions/cast-back-loop-r1208/cast-back-loop-{}.png"
+  }
+ }
+}

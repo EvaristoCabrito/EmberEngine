@@ -1,0 +1,308 @@
+{
+ "about": "Kael V4's game actions in the videos' original colours, as his idle (preserveSourceColor): the same matted frames and settings as kael-v3, without its colorMatch and grade. The user, 2026-12-08: \"as cores originais de tudo\", \"não quero correção\". build/video-cut/kael-v4-actions/run.py",
+ "set": "kael-v4-actions",
+ "version": "r1208",
+ "figureUnits": 2.58,
+ "figureNote": "each clip's median head top to boot row, about as tall as kael-final-002's idle (519 px of 528 at box h 2.656: 2.61 units with the hair)",
+ "clips": [
+  {
+   "clip": "atk",
+   "pose": "attack",
+   "kind": "stand",
+   "src": "build/video-cut/kael-v3d/attack",
+   "video": "Attachments/KaelV3/supersize/ATT.mp4 (cropped x 225..1875 as the 720p one: build/video-cut/kael-v3d/ATT-cropped.mp4)",
+   "first": 28,
+   "last": 110,
+   "impactFrame": 52,
+   "mode": "once",
+   "why": "the user's new attack (KaelV3Swordsman_delivering_powerful_sw..._fc58889b, cropped to x 150..1250 past the studio gear Veo drew): still until 28, the sword up overhead by ~44, the cut lands at 52, the follow-through out to the right to ~72, back in the idle's stance by ~102",
+   "bodyAt": -0.1902,
+   "version": "r1208c"
+  },
+  {
+   "clip": "turn-back",
+   "pose": "turnBack",
+   "kind": "stand",
+   "src": "build/video-cut/redo-sonnet/kael-1080__turnfinal",
+   "video": "Attachments/KaelV3/KaelTurnAroundFinal.mp4",
+   "first": 26,
+   "last": 112,
+   "mode": "once",
+   "bodyAt": -0.1902,
+   "why": "the user, 2026-11-20: KaelTurnAroundFinal (1920 x 1080, light backdrop, ~975 px tall, nothing touches an edge: the old turn's sword and cape touched the edges in 25 frames); he stands to ~30, turns 32-88, his back settles after",
+   "version": "r1208c"
+  },
+  {
+   "clip": "cast-back",
+   "pose": "castBack",
+   "kind": "stand",
+   "src": "build/video-cut/redo-sonnet/kael-v3d__walk-up",
+   "video": "Attachments/KaelV3/supersize/KaelWalkBack5sec.mp4",
+   "first": 101,
+   "last": 101,
+   "mode": "once",
+   "why": "the back still the game shows when a skill's effect leaves the caster's hands away from the camera (MapStage castBack, as Voss's and Salazar's)",
+   "bodyAt": -0.1902
+  },
+  {
+   "clip": "double-strike",
+   "pose": "doubleStrike",
+   "kind": "stand",
+   "src": "build/video-cut/kael-v3d/backslash",
+   "video": "Attachments/KaelV3/supersize/BackandDoubleSlash.mp4",
+   "first": 105,
+   "last": 191,
+   "impactFrame": 141,
+   "mode": "once",
+   "why": "the double strike of the same video (the overhead cut, then the low sweep), cut with the rest; no skill plays it yet",
+   "bodyAt": -0.1902
+  },
+  {
+   "clip": "move",
+   "pose": "walk",
+   "kind": "walk",
+   "src": "build/video-cut/kael-v3e/final-walk",
+   "video": "C:/Users/evari/Desktop/Characters/Kael/V3/FinalWalk/KaelFinalWalkRight.mp4",
+   "first": 0,
+   "last": 142,
+   "mode": "loop",
+   "why": "the user, 2026-12-03: Desktop\\Characters\\Kael\\V3\\FinalWalk (\"3 new walks for Kael\"), the whole video (the videos he makes as loops go in whole); colour onto the idle's from the raw matte (final-walk-fila.py)",
+   "edgeDefringe": true,
+   "soleClean": {
+    "why": "the user, 2026-12-07: the studio floor's light bits under the soles; cleaned on the frames by build/video-cut/walk-feet-clean-apply.py"
+   }
+  },
+  {
+   "clip": "move-left",
+   "pose": "walkLeft",
+   "kind": "walk",
+   "src": "build/video-cut/kael-v3e/final-walk-left",
+   "video": "C:/Users/evari/Desktop/Characters/Kael/V3/FinalWalk/KaelFinalWalkLeft.mp4",
+   "first": 0,
+   "last": 142,
+   "mode": "loop",
+   "why": "the user, 2026-12-03: Desktop\\Characters\\Kael\\V3\\FinalWalk (\"3 new walks for Kael\"), the whole video (the videos he makes as loops go in whole); colour onto the idle's from the raw matte (final-walk-fila.py)",
+   "edgeDefringe": true,
+   "soleClean": {
+    "why": "the user, 2026-12-07: the studio floor's light bits under the soles; cleaned on the frames by build/video-cut/walk-feet-clean-apply.py"
+   }
+  },
+  {
+   "clip": "special",
+   "pose": "specialAttackHigh",
+   "kind": "stand",
+   "src": "build/video-cut/kael-v3d/special",
+   "video": "Attachments/KaelV3/supersize/KaleSpecial.mp4",
+   "first": 0,
+   "last": 142,
+   "mode": "once",
+   "why": "the user, 2026-11-09: \"its for special att\": the sword lit purple, the sweep with its dark smoke and the ring of smoke on the floor; no skill plays it yet; from the first move (28) to the ring of smoke settling (126), the blow lands on the last great sweep (90)",
+   "impactFrame": 90,
+   "bodyAt": -0.1902,
+   "whole": "the whole video, frame 0 to its last (the user, 2026-12-04: \"everything plays the whole video at its own speed\")"
+  },
+  {
+   "clip": "hit",
+   "pose": "hit",
+   "kind": "stand",
+   "src": "build/video-cut/redo-sonnet/kael-v3d__hit-v2",
+   "video": "Attachments/KaelV3/KaelHitreactCharacter_taking_impact_reaction_afb38c9a_1080p.mp4",
+   "first": 0,
+   "last": 93,
+   "mode": "once",
+   "why": "the user, 2026-11-17: the new hit react (KaelHitreact...1080p), from his stance, the recoil, back to it; the old one is emote05",
+   "bodyAt": -0.1902,
+   "whole": "the whole video, frame 0 to its last (the user, 2026-12-04: \"everything plays the whole video at its own speed\")"
+  },
+  {
+   "clip": "death",
+   "pose": "death",
+   "kind": "stand",
+   "src": "build/video-cut/kael-v3d/hitfall",
+   "video": "Attachments/KaelV3/supersize/HitandFall.mp4",
+   "first": 116,
+   "last": 215,
+   "standUntil": 125,
+   "mode": "once",
+   "why": "the same video's fall: the sword slips from his hand (116-121), he staggers (127-163), falls (169-199) and lies still (205-215); the last frame is held",
+   "bodyAt": -0.1902
+  },
+  {
+   "clip": "move-up",
+   "pose": "walkUp",
+   "kind": "walk",
+   "src": "build/video-cut/redo-sonnet/kael-v3d__walk-up",
+   "video": "Attachments/KaelV3/supersize/KaelWalkBack5sec.mp4",
+   "first": 3,
+   "last": 118,
+   "mode": "loop",
+   "why": "walking away from the camera, in place (the video cuts to his front at 120)",
+   "maxLoop": "REGRA MÁXIMA (AGENTS.md; the user, 2026-11-27: \"não é inteiro é o maior loop possível\", \"o walk dele é uma bosta\"): the biggest loop of one take, the longest stretch that joins without a jump (seamless-loops.py's measure, 2026-11-27)",
+   "version": "r1209",
+   "loopWhy": "the user, 2026-12-09: \"o loop não tá tão perfeito\": the longest loop of the video whose seam is one step (updown_loops.py); before 35..116 / 138..213, seam 2.2 steps"
+  },
+  {
+   "clip": "move-down",
+   "pose": "walkDown",
+   "kind": "walk",
+   "src": "build/video-cut/redo-sonnet/kael-v3d__walk-up",
+   "video": "Attachments/KaelV3/supersize/KaelWalkBack5sec.mp4",
+   "first": 131,
+   "last": 239,
+   "mode": "loop",
+   "why": "the user, 2026-11-20: KaelWalkBack5sec is the ready-made up and down (10 s: he walks away 0-119, the video cuts to his front at 120): the walk down now comes from its front half (121-239) instead of the separate KaelWalkFront (a 1080 x 1920 test, 7 frames on the right edge); the set's light is the one already matched on those frames",
+   "maxLoop": "REGRA MÁXIMA (AGENTS.md; the user, 2026-11-27: \"não é inteiro é o maior loop possível\", \"o walk dele é uma bosta\"): the biggest loop of one take, the longest stretch that joins without a jump (seamless-loops.py's measure, 2026-11-27)",
+   "soleClean": {
+    "why": "the user, 2026-12-07: the studio floor's light bits under the soles; cleaned on the frames by build/video-cut/walk-feet-clean-apply.py"
+   },
+   "version": "r1209",
+   "loopWhy": "the user, 2026-12-09: \"o loop não tá tão perfeito\": the longest loop of the video whose seam is one step (updown_loops.py); before 35..116 / 138..213, seam 2.2 steps"
+  },
+  {
+   "clip": "special-lightning",
+   "pose": "specialAttack",
+   "kind": "stand",
+   "src": "build/video-cut/redo-sonnet/kael-1080__special",
+   "video": "Attachments/KaelV3/KaelLightingSpecialATT.mp4",
+   "first": 0,
+   "last": 93,
+   "impactFrame": 36,
+   "mode": "once",
+   "bodyAt": -0.1902,
+   "why": "the user, 2026-11-19: KaelLightingSpecialATT is his regular special attack (the sword tip / lightning leaves the top of the video in frames 12-21: he knows, wants to see it in the game first); the many-slashes clip 'special' stays as pose specialAttackHigh for the higher-tier spells",
+   "wallKey": {
+    "region": [
+     250,
+     0,
+     1720,
+     900
+    ],
+    "low": 58,
+    "high": 125,
+    "feather": 56,
+    "frames": [
+     11,
+     58
+    ],
+    "why": "the user, 2026-11-21: \"the lightning doesnt end at his edges\": the arcs kept past his body (the matte drops them)"
+   },
+   "edgeDefringe": {
+    "region": [
+     800,
+     40,
+     1110,
+     250
+    ],
+    "frames": [
+     11,
+     58
+    ],
+    "why": "the user, 2026-12-01: \"clear the white around his head during his special\"; \"just around the head dont touch the rest\""
+   },
+   "whole": "the whole video, frame 0 to its last (the user, 2026-12-04: \"everything plays the whole video at its own speed\")",
+   "keepEffectColour": true,
+   "effectTint": {
+    "deep": [
+     0.5,
+     0.707,
+     1.0
+    ],
+    "white": [
+     0.55,
+     1.0
+    ],
+    "why": "the user, 2026-12-04: \"its just white fucking WHITE\", \"you just have to colors change the fucking white\": the video's lightning blue, measured on its faintest glow (blue > red + 40, blue 60-120)"
+   },
+   "solidMask": {
+    "ellipses": {
+     "17": [
+      638,
+      370,
+      10.5,
+      12
+     ],
+     "18": [
+      633,
+      355,
+      13,
+      12.5
+     ],
+     "19": [
+      628,
+      342,
+      12.5,
+      14.5
+     ],
+     "20": [
+      626,
+      338,
+      12,
+      15.5
+     ],
+     "21": [
+      629,
+      343,
+      12.5,
+      14.5
+     ],
+     "22": [
+      637,
+      355,
+      11.5,
+      14
+     ],
+     "23": [
+      652,
+      374,
+      14,
+      14.5
+     ]
+    },
+    "why": "the user, 2026-12-07: \"o cabo da espada tbm fica transparente\", \"só fazer uma mascara nessa area\": the pommel, its face the wall's grey, one ellipse per video frame read on the video (kael-pomo-grade.png)"
+   }
+  },
+  {
+   "clip": "move-down-left",
+   "pose": "walkDownLeft",
+   "src": "build/video-cut/kael-v3e/final-walk-34",
+   "video": "C:/Users/evari/Desktop/Characters/Kael/V3/FinalWalk/KaelFinalIsometric.mp4",
+   "first": 0,
+   "last": 142,
+   "mode": "loop",
+   "why": "the user, 2026-12-03: Desktop\\Characters\\Kael\\V3\\FinalWalk (\"3 new walks for Kael\"), the whole video (the videos he makes as loops go in whole); colour onto the idle's from the raw matte (final-walk-fila.py)",
+   "kind": "walk",
+   "edgeDefringe": true,
+   "feetLineSmooth": true,
+   "feetLineSmoothWhy": "the user, 2026-12-11: \"todos andares 3/4 estão dando saltinhos\", \"vc alinhou pelos pes\": the boot row no longer read frame by frame, only its slow drift taken off (feetLineSmooth); build/video-cut/pes-3-4.py",
+   "version": "pe1211"
+  },
+  {
+   "clip": "block",
+   "pose": "block",
+   "kind": "stand",
+   "src": "build/video-cut/kael-v3e/guard",
+   "video": "C:/Users/evari/Desktop/Characters/Kael/V3/KaelSwordGuard.mp4",
+   "first": 0,
+   "last": 93,
+   "mode": "once",
+   "bodyAt": -0.1902,
+   "why": "the user, 2026-12-02: KaelSwordGuard, his guard when an enemy misses (\"its freaking deflect a blow with a sword\"); starts and ends on the idle's real frame 0 (both hands on the planted sword); the whole video"
+  },
+  {
+   "clip": "cast-back-loop",
+   "pose": "castBackLoop",
+   "kind": "stand",
+   "src": "build/video-cut/redo-sonnet/kael-1080__turnfinal",
+   "video": "Attachments/KaelV3/KaelTurnAroundFinal.mp4",
+   "first": 89,
+   "last": 142,
+   "mode": "pingpong",
+   "bodyAt": -0.1902,
+   "why": "Back-turned ping-pong loop (89..142, 54 frames) for multi-projectile away-casts"
+  }
+ ],
+ "edgeKey": true,
+ "edgeKeyWhy": "the user, 2026-11-09: \"the last batch didn't turn out too good because of very large grey borders\", \"this cloak has the most grey\": v02 cuts every clip with video_sprite.py's edge_key (the soft edge read between the figure's colour and the wall's); v01 stays on disk",
+ "bodyAtWhy": "the user, 2026-11-10: \"the transition from att back to idle of Kael is the worst I've ever seen\": every standing pose has his head where the idle (base) has it, -0.19 units from the card's centre, or he jumps sideways as a pose starts and ends",
+ "preserveSourceColor": true
+}
