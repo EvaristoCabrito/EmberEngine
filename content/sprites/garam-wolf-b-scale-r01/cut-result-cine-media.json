@@ -1,0 +1,554 @@
+{
+ "clips": {
+  "base": {
+   "video": "Attachments/WolfB/WolfBIdle.mp4",
+   "first": 0,
+   "last": 142,
+   "bootRow": 841,
+   "bootRows": [
+    831,
+    846
+   ],
+   "sizeAtSeams": true,
+   "figurePx": 584.9,
+   "bodyAt": 1.1747,
+   "frames": 143,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    1184,
+    670
+   ],
+   "crop": [
+    10,
+    8,
+    1167,
+    657
+   ],
+   "box": {
+    "w": 5.46519,
+    "h": 3.09263,
+    "foot": 0.11078
+   },
+   "pattern": "content/sprites/garam-wolf-b-scale-r01/base-cine-mama1/base-{}.png"
+  },
+  "atk": {
+   "video": "Attachments/WolfB/WolfBMeeleCombo.mp4",
+   "first": 0,
+   "last": 142,
+   "bootRow": 845,
+   "bootRows": [
+    832,
+    853
+   ],
+   "sizeAtSeams": true,
+   "figurePx": 584.9,
+   "bodyAt": 1.1747,
+   "frames": 143,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    1434,
+    717
+   ],
+   "crop": [
+    164,
+    13,
+    1254,
+    698
+   ],
+   "box": {
+    "w": 6.61916,
+    "h": 3.30958,
+    "foot": 0.10617
+   },
+   "pattern": "content/sprites/garam-wolf-b-scale-r01/atk-cine-mama1/atk-{}.png",
+   "impact": 0.2448
+  },
+  "clawbite": {
+   "video": "Attachments/WolfB/WolfBSpecialClawandBite.mp4",
+   "first": 0,
+   "last": 239,
+   "bootRow": 842,
+   "bootRows": [
+    830,
+    849
+   ],
+   "sizeAtSeams": true,
+   "figurePx": 584.9,
+   "bodyAt": 1.1747,
+   "frames": 240,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    1932,
+    754
+   ],
+   "crop": [
+    362,
+    10,
+    1563,
+    704
+   ],
+   "box": {
+    "w": 8.91786,
+    "h": 3.48037,
+    "foot": 0.46159
+   },
+   "pattern": "content/sprites/garam-wolf-b-scale-r01/clawbite-cine-mama1/clawbite-{}.png",
+   "impact": 0.2583
+  },
+  "growl": {
+   "video": "Attachments/WolfB/WolfBGrowlEmote.mp4",
+   "first": 0,
+   "last": 142,
+   "frameZeroOut": true,
+   "frameZeroTail": 1,
+   "bootRow": 843,
+   "bootRows": [
+    831,
+    852
+   ],
+   "sizeAtSeams": true,
+   "figurePx": 584.9,
+   "bodyAt": 1.1747,
+   "frames": 143,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    1162,
+    674
+   ],
+   "crop": [
+    10,
+    6,
+    1146,
+    662
+   ],
+   "box": {
+    "w": 5.36364,
+    "h": 3.1111,
+    "foot": 0.10155
+   },
+   "pattern": "content/sprites/garam-wolf-b-scale-r01/growl-cine-mama1/growl-{}.png"
+  },
+  "claw": {
+   "video": "Attachments/WolfB/../../../Users/evari/Desktop/Characters/Garam/WolfB/BloodWolfCombatTest.mp4",
+   "first": 0,
+   "last": 51,
+   "bootRow": 835,
+   "bootRows": [
+    831,
+    856
+   ],
+   "sizeAtSeams": true,
+   "figurePx": 584.9,
+   "bodyAt": 1.1747,
+   "frames": 52,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    1681,
+    668
+   ],
+   "crop": [
+    330,
+    8,
+    1318,
+    650
+   ],
+   "box": {
+    "w": 7.75928,
+    "h": 3.0834,
+    "foot": 0.11078
+   },
+   "pattern": "content/sprites/garam-wolf-b-scale-r01/claw-cine-mama1/claw-{}.png",
+   "impact": 0.4231
+  },
+  "bite": {
+   "video": "Attachments/WolfB/../../../Users/evari/Desktop/Characters/Garam/WolfB/BloodWolfCombatTest.mp4",
+   "first": 95,
+   "last": 142,
+   "bootRow": 838,
+   "bootRows": [
+    838,
+    839
+   ],
+   "sizeAtSeams": true,
+   "figurePx": 584.9,
+   "bodyAt": 1.1747,
+   "frames": 48,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    1554,
+    664
+   ],
+   "crop": [
+    247,
+    13,
+    1296,
+    646
+   ],
+   "box": {
+    "w": 7.17306,
+    "h": 3.06494,
+    "foot": 0.06001
+   },
+   "pattern": "content/sprites/garam-wolf-b-scale-r01/bite-cine-mama1/bite-{}.png",
+   "impact": 0.5208
+  },
+  "blood-att": {
+   "video": "Attachments/WolfB/../../../Users/evari/Desktop/Characters/Garam/WolfB/BloodWolfATT.mp4",
+   "first": 0,
+   "last": 93,
+   "bootRow": 841,
+   "bootRows": [
+    831,
+    870
+   ],
+   "sizeAtSeams": true,
+   "figurePx": 585.9,
+   "bodyAt": 1.1728,
+   "frames": 94,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    1321,
+    707
+   ],
+   "crop": [
+    100,
+    11,
+    1213,
+    690
+   ],
+   "box": {
+    "w": 6.08762,
+    "h": 3.2581,
+    "foot": 0.11982
+   },
+   "pattern": "content/sprites/garam-wolf-b-scale-r01/blood-att-cine-mama1/blood-att-{}.png",
+   "impact": 0.4894
+  },
+  "bite-special": {
+   "video": "Attachments/WolfB/../../../Users/evari/Desktop/Characters/Garam/WolfB/BloodWolfBiteSpecial.mp4",
+   "first": 0,
+   "last": 93,
+   "bootRow": 840,
+   "bootRows": [
+    806,
+    854
+   ],
+   "sizeAtSeams": true,
+   "figurePx": 584.9,
+   "bodyAt": 1.1747,
+   "frames": 94,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    2090,
+    1018
+   ],
+   "crop": [
+    459,
+    9,
+    1631,
+    1003
+   ],
+   "box": {
+    "w": 9.64717,
+    "h": 4.69896,
+    "foot": 0.81701
+   },
+   "pattern": "content/sprites/garam-wolf-b-scale-r01/bite-special-cine-mama1/bite-special-{}.png",
+   "impact": 0.4149
+  },
+  "moon-cast": {
+   "video": "Attachments/WolfB/../../../Users/evari/Desktop/Characters/Garam/WolfB/BloodWolfMoonCasting.mp4",
+   "first": 0,
+   "last": 142,
+   "bootRow": 1079,
+   "bootRows": [
+    1079,
+    1079
+   ],
+   "sizeAtSeams": true,
+   "figurePx": 583.0,
+   "bodyAt": 1.1786,
+   "frames": 143,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    2430,
+    1080
+   ],
+   "crop": [
+    510,
+    0,
+    1920,
+    1080
+   ],
+   "box": {
+    "w": 11.25334,
+    "h": 5.00149,
+    "foot": 0.0
+   },
+   "pattern": "content/sprites/garam-wolf-b-scale-r01/moon-cast-cine-mama1/moon-cast-{}.png"
+  },
+  "cast": {
+   "video": "Attachments/WolfB/WolfBCasting.mp4",
+   "first": 0,
+   "last": 142,
+   "bootRow": 1079,
+   "bootRows": [
+    1079,
+    1079
+   ],
+   "sizeAtSeams": true,
+   "figurePx": 588.8,
+   "bodyAt": 1.1671,
+   "frames": 143,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    2430,
+    1080
+   ],
+   "crop": [
+    510,
+    0,
+    1920,
+    1080
+   ],
+   "box": {
+    "w": 11.14373,
+    "h": 4.95277,
+    "foot": 0.0
+   },
+   "pattern": "content/sprites/garam-wolf-b-scale-r01/cast-cine-mama1/cast-{}.png",
+   "impact": 0.6993
+  },
+  "hit": {
+   "video": "Attachments/WolfB/WolfBPainRecoil.mp4",
+   "first": 0,
+   "last": 93,
+   "bootRow": 840,
+   "bootRows": [
+    831,
+    843
+   ],
+   "sizeAtSeams": true,
+   "figurePx": 587.8,
+   "bodyAt": 1.169,
+   "frames": 94,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    1161,
+    697
+   ],
+   "crop": [
+    49,
+    10,
+    1106,
+    676
+   ],
+   "box": {
+    "w": 5.33288,
+    "h": 3.20157,
+    "foot": 0.12402
+   },
+   "pattern": "content/sprites/garam-wolf-b-scale-r01/hit-cine-mama1/hit-{}.png"
+  },
+  "fall": {
+   "video": "Attachments/WolfB/WolfBwalkingFalling.mp4",
+   "first": 120,
+   "last": 206,
+   "bootRow": 838,
+   "bootRows": [
+    838,
+    838
+   ],
+   "figurePx": 591.5,
+   "bodyAt": 1.1616,
+   "frames": 87,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    1276,
+    663
+   ],
+   "crop": [
+    10,
+    7,
+    1228,
+    650
+   ],
+   "box": {
+    "w": 5.82419,
+    "h": 3.0262,
+    "foot": 0.11867
+   },
+   "pattern": "content/sprites/garam-wolf-b-scale-r01/fall-cine-mama1/fall-{}.png"
+  },
+  "move": {
+   "video": "Attachments/WolfB/WolfBwalkingFalling.mp4",
+   "first": 13,
+   "last": 114,
+   "sizeAtSeams": true,
+   "loopFirst": 13,
+   "loopLast": 114,
+   "seamSteps": NaN,
+   "bootRow": 845,
+   "bodyDrift": [
+    0,
+    0
+   ],
+   "figurePx": 591.5,
+   "frames": 102,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    1144,
+    677
+   ],
+   "crop": [
+    11,
+    7,
+    1127,
+    660
+   ],
+   "box": {
+    "w": 5.22168,
+    "h": 3.09011,
+    "foot": 0.09585
+   },
+   "pattern": "content/sprites/garam-wolf-b-scale-r01/move-cine-mama1/move-{}.png"
+  },
+  "move-up": {
+   "video": "Attachments/WolfB/WolfBUpandDown.mp4",
+   "first": 9,
+   "last": 110,
+   "sizeAtSeams": true,
+   "loopFirst": 9,
+   "loopLast": 110,
+   "seamSteps": NaN,
+   "bootRow": 970,
+   "bodyDrift": [
+    0,
+    0
+   ],
+   "figurePx": 780.9,
+   "scaledTo": 609.9,
+   "frames": 102,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    411,
+    678
+   ],
+   "crop": [
+    6,
+    4,
+    397,
+    670
+   ],
+   "box": {
+    "w": 1.81873,
+    "h": 3.00024,
+    "foot": 0.0963
+   },
+   "pattern": "content/sprites/garam-wolf-b-scale-r01/move-up-cine-mama1/move-up-{}.png"
+  },
+  "move-down": {
+   "video": "Attachments/WolfB/WolfBUpandDown.mp4",
+   "first": 121,
+   "last": 239,
+   "sizeAtSeams": true,
+   "loopFirst": 121,
+   "loopLast": 239,
+   "seamSteps": NaN,
+   "bootRow": 970,
+   "bodyDrift": [
+    0,
+    0
+   ],
+   "figurePx": 792.3,
+   "scaledTo": 610.0,
+   "frames": 119,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    487,
+    676
+   ],
+   "crop": [
+    4,
+    4,
+    479,
+    668
+   ],
+   "box": {
+    "w": 2.15702,
+    "h": 2.99414,
+    "foot": 0.0711
+   },
+   "pattern": "content/sprites/garam-wolf-b-scale-r01/move-down-cine-mama1/move-down-{}.png"
+  },
+  "move-down-left": {
+   "video": "C:/Users/evari/Desktop/34walk/WolfBIsometric.mp4",
+   "first": 0,
+   "last": 142,
+   "sizeAtSeams": true,
+   "loopFirst": 0,
+   "loopLast": 142,
+   "seamSteps": NaN,
+   "bootRow": 894,
+   "bodyDrift": [
+    0,
+    0
+   ],
+   "figurePx": 703.3,
+   "scaledTo": 610.2,
+   "frames": 143,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    919,
+    715
+   ],
+   "crop": [
+    5,
+    7,
+    908,
+    704
+   ],
+   "box": {
+    "w": 4.06576,
+    "h": 3.16324,
+    "foot": 0.14558
+   },
+   "pattern": "content/sprites/garam-wolf-b-scale-r01/move-down-left-cine-mama1/move-down-left-{}.png"
+  },
+  "dodge": {
+   "video": "C:/Users/evari/Desktop/Characters/Garam/WolfB/RedwoldDogde.mp4",
+   "first": 0,
+   "last": 93,
+   "frameZeroIn": true,
+   "frameZeroOut": true,
+   "frameZeroLead": 1,
+   "frameZeroTail": 1,
+   "bootRow": 841,
+   "bootRows": [
+    830,
+    852
+   ],
+   "sizeAtSeams": true,
+   "figurePx": 584.9,
+   "bodyAt": 1.1747,
+   "frames": 94,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    1167,
+    734
+   ],
+   "crop": [
+    42,
+    9,
+    1120,
+    709
+   ],
+   "box": {
+    "w": 5.38672,
+    "h": 3.38805,
+    "foot": 0.12924
+   },
+   "pattern": "content/sprites/garam-wolf-b-scale-r01/dodge-cine-mama1/dodge-{}.png"
+  }
+ }
+}
