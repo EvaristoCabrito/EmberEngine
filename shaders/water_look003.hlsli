@@ -189,7 +189,8 @@ float4 emberWater003(MeshFrame f, float3 world, float4 position, uint backdrop, 
   surface.normal = n;
   surface.roughness = clamp(sqrt(sqrt(0.035 * 0.035 + 2.0 * lost)), 0.05, 0.4);  // GGX alpha^2 ~ 2 x the slope variance lost
   surface.receivesCardShadow = 0.0;
-  const float3 reflected = shadeInSight(f, surface, sight) * sight.color;
+  // (the user, 2026-12-08: "o reflexo nas águas está um pouco over the top"): the reflection and glint at 65%.
+  const float3 reflected = shadeInSight(f, surface, sight) * sight.color * 0.65;
 
   // Caustics on the bed: the sun through the waves, shadowed with the surface, gone with the depth and a low sun.
   float sunLit = cloudShadow(f, world) * sunShadow(f, surface);

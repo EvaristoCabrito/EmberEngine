@@ -23,7 +23,11 @@ def main():
         hero = next((h for h in roster["heroes"] if h.get("key") == key), None)
         idle = next((p for p in (hero or {}).get("poses", []) if p["pose"] == "idle"), None)
         if idle is None:
-            raise SystemExit(f"{key}: no idle pose in the roster (run apply_sprite_overrides.py first)")
+            # A class can be registered before its first complete sprite set is applied. Keep
+            # updating the rest of the catalog and add this class on the next apply that gives
+            # it an idle pose.
+            print(f"{key}: no idle pose in the roster; left out of the editor's class list until its apply")
+            continue
         art = {"key": key, "sprite": c["sprite"], "set": idle["set"], "clip": idle["clip"], "box": idle["box"], "nat": idle["nat"],
                "frames": idle["frames"], "pace": idle["pace"], "reversed": bool(hero.get("reversed", False))}
         if c.get("size", 1) == 2:
@@ -70,7 +74,11 @@ def main():
         hero = next((h for h in roster["heroes"] if h.get("key") == st["hero"]), None)
         idle = next((p for p in (hero or {}).get("poses", []) if p["pose"] == "idle"), None)
         if idle is None:
-            raise SystemExit(f"{st['hero']}: no idle pose in the roster (run apply_sprite_overrides.py first)")
+            # a hero not yet in the roster (2026-12-01: the old Vespera and the old Isolde, renamed vesperaTest / isoldeV1 when their new
+            # sets took the names, never applied under the new name; the cook's catalog stopped there and nothing was written): left out
+            # with a note until its apply, never stopping the others (as the hero classes above)
+            print(f"{st['hero']}: not in the roster yet (no idle pose); left out of the editor's hero list until its apply")
+            continue
         catalog["heroes"][nh["name"]] = {"classId": nh["classId"], "key": st["hero"], "sprite": nh.get("sprite", st["set"]), "set": idle["set"],
                                          "clip": idle["clip"], "box": idle["box"], "nat": idle["nat"], "frames": idle["frames"],
                                          "pace": idle["pace"], "reversed": bool(nh.get("reversed", False))}

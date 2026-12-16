@@ -391,7 +391,7 @@ for i, p in enumerate(sorted(paths, key=lambda q: (q[1], q[0]))[::23]):
 PLOTS = [  # c0, c1, r0, r1, stone, monument
     (7, 15, 32, 41, 'ember-crypt-ancient-tombstone', 'wilds-ruined-wayside-shrine'),
     (18, 25, 37, 42, 'ember-extra-grave-marker', 'wilds-knight-statue'),
-    (35, 42, 37, 42, 'ember-extra-grave-marker', 'wilds-candle-menhir'),
+    (35, 42, 37, 42, 'ember-extra-grave-marker', 'ember-fire-candle-menhir-slate-v03'),
     (44, 53, 30, 35, 'ember-crypt-ancient-tombstone', 'wilds-ivy-statue'),
     (20, 32, 15, 23, 'ember-crypt-ancient-tombstone', None),   # on the barrow's crown
     (14, 19, 13, 19, 'ember-extra-grave-marker', 'dungeon-ossuary'),

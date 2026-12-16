@@ -18,7 +18,7 @@ struct Push {
   float fireScale;    // the fires shown brighter than the camera's exposure would (MapStage kFireExposure; 1 = as metered)
   uint64_t closed;    // bytes from a probe's row to the same probe's row in the doors-closed bake (0 = one bake)
   float openness;     // the room's animated doors: 0 closed .. 1 open (the two bakes blended: every row is linear in the light)
-  uint pad;
+  float skyScale;     // the weather's share of the sky's light (Renderer::setProbeSkyScale: a closed deck, rain); 1 = the clear sky
 };
 [[vk::push_constant]] Push push;
 
@@ -52,7 +52,7 @@ void CSRelight(uint id : SV_DispatchThreadID) {
     // The sky's radiance: CSAmbient's unscaled irradiance (after the ambient the passes read), one band factor back, the exposure in.
     const uint64_t sh = loadAtmosphere(f).ambient + 144u;
     float3 sky[9];
-    [unroll] for (uint c = 0; c < 9; ++c) sky[c] = vk::RawBufferLoad<float4>(sh + c * 16u).rgb / kBandIrradiance[c] * f.exposure;
+    [unroll] for (uint c = 0; c < 9; ++c) sky[c] = vk::RawBufferLoad<float4>(sh + c * 16u).rgb / kBandIrradiance[c] * f.exposure * push.skyScale;
     // The radiance arriving at the probe: the transfer of the sky ...
     [unroll] for (uint i = 0; i < 9; ++i) {
       float3 sum = 0.0;

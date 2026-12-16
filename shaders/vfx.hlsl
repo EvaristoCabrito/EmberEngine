@@ -39,7 +39,7 @@ static const uint kMaterialBasic = 0, kMaterialMissileCore = 1, kMaterialMissile
                   kMaterialStandard = 4, kMaterialFlame = 5, kMaterialImpactParticle = 6, kMaterialImpactFlash = 7,
                   kMaterialBlessWave = 8, kMaterialSpriteSheet = 9, kMaterialVenomSmoke = 10, kMaterialPfTendril = 11, kMaterialPfCore = 12,
                   kMaterialPfShell = 13, kMaterialWebThread = 14, kMaterialFlipbookParticle = 15, kMaterialHoly = 16,
-                  kMaterialCombat = 17, kMaterialIceStorm = 18, kMaterialTextured = 19, kMaterialFireVolume = 21, kMaterialGasVolume = 22, kMaterialArcane = 23, kMaterialArcaneSurface = 24, kMaterialDarkness = 25;
+                  kMaterialCombat = 17, kMaterialIceStorm = 18, kMaterialTextured = 19, kMaterialFireVolume = 21, kMaterialGasVolume = 22, kMaterialArcane = 23, kMaterialArcaneSurface = 24, kMaterialDarkness = 25, kMaterialEmber = 26, kMaterialLeaf = 27, kMaterialWind = 28;
 
 struct Push {
   uint64_t vertices;   // VfxVertex[]
@@ -274,10 +274,26 @@ float3 kitRamp(float v, uint packed) {
 
 // The sphere a fire's volume lies in (xyz centre, w radius).
 float4 fireBound(VfxDraw d) {
-  if (d.color.z < 0.5) return float4(d.params1.xyz + float3(0.0, d.params0.z * 0.575, 0.0), length(float2(d.params0.w * kFireBound, d.params0.z * 0.575)));
+  // (a flame leaned by the wind, model[3].xz = how far its tip is carried: the bound grows by that)
+  if (d.color.z < 0.5)
+    return float4(d.params1.xyz + float3(0.0, d.params0.z * 0.575, 0.0), length(float2(d.params0.w * kFireBound + length(d.model[3].xz), d.params0.z * 0.575)));
   const float3 tail = d.model[0].xyz;
   return float4(d.params1.xyz + tail * 0.5, d.params0.w * 1.35 + length(tail) * 0.5);
 }
+
+// Ember's colours by heat (the user's spec of 2026-11-27, sampled from its reference clips, linear): dark red -> red -> salmon -> pale
+// pink. Never orange or yellow: the blue never falls under the green, so the tone map bends the hot end to pink.
+float3 emberRamp(float h) {
+  static const float3 k0 = float3(0.198, 0.026, 0.026), k1 = float3(0.371, 0.034, 0.032), k2 = float3(0.716, 0.038, 0.047), k3 = float3(0.815, 0.110, 0.115),
+                      k4 = float3(1.000, 0.255, 0.235), k5 = float3(0.965, 0.420, 0.400);
+  const float x = saturate(h) * 5.0;
+  float3 c = lerp(k0, k1, saturate(x));
+  c = lerp(c, k2, saturate(x - 1.0));
+  c = lerp(c, k3, saturate(x - 2.0));
+  c = lerp(c, k4, saturate(x - 3.0));
+  return lerp(c, k5, saturate(x - 4.0));
+}
+static const float3 kEmberSoot = float3(0.023, 0.019, 0.019);  // charcoal, alpha-blended, never emissive
 
 struct VSOut {
   float4 position : SV_Position;
@@ -504,8 +520,20 @@ VSOut VSMain(uint vertex : SV_VertexID, uint instance : SV_InstanceID) {
   // -Zpr: mul(v, M) is glm's M * v, so world = model * instance * p.
   float4 world = float4(p, 1.0);
   float4 normal = float4(v.normal, 0.0);
+  float3 leafAcross = float3(1.0, 0.0, 0.0);
   if (d.firstInstance != 0xFFFFFFFFu) {
     const VfxInstance inst = loadInstance(d.firstInstance + instance);
+    if (d.material == kMaterialLeaf) {
+      // A falling leaf (render/LeafFall.h): folded along its midrib near the eye, a flat quad beyond params0.y. Its place in the
+      // fog of war is its own (the draw has no single one); b = how far it has turned to its colour, brightness, alpha, dryness.
+      const float3 at = mul(float4(0.0, 0.0, 0.0, 1.0), inst.matrix).xyz;
+      const float fold = saturate((d.params0.y + 2.0 - distance(at, f.cameraPosition)) * 0.5);
+      world.z *= fold;
+      normal.xyz = normalize(lerp(float3(0.0, 0.0, 1.0), normal.xyz, fold));
+      leafAcross = normalize(mul(float4(1.0, 0.0, 0.0, 0.0), inst.matrix).xyz);
+      o.particleB = inst.b;
+      o.sight = tacticalSight(f, at).local;
+    }
     world = mul(world, inst.matrix);
     normal = mul(normal, inst.matrix);
     o.particleC = inst.c;  // instanceColor
@@ -516,7 +544,8 @@ VSOut VSMain(uint vertex : SV_VertexID, uint instance : SV_InstanceID) {
   o.local = d.material == kMaterialWebThread ? float3(webVisible, webPulse, 0.0) : p;  // THREAD: vVisible, vPulse
   o.world = world.xyz;
   o.normal = normalize(normal.xyz + 1e-6);
-  if (sight.local <= 0.0) o.position = float4(0, 0, -1, 1);  // out of sight: nothing (an effect is light)
+  if (d.material == kMaterialLeaf) o.local = leafAcross;  // the leaf's own x in the world: its normal map's frame
+  if ((d.material == kMaterialLeaf ? o.sight : sight.local) <= 0.0) o.position = float4(0, 0, -1, 1);  // out of sight: nothing (an effect is light)
   return o;
 }
 
@@ -1336,7 +1365,9 @@ float4 PSMain(VSOut i) : SV_Target0 {
     float t0 = 0.0, t1 = 1e9;
     if (body < 0.5) {
       // the flame's bound: an upright cylinder from the foot to a little over the tip
-      const float A = dot(rd.xz, rd.xz), B = dot(oc.xz, rd.xz), C = dot(oc.xz, oc.xz) - R * R * kFireBound * kFireBound;
+      // (the cylinder wide enough for the flame leaned by the wind: model[3].xz, the wind field's lean of its tip)
+      const float wide = R * kFireBound + length(d.model[3].xz);
+      const float A = dot(rd.xz, rd.xz), B = dot(oc.xz, rd.xz), C = dot(oc.xz, oc.xz) - wide * wide;
       if (A > 1e-6) {
         const float disc = B * B - A * C;
         if (disc <= 0.0) discard;
@@ -1366,7 +1397,9 @@ float4 PSMain(VSOut i) : SV_Target0 {
     float3 light = 0.0;
     float through = 1.0;  // how much of what is behind still shows
     for (int k = 0; k < kSteps; ++k, at += dt) {
-      const float3 q = oc + rd * at;
+      float3 q = oc + rd * at;
+      // The wind field leans the flame (Vento, stage d): its tip carried by model[3].xz, its foot still, as the square of the height.
+      if (body < 0.5) q.xz -= d.model[3].xz * saturate(q.y / H) * saturate(q.y / H);
       float heat;
       float dens;
       if (body < 0.5) dens = fireDensity(q, H, R, t, seed, d.color.x, heat);
@@ -1440,6 +1473,208 @@ float4 PSMain(VSOut i) : SV_Target0 {
     if (a < 0.004) discard;
     c = d.color.rgb * (rim + edge * 1.4) * d.params0.z * push.brightness * volumeTransmittance(f, i.world);
     return float4(c * a, a);
+  } else if (d.material == kMaterialEmber) {
+    // Ember (the user's spec of 2026-11-27; vfx/EmberFx), on real meshes only: sparks, glowing threads and soot, no flames. What is hot
+    // is light added over the scene (above 1: the bloom picks it up); what has cooled is soot, which covers (it can never be added).
+    // params0 = time, mode, the glow, opacity; params1.z = seed.
+    //   0 sparks (instanced ellipsoids stretched along their motion; c = heat, alpha, seed): a pale core, a red glow round it, a thin
+    //     dark rim, so they read on a light floor as on a black one
+    //   1 a thread (a tube: u from its head to its tail, v round it): params1 = how much of its length still glows, the noise's repeats,
+    //     seed, its heat; color.a = eaten away (0 fresh .. 1 gone). The hot red head cools into black soot behind it, and the soot is
+    //     eaten into wisps through a noise
+    //   2 the swing's arc (a lens along the blade's path: u from where the swing began to its end, v round it): params1 = its life
+    //     (0..1), the repeats, seed, how far the blade has swept. Brightest at its leading edge, streaked along the swing; it breaks
+    //     apart into threads from its tail, what is left cooling to soot at its torn edges
+    const MeshFrame f = loadFrame(push.frame);
+    const float t = d.params0.x, mode = d.params0.y, seed = d.params1.z;
+    const float facing = abs(dot(normalize(i.normal), normalize(f.cameraPosition - i.world)));
+    const float own = d.params0.z * push.brightness * volumeTransmittance(f, i.world);
+    const float shown = saturate(d.params0.w) * i.sight;
+    if (mode < 0.5) {
+      const float heat = saturate(i.particleC.x), fade = saturate(i.particleC.y) * shown;
+      if (fade < 0.004) discard;
+      const float core = smoothstep(0.3, 0.95, facing), rim = 1.0 - smoothstep(0.0, 0.32, facing);
+      const float flick = 0.85 + 0.15 * sin(t * 23.0 + i.particleC.z * 40.0);
+      const float3 light = emberRamp(heat * (0.45 + 0.55 * core)) * (0.35 + 0.95 * core) * (1.0 - 0.85 * rim) * smoothstep(0.0, 0.2, heat) * flick * own;
+      a = fade * lerp(0.2, 0.8, rim);
+      return float4(light * fade + kEmberSoot * a, a);
+    }
+    if (mode < 1.5) {
+      const float along = saturate(i.uv.x), turn = i.uv.y * 6.2831853;
+      const float3 q = float3(cos(turn) * 0.6, sin(turn) * 0.6, along * d.params1.y) + seed * float3(0.37, 0.61, 0.83);
+      const float keep = noise3(q * 1.7 + float3(0.0, 0.0, t * 0.15)) * 0.6 + noise3(q * 4.1 + 5.3) * 0.4;
+      const float gone = saturate(d.color.a * 1.25 + along * along * 0.45 - 0.08);
+      const float cover = smoothstep(gone - 0.1, gone + 0.02, keep) * smoothstep(1.0, 0.82, along);
+      const float heat = saturate(d.params1.w) * saturate(1.0 - along / max(d.params1.x, 0.02));
+      a = cover * lerp(0.5, 0.9, saturate(heat * 2.0)) * shown;  // the soot: half seen through
+      if (a < 0.004) discard;
+      const float3 light = emberRamp(heat * (0.5 + 0.5 * facing)) * (0.4 + 0.8 * facing) * smoothstep(0.0, 0.22, heat) * cover * shown * own;
+      return float4(light + kEmberSoot * a, a);
+    }
+    const float life = saturate(d.params1.x), swept = d.params1.w, along = i.uv.x, turn = i.uv.y * 6.2831853;
+    if (along > swept) discard;  // the blade has not been there yet
+    const float lead = saturate(1.0 - (swept - along) * 1.7);  // 1 at the blade, falling behind it
+    const float3 q = float3(cos(turn) * 2.2, sin(turn) * 2.2, along * d.params1.y) + seed * float3(0.37, 0.61, 0.83);
+    const float streak = noise3(float3(q.xy * 3.0, q.z * 0.35));  // lines along the swing
+    const float keep = streak * 0.6 + noise3(float3(q.xy * 7.0, q.z * 1.3 - t * 0.6)) * 0.4;
+    const float gone = saturate(life * 1.4 - lead * 0.3 * (1.0 - life));
+    const float cover = smoothstep(gone - 0.08, gone + 0.04, keep) * smoothstep(0.0, 0.06, along);
+    const float torn = (1.0 - smoothstep(gone, gone + 0.16, keep)) * smoothstep(0.15, 0.6, life);  // its edges where it is breaking
+    const float heat = saturate((0.35 + 0.65 * lead) * (1.0 - 0.8 * life) * (0.55 + 0.45 * facing) * (0.7 + 0.5 * streak)) * (1.0 - 0.9 * torn);
+    a = cover * lerp(0.55, 0.9, heat) * shown;
+    if (a < 0.004) discard;
+    const float3 light = emberRamp(heat) * (0.4 + 1.6 * heat * heat) * smoothstep(0.02, 0.2, heat) * cover * shown * own;
+    return float4(light + kEmberSoot * a, a);
+  } else if (d.material == kMaterialWind) {
+    // Moving air (vfx/WindFx; the user's wind spell template of 2026-12-12), on real meshes. Air has no colour: pale, half seen through,
+    // read by its streaks. params0 = time, mode, intensity, opacity; params1 = the streaks' repeats, the scroll, seed, eaten away.
+    // Two layers of texture at two speeds (the second 1.7x the first, the same way: both are `scroll` times a positive number),
+    // carried by a flow map in two phases half a beat apart and cross-faded (so the flow never snaps back), and eaten away through it.
+    //   0 a ribbon (u = 0 its head .. 1 its tail, v across): the streaks run towards the head
+    //   1 a whirlwind's funnel (u round it, v up it): the streaks turn the way the mesh turns: `scroll` is the mesh's own turns a
+    //     second, signed. Its rim is the surface's real normal against the eye (no axis in it), so it reads from straight above too
+    const MeshFrame f = loadFrame(push.frame);
+    const float t = d.params0.x, mode = d.params0.y, reps = d.params1.x, scroll = d.params1.y, seed = d.params1.z, gone = saturate(d.params1.w);
+    const float shown = saturate(d.params0.w) * i.sight;
+    const float lit = d.params0.z * min(push.brightness, 1.6) * volumeTransmittance(f, i.world);
+    const float beat = t * 0.55, phase0 = frac(beat), phase1 = frac(beat + 0.5), mix01 = abs(2.0 * phase0 - 1.0);
+    if (mode > 3.5) {
+      // 4 debris: a flat chip of soil or straw (c = straw, alpha, seed), its outline broken by a noise, lit from above
+      const float2 q = i.uv - 0.5;
+      if (length(q * float2(1.0, 1.25)) + (noise2(i.uv * 5.0 + i.particleC.z) - 0.5) * 0.3 > 0.46) discard;
+      const float chipA = saturate(i.particleC.y) * i.sight;
+      if (chipA < 0.004) discard;
+      const float up = abs(dot(normalize(i.normal), normalize(float3(0.3, 1.0, 0.2))));
+      const float3 body = lerp(float3(0.11, 0.075, 0.05), float3(0.42, 0.36, 0.2), saturate(i.particleC.x));
+      return float4(body * (0.35 + 0.65 * up) * min(push.brightness, 1.6) * volumeTransmittance(f, i.world) * chipA, chipA);
+    }
+    if (mode > 2.5) {
+      // 3 the pressure ring over the ground: a pale lip at its leading edge, dust streaks dragged behind it (they tile round it)
+      const float turn = i.uv.x * 6.2831853, v = saturate(i.uv.y), spent = saturate(d.params1.w);
+      const float lip = smoothstep(0.6, 0.93, v) * smoothstep(1.0, 0.95, v);
+      const float dust = noise3(float3(cos(turn) * reps, sin(turn) * reps, v * 1.6 - t * 2.5 + seed)) * 0.6 + noise3(float3(cos(turn) * reps * 2.7, sin(turn) * reps * 2.7, v * 4.0 - t * 4.0 + seed)) * 0.4;
+      a = saturate(lip * 0.75 + smoothstep(0.35, 0.8, dust) * v * v * 0.5) * (1.0 - spent * 0.6) * shown;
+      if (a < 0.004) discard;
+      return float4(d.color.rgb * a * 0.7 * lit, a * 0.4);
+    }
+    if (mode > 1.5) {
+      // 2 the air bends what is behind it: the scene read a few pixels aside, nothing added. params1 = pixels, 0 a ring / 1 a shimmer
+      const float2 q = (i.uv - 0.5) * 2.0;
+      const float r = length(q);
+      if (r >= 1.0) discard;
+      const float2 out2 = r > 1e-4 ? q / r : float2(0.0, 0.0);
+      const float wob = noise3(float3(q * 3.0 + seed, t * 2.2)), wob2 = noise3(float3(q * 3.0 + seed + 13.0, t * 2.2));
+      float amount;
+      float2 shift;
+      if (d.params1.y < 0.5) {
+        amount = smoothstep(0.45, 0.82, r) * smoothstep(1.0, 0.88, r);
+        shift = float2(out2.x, -out2.y) * (0.6 + 0.8 * wob);  // (the screen's y runs down)
+      } else {
+        amount = smoothstep(1.0, 0.25, r);
+        shift = float2(wob - 0.5, wob2 - 0.5) * 2.0;
+      }
+      // (the backdrop is the scene before the characters: at most half of it, so a body behind the bend never vanishes)
+      a = saturate(amount) * shown * 0.5;
+      if (a < 0.004) discard;
+      const float2 bent = i.position.xy + shift * reps * amount;
+      const float3 behind = gTextures[NonUniformResourceIndex(push.backdrop & 0xFFFFu)].Load(int3(clamp(bent, 0.0, f.screenSize - 1.0), 0)).rgb;
+      return float4(behind * a, a);
+    }
+    float streaks0, streaks1, edge, wear;
+    if (mode < 0.5) {
+      const float along = saturate(i.uv.x), across = i.uv.y;
+      const float2 p = float2(along * reps + scroll * t, across);
+      const float2 flow = float2(noise3(float3(p * float2(0.9, 1.6) + seed, 1.3)), noise3(float3(p * float2(0.9, 1.6) + seed, 7.9))) - 0.5;
+      float layers[2];
+      for (int k = 0; k < 2; ++k) {
+        const float2 q = p + flow * float2(0.9, 0.5) * (k == 0 ? phase0 : phase1);
+        const float a0 = noise3(float3(q.x * 1.1, q.y * 5.0, seed));
+        const float a1 = noise3(float3((q.x + scroll * t * 0.7) * 2.3, q.y * 9.0, seed + 11.0));
+        layers[k] = a0 * 0.6 + a1 * 0.4;
+      }
+      streaks0 = layers[0], streaks1 = layers[1];
+      edge = pow(saturate(sin(3.14159265 * across)), 0.8) * smoothstep(0.0, 0.06, along) * smoothstep(1.0, 0.7, along);
+      wear = gone * 1.2 + along * along * 0.35;
+    } else {
+      const float up = saturate(i.uv.y);
+      // (the turn tiles round the funnel: the noise is read on a circle; `scroll` turns it the way the mesh turns)
+      // (a streak keeps its `turn`: with the minus, its u grows with time when scroll > 0, the way the mesh's own angle grows)
+      const float turn = i.uv.x * 6.2831853 - scroll * t * 6.2831853 * 0.6 - up * 2.6 * sign(scroll);
+      const float2 flow = float2(noise3(float3(cos(turn) * 1.4, sin(turn) * 1.4, up * 2.0 + seed)), noise3(float3(cos(turn) * 1.4 + 9.0, sin(turn) * 1.4, up * 2.0 + seed))) - 0.5;
+      float layers[2];
+      for (int k = 0; k < 2; ++k) {
+        const float ph = k == 0 ? phase0 : phase1;
+        const float ta = turn + flow.x * 0.7 * ph, ua = up + flow.y * 0.25 * ph;
+        const float tb = ta - scroll * t * 6.2831853 * 0.42;  // the second layer: 1.7x the first, the same way
+        const float a0 = noise3(float3(cos(ta) * reps, sin(ta) * reps, ua * 2.2 - t * 0.5 + seed));
+        const float a1 = noise3(float3(cos(tb) * reps * 2.1, sin(tb) * reps * 2.1, ua * 5.0 - t * 0.9 + seed + 11.0));
+        layers[k] = a0 * 0.6 + a1 * 0.4;
+      }
+      streaks0 = layers[0], streaks1 = layers[1];
+      const float facing = abs(dot(normalize(i.normal), normalize(f.cameraPosition - i.world)));
+      edge = (0.35 + 0.65 * pow(1.0 - facing, 1.5)) * smoothstep(0.0, 0.1, up) * smoothstep(1.0, 0.72, up);
+      wear = gone * 1.25 + up * 0.12;
+    }
+    const float streaks = lerp(streaks0, streaks1, mix01);
+    const float cover = smoothstep(wear + 0.28, wear + 0.62, streaks) * edge;
+    a = cover * shown;
+    if (a < 0.004) discard;
+    // pale light over the scene + a thin veil, so it reads on a dark floor as on a light one
+    return float4(d.color.rgb * a * (0.55 + 0.6 * streaks) * lit, a * 0.45);
+  } else if (d.material == kMaterialLeaf) {
+    // A falling leaf out of ONE real leaf (render/LeafFall.h; the user's brief of 2026-12-08): texture = the leaf's colour + alpha,
+    // pad.x = its normal (rg) + translucency (b); b = how far it has turned to its season's colour, brightness, alpha, dryness;
+    // c = that colour. params0.z = wetness, params1.x = the strength of the light through the blade.
+    if (d.texture == kNoTexture) discard;
+    const MeshFrame f = loadFrame(push.frame);
+    SamplerState smp = gSamplers[push.samplerIndex];
+    Texture2D albedoMap = gTextures[NonUniformResourceIndex(d.texture)];
+    const float4 texel = albedoMap.Sample(smp, i.uv);
+    // The alpha test at 0.5, its edge one pixel soft (this pass has no MSAA, so no alpha to coverage). The smaller copies of the
+    // texture keep the leaf's coverage (Renderer.cpp), so a leaf far away does not thin out.
+    const float cut = saturate((texel.a - 0.5) / max(fwidth(texel.a), 1e-4) + 0.5);
+    a = cut * saturate(i.particleB.z);
+    if (a < 0.004) discard;
+    float3 detail = float3(0.5, 0.5, 0.5);
+    if (d.pad.x != kNoTexture) detail = gTextures[NonUniformResourceIndex(d.pad.x)].Sample(smp, i.uv).rgb;
+    // The season's colour. The texture's smallest copy is the leaf's mean colour: a texel's light against it is the leaf's own
+    // light and dark, carried onto the new colour, so the veins stay lighter than the blade. Summer: the leaf's own green. Autumn:
+    // the green turns to yellow first (the hue), then to this leaf's own colour (yellow, orange, red or brown: one for each leaf).
+    // Winter's end: dry brown with little colour left.
+    static const float3 kLuma = float3(0.2126, 0.7152, 0.0722);
+    const float3 mean = albedoMap.SampleLevel(smp, float2(0.5, 0.5), 16.0).rgb;
+    const float shade = dot(texel.rgb, kLuma) / max(dot(mean, kLuma), 1e-3);
+    const float turned = saturate(i.particleB.x), dry = saturate(i.particleB.w), wet = saturate(d.params0.z);
+    float3 albedo = texel.rgb;
+    albedo = lerp(albedo, float3(0.55, 0.42, 0.05) * shade, saturate(turned * 2.0));
+    albedo = lerp(albedo, i.particleC.rgb * shade, saturate(turned * 2.0 - 1.0));
+    albedo = lerp(albedo, lerp(dot(albedo, kLuma).xxx, albedo, 0.45) * 0.85, dry);
+    albedo = saturate(albedo * i.particleB.y);  // each leaf a little lighter or darker
+    albedo *= lerp(1.0, 0.6, wet);              // rain: darker (and glossier, below)
+    // Both faces: the far one's normal turned over. The normal map's frame is the leaf's own x and y in the world.
+    const float3 n0 = normalize(i.normal);
+    const float3 across = normalize(i.local - n0 * dot(i.local, n0));
+    const float3 along = cross(n0, across);
+    const float2 relief = detail.rg * 2.0 - 1.0;
+    float3 n = normalize(across * relief.x + along * relief.y + n0 * sqrt(saturate(1.0 - dot(relief, relief))));
+    float3 face = n0;
+    if (dot(n0, f.cameraPosition - i.world) < 0.0) n = -n, face = -n0;
+    Surface s = defaultSurface(i.world, n, albedo);
+    s.geometricNormal = face;
+    s.roughness = lerp(0.72, 0.36, wet);
+    s.specular = lerp(0.35, 0.9, wet);
+    c = shadeInSight(f, s, tacticalSight(f, i.world));
+    // The light through the blade: with the sun behind the leaf it lights up from inside, its veins and its stem staying dark
+    // (the translucency map): the light's colour x the leaf's colour x its translucency x the strength.
+    if (f.lightingLayers & kLayerSun) {
+      const float behind = saturate(-dot(face, f.sunDirection));
+      if (behind > 0.0) {
+        Surface lit = s;
+        lit.geometricNormal = -face;  // the face the sun is on
+        c += f.sunColor * f.sunIntensity * albedo * detail.b * (d.params1.x * behind / kPi) * sunShadow(f, lit) * cloudShadow(f, i.world);
+      }
+    }
+    return float4(applyVolume(f, c, i.world) * i.sight * a, a);
   } else if (d.material == 20u) {
     // Analytic optical footprints: clean subpixel edges, no textures or noisy screen overlay.
     const float2 q = i.uv * 2.0 - 1.0;
@@ -1464,9 +1699,25 @@ float4 PSMain(VSOut i) : SV_Target0 {
       mask = (1.0 - smoothstep(0.055, 0.055 + w, abs(r - 0.72))) * (1.0 - smoothstep(0.85, 1.0, r));
     }
     c = d.color.rgb;
-    if (mode < 2.5 || mode > 3.5) {
+    if (mode < 2.5) {
       const MeshFrame f = loadFrame(push.frame);
-      c *= clamp(f.skyColor * f.ambientIntensity * 0.65 + f.sunColor * f.sunIntensity * 0.18, 0.025, 1.2);
+      float3 skyIrr = (f.skyColor + f.groundColor) * 0.5 * f.ambientIntensity;
+      if (f.atmosphere != 0) {
+        const uint64_t sh = loadAtmosphere(f).ambient;
+        skyIrr = max(vk::RawBufferLoad<float4>(sh).rgb * 0.282095, 0.0);
+      }
+      float3 wLight = skyIrr + f.sunColor * f.sunIntensity * 0.25;
+      const float wLuma = dot(wLight, float3(0.2126, 0.7152, 0.0722));
+      wLight = lerp(wLight, wLuma.xxx, 0.6);
+      c *= clamp(wLight, 0.22, 1.35);
+    } else if (mode > 3.5) {
+      const MeshFrame f = loadFrame(push.frame);
+      // The flake's colour stays as it was; it takes the same light as the ground under it (the user, 2026-12-08: "eu quero as cinzas
+      // da chuva de cinzas escuras como sempre foram, agora do nada estão brancas"): the sun through the clouds (the black ash cloud's
+      // shadow), and the sky's light dimmed under that cloud. Before, a flake took the full sun while the ground under the black cloud
+      // went dark, so the flakes stood out white against it.
+      const float ash = f.atmosphere != 0 ? saturate((vk::RawBufferLoad<float>(f.atmosphere + 300u) - 1.0) * 4.0) : 0.0;
+      c *= clamp(f.skyColor * f.ambientIntensity * 0.65 * lerp(1.0, 0.25, ash) + f.sunColor * f.sunIntensity * 0.18 * cloudShadow(f, i.world), 0.04, 1.0);
     }
     a = d.color.a * mask;
   } else {

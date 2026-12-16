@@ -73,10 +73,11 @@ def main(models_path='content/models/models.json', catalog_path='content/data/ed
         if not mid.startswith('ember-'):
             raise SystemExit(f'{mid}: EmberEngine ids start with ember-')
         catalog['decorations'][mid] = {
-            'name': m['name'], 'footprint': FOOTPRINTS[m.get('footprint', 'one')], 'blockingFootprint': None, 'architectureSpan': False,
+            'name': m['name'], 'footprint': m.get('footprintOffsets') or FOOTPRINTS[m.get('footprint', 'one')],
+            'blockingFootprint': [] if m.get('standOn') else None, 'architectureSpan': False,
             'architecture': False, 'model3d': 'prop',
             'model': {'model': m['model'], 'file': m['file'], 'height': m['height']},
-            'mirrorAlternate': False, 'exitKind': None, 'size': {'w': m['width'], 'h': m['height']}, 'light': m.get('light'), 'standOn': False,
+            'mirrorAlternate': False, 'exitKind': None, 'size': {'w': m['width'], 'h': m['height']}, 'light': m.get('light'), 'standOn': bool(m.get('standOn')),
             'lockYaw': False, 'nudge': 0,
         }
         editor['decoMeta'][mid] = {'model3d': 'prop', 'exitKind': None, 'props3d': True, 'rockStyle': False, 'thickWall': False, 'doorStyle': None,

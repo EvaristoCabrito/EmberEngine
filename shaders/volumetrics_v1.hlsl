@@ -250,7 +250,8 @@ void CSInject(uint3 id : SV_DispatchThreadID) {
   if (any(sigma > 0.0)) {
     if (f.lightingLayers & kLayerSun)
       sunSky += f.sunColor * f.sunIntensity * v.sunScale * airShadow(f, v, pLight) * phase2(dot(f.sunDirection, -toCamera), v.anisotropy, v.backLobe);
-    sunSky += skyInScatter(f) * v.skyScale;
+    const float3 skyAmb = skyInScatter(f);
+    sunSky += dot(skyAmb, float3(0.2126, 0.7152, 0.0722)).xxx * v.skyScale;
   }
   float3 light = 0.0;
   if (sight.color > 0.0 && sigma.x > 0.0) {

@@ -1,0 +1,33 @@
+=== high-fp16-flagsdomotor: dxc -spirv -T cs_6_7 -E CSMain -HV 2021 -fspv-target-env=vulkan1.3 -fvk-use-scalar-layout -Zpr -O3 -D TSNC_MODEL_LAYER1_IN=32 -D TSNC_MODEL_LAYER2_IN=32 -D TSNC_MODEL_LAYER2_OUT=9 -D TSNC_ACTIVATION_SILU=1 -D TSNC_FP16=1 
+In file included from C:/EmberEngineB/scratch/tsnc-piloto/tsnc/tools/tsnc_decoder/tsnc_decode.hlsl:21:
+C:/EmberEngineB/scratch/tsnc-piloto/tsnc/include/gpu/tsnc_shared\tsnc_core.hlsl:109:9: error: unknown type name 'float16_t'
+typedef float16_t                           TsncHalf;
+        ^
+C:/EmberEngineB/scratch/tsnc-piloto/tsnc/include/gpu/tsnc_shared\tsnc_core.hlsl:114:9: error: unknown type name 'float16_t'
+typedef float16_t                           TsncReal;
+        ^
+
+high-fp16-flagsdomotor: FALHOU
+=== high-fp16-16bit: dxc -spirv -T cs_6_7 -E CSMain -HV 2021 -fspv-target-env=vulkan1.3 -fvk-use-scalar-layout -Zpr -O3 -D TSNC_MODEL_LAYER1_IN=32 -D TSNC_MODEL_LAYER2_IN=32 -D TSNC_MODEL_LAYER2_OUT=9 -D TSNC_ACTIVATION_SILU=1 -D TSNC_FP16=1 -enable-16bit-types 
+fatal error: generated SPIR-V is invalid: In Logical addressing, variables can only allocate a pointer to the StorageBuffer or Workgroup storage classes
+  %170 = OpVariable %_ptr_Function__arr_TsncModelLayer_uint_3 Function
+
+note: please file a bug report on https://github.com/Microsoft/DirectXShaderCompiler/issues with source code if possible
+
+high-fp16-16bit: FALHOU
+=== high-fp32-16bit: dxc -spirv -T cs_6_7 -E CSMain -HV 2021 -fspv-target-env=vulkan1.3 -fvk-use-scalar-layout -Zpr -O3 -D TSNC_MODEL_LAYER1_IN=32 -D TSNC_MODEL_LAYER2_IN=32 -D TSNC_MODEL_LAYER2_OUT=9 -D TSNC_ACTIVATION_SILU=1 -D TSNC_FP32=1 -enable-16bit-types 
+fatal error: generated SPIR-V is invalid: In Logical addressing, variables can only allocate a pointer to the StorageBuffer or Workgroup storage classes
+  %165 = OpVariable %_ptr_Function__arr_TsncModelLayer_uint_3 Function
+
+note: please file a bug report on https://github.com/Microsoft/DirectXShaderCompiler/issues with source code if possible
+
+high-fp32-16bit: FALHOU
+=== low-fp16-16bit: dxc -spirv -T cs_6_7 -E CSMain -HV 2021 -fspv-target-env=vulkan1.3 -fvk-use-scalar-layout -Zpr -O3 -D TSNC_MODEL_LAYER1_IN=16 -D TSNC_MODEL_LAYER2_IN=16 -D TSNC_MODEL_LAYER2_OUT=9 -D TSNC_ACTIVATION_RELU=1 -D TSNC_FP16=1 -enable-16bit-types 
+fatal error: generated SPIR-V is invalid: In Logical addressing, variables can only allocate a pointer to the StorageBuffer or Workgroup storage classes
+  %121 = OpVariable %_ptr_Function__arr_TsncModelLayer_uint_3 Function
+
+note: please file a bug report on https://github.com/Microsoft/DirectXShaderCompiler/issues with source code if possible
+
+low-fp16-16bit: FALHOU
+=== dxil-ref: dxc -T cs_6_2 (referência do TSNC)
+dxil-ref: OK

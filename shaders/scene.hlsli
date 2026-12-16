@@ -65,6 +65,12 @@ struct InstanceGpu {  // 64 bytes
   uint pad;
 };
 static const uint kInstanceShadowOnly = 1u, kInstanceAlwaysSeen = 2u, kInstanceCameraFade = 4u, kInstanceFogHidden = 8u;
+static const uint kInstanceOccluder = 16u;  // may cover a unit: the camera pass fades it whole by its fade bits (occluderFaded below)
+// A plant the wind leans (wind.hlsli windLean; render/MeshGpu.h): flags bits 8..15 its height in 1/16 world units, bits 16..23
+// its foot under or over the instance's origin in 1/32 world units (signed).
+// kInstanceWindTree: it stands on a trunk (its height in 1/4 units). kInstanceWindPainted: its vertex colours are the wind's values.
+static const uint kInstanceWind = 32u, kInstanceWindTree = 64u, kInstanceWindPainted = 128u, kInstanceWindHeightShift = 8u, kInstanceWindFootShift = 16u;
+static const uint kInstanceFadeShift = 24u;  // flags bits 24..31: how far an occluder has faded, 0 opaque .. 255 gone (render/MeshGpu.h)
 
 struct MaterialGpu {  // 80 bytes
   float4 baseColor;
@@ -199,9 +205,71 @@ struct MeshFrame {
   // at boardBase is lowered by boardDrop (0 = nothing moves). (Not a float3 / uint3: aligned to 16 it would push the struct
   // past the C++ one's 768 bytes.)
   float boardBase, boardDrop;
-  uint pad10c;
+  uint weatherSurface;  // Renderer::setWeatherSurface: wet 8 bits, snow 8, autumn 4, winter 4, rain 4, extent 4 (lighting.hlsli applyWeather); 0 = none
+  float4 cameraFocus;  // xyz = focus world position (active unit / selected hex), w = cone radius (0 = off)
+  float4 roofClip;     // x = roof clip Y threshold, y = active (> 0.5), z = fade range, w = unused
+  uint snowTexture;    // Renderer::setSnowTexture: the lying snow's tile (lighting.hlsli applyWeather); kNoTexture = its plain colour
+  uint windLo, windHi;  // Renderer::setWind: the wind field's buffer (WindGpu, wind.hlsli), a device address in two halves (as probesLo/Hi)
+  uint framePad2;       // (the C++ struct's size stays 816)
 };
+
+// Oclusão da câmera, look 002 (render/OcclusionFade.h; the user's spec of 2026-12-10, "oclusão por objeto inteiro"): a piece
+// flagged kInstanceOccluder that MapStage's camera-to-unit rays have marked fades WHOLE, by the amount in its flags' fade bits:
+// a fine temporal dither (interleaved gradient noise, shifted every frame), no alpha blending, no region, no circle. Called by the
+// meshes' camera pass only (meshlet.hlsl PSMain): the shadow pass (PSShadow) never calls it, so the piece's shadow never changes.
+bool occluderFaded(uint flags, float2 pixelPos, MeshFrame f) {
+  const uint amount = (flags >> kInstanceFadeShift) & 255u;
+  if (amount == 0u) return false;
+  const float keep = 1.0 - float(amount) / 255.0;
+  const float frame = fmod(floor(f.time * 60.0), 64.0);
+  const float2 p = pixelPos + 5.588238 * frame;
+  const float noise = frac(52.9829189 * frac(dot(p, float2(0.06711056, 0.00583715))));
+  return keep <= noise;
+}
+
+// Oclusão visual, layer 1 (the user's camera spec of 2026-12-14, section 5): a soft cutout around the line from the camera to the
+// figure, by a screen-space dithered opacity mask shifted every frame (temporal). `cutout`: only a piece the game marked as
+// standing in that line (kInstanceCameraFade, MapStage updateOccluders) takes it; nothing else, near or far, is touched. The piece
+// itself stays whole everywhere outside the cutout. cameraFocus.w = the cutout's radius (0 = off).
+bool ditherOccluded(float3 worldPos, float2 pixelPos, MeshFrame f, bool cutout) {
+  const uint2 pixel = uint2(pixelPos);
+  if (f.roofClip.y > 0.5 && worldPos.y > f.roofClip.x) {
+    const float noise = frac(52.9829189 * frac(dot(float2(pixel), float2(0.06711056, 0.00583715))));
+    const float fadeRange = max(f.roofClip.z, 0.5);
+    const float roofAlpha = 1.0 - saturate((worldPos.y - f.roofClip.x) / fadeRange);
+    if (roofAlpha <= noise) return true;
+  }
+  if (cutout && f.cameraFocus.w > 0.0) {
+    const float3 ab = f.cameraFocus.xyz - f.cameraPosition;
+    const float abLenSq = dot(ab, ab);
+    if (abLenSq > 1e-4) {
+      const float t = dot(worldPos - f.cameraPosition, ab) / abLenSq;
+      if (t > 0.0 && t < 0.97) {
+        const float3 closest = f.cameraPosition + ab * t;
+        const float perpDist = length(worldPos - closest);
+        const float radius = f.cameraFocus.w * lerp(0.6, 1.0, t);
+        if (perpDist < radius) {
+          const float opacity = smoothstep(0.45, 1.0, perpDist / radius);  // open in the middle, whole at the rim
+          const float frame = fmod(floor(f.time * 60.0), 64.0);
+          const float2 p = pixelPos + 5.588238 * frame;
+          const float noise = frac(52.9829189 * frac(dot(p, float2(0.06711056, 0.00583715))));
+          if (opacity <= noise) return true;
+        }
+      }
+    }
+  }
+  return false;
+}
 uint64_t probesAddress(MeshFrame f) { return (uint64_t(f.probesHi) << 32) | uint64_t(f.probesLo); }
+// MeshFrame.lightingLayers bit 16 (set on every map but one: MapStage kLayerClosedRooms): a map with rooms (probes) is a closed
+// interior, the passes' ambient is 0 and the sky is read from CSAmbient's second record. Cleared on an OPEN map with houses
+// (MapDraft::roofedRooms, the Farmlands, 2026-12-09): outside its rooms the sky, its reflection, the cards' open-sky light and the
+// camera's white balance are those of any outdoor map; inside them, the probes as in the tower.
+static const uint kLayerClosedRooms = 1u << 16;
+// MeshFrame.lightingLayers bit 17 (MapStage kLayerRoofSun; Luz da cripta 002): the frame's sun is the real key light let into a
+// closed room through its roof slab's holes, so the board's sides take the slab's shadow like everything else (terrain.hlsl).
+static const uint kLayerRoofSun = 1u << 17;
+bool closedRoomMap(MeshFrame f) { return probesAddress(f) != 0 && (f.lightingLayers & kLayerClosedRooms) != 0; }
 static const uint kCloudLayer = 1u;
 static const uint kCloudShadows = 2u;
 static const uint kVolumeEffects = 1u;
@@ -405,6 +473,39 @@ uint clusterMaterial(MeshCluster c) { return c.countsMaterial >> 16; }
 float3 transformPoint(InstanceGpu inst, float3 p) {
   const float4 h = float4(p, 1.0);
   return float3(dot(inst.rows[0], h), dot(inst.rows[1], h), dot(inst.rows[2], h));
+}
+// The wind field (wind.hlsli; the user's spec of 2026-12-12): a plant's vertices lean down the wind by their height on the plant.
+// Every pass that places a mesh vertex goes through transformWindPoint (the mesh shader for the camera and the sun, the
+// resolves), so the picture, its shadow and its shading stay one shape.
+#include "wind.hlsli"
+uint64_t windAddress(MeshFrame f) { return (uint64_t(f.windHi) << 32) | uint64_t(f.windLo); }
+float windPlantHeight(InstanceGpu inst) {
+  return float((inst.flags >> kInstanceWindHeightShift) & 0xFFu) / ((inst.flags & kInstanceWindTree) != 0 ? 4.0 : 16.0);
+}
+// How far the wind may carry a vertex of this instance out of its still bounds (the culling spheres grow by it).
+float windReach(InstanceGpu inst) { return (inst.flags & kInstanceWind) != 0 ? windPlantHeight(inst) : 0.0; }
+// The main lean by the height (stage a) plus the detail movement (stage b): the branch's swing and the leaf edge's tremble,
+// from the vertex colours of a painted model or read off the shape of every other (wind.hlsli windDetailOf).
+float3 transformWindPoint(MeshFrame f, InstanceGpu inst, MeshGpu mesh, MeshCluster cluster, MeshVertex v) {
+  const float3 world = transformPoint(inst, v.position);
+  if ((inst.flags & kInstanceWind) == 0) return world;
+  const uint64_t wind = windAddress(f);
+  const int foot = int((inst.flags >> kInstanceWindFootShift) & 0xFFu);
+  const float3 origin = float3(inst.rows[0].w, inst.rows[1].w + float(foot >= 128 ? foot - 256 : foot) / 32.0, inst.rows[2].w);
+  const float3 rel = world - origin;
+  const float height = windPlantHeight(inst);
+  if (wind == 0 || rel.y <= 0.0 || height <= 0.0) return world;
+  const WindHeader w = windHeader(wind);
+  const float3 air = windAt(wind, w, world);
+  const bool tree = (inst.flags & kInstanceWindTree) != 0;
+  WindDetail d;
+  if ((inst.flags & kInstanceWindPainted) != 0) {
+    d.edge = float(v.color & 0xFFu) / 255.0, d.phase = float((v.color >> 8) & 0xFFu) / 255.0, d.branch = float((v.color >> 16) & 0xFFu) / 255.0;
+  } else {
+    const bool leaf = (loadMaterial(f, mesh.materialBase + clusterMaterial(cluster)).flags & kMaterialAlphaMask) != 0;
+    d = windDetailOf(rel, height, leaf, tree, origin.xz * 0.37);
+  }
+  return windLean(w, air, world, rel.y, height, tree ? w.treeLean : 1.0) + windDetailMove(w, air, d, height);
 }
 // Where the instance stands (its transform's translation): the fog of war reads it there.
 float3 instanceAnchor(InstanceGpu inst) { return float3(inst.rows[0].w, inst.rows[1].w, inst.rows[2].w); }

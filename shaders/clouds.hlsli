@@ -28,8 +28,10 @@ struct CloudParams {
 // AtmosphereFrame: cloudCoverage at byte 276 (after starLook), cloudWind at 292 (scene.hlsli / render/Atmosphere.h).
 static const uint kCloudParamsOffset = 276u;
 // Cloud-only material control: leaves clear sky, sun, moon and stars untouched.
+// (above 1 = ash rain: a black cloud, atmosphere.hlsli cloudAshAmount)
 float cloudMaterialBrightness(MeshFrame f) {
-  return lerp(1.0, 0.3, saturate(vk::RawBufferLoad<float>(f.atmosphere + 300u)));
+  const float grey = vk::RawBufferLoad<float>(f.atmosphere + 300u);
+  return lerp(1.0, 0.3, saturate(grey)) * lerp(1.0, 0.25, saturate((grey - 1.0) * 4.0));
 }
 CloudParams loadCloudParams(MeshFrame f) {
   const float4 a = vk::RawBufferLoad<float4>(f.atmosphere + kCloudParamsOffset);
@@ -231,6 +233,7 @@ float cloudVolDensity(CloudVolume v, float time, float3 p, bool cheap) { return 
 
 // Cloud look 002 owns its density and shadow data; legacy look 001 stays unchanged.
 #include "clouds006_data.hlsli"
+#include "clouds007_data.hlsli"
 
 // The sun through the volumetric layer onto `position`: the density along the light's path through the layer, 8 taps.
 float cloudVolShadow(MeshFrame f, float3 position, float low) {
@@ -252,7 +255,6 @@ float cloudShadowCompute(MeshFrame f, float3 position) {
   const float3 sun = f.sunDirection;
   const float low = smoothstep(0.06, 0.2, sun.y);
   if (low <= 0.0) return 1.0;
-  if (f.cloudFlags & 8u) return 1.0;  // Nuvens RDR2 (clouds_rdr2.hlsli kCloudRdr2): its own map covers the board; beyond it, none
   if (f.cloudFlags & kCloudVolumetric) return cloudVolShadow(f, position, low);
   const CloudParams c = loadCloudParams(f);
   const float h = max(c.altitude - position.y, 1.0);
@@ -264,8 +266,6 @@ float cloudShadowCompute(MeshFrame f, float3 position) {
 float cloudShadowSample(uint map, uint sampler, float2 uv) {
   return gTextures[NonUniformResourceIndex(map)].SampleLevel(gSamplers[NonUniformResourceIndex(sampler)], uv, 0).r;
 }
-#include "clouds_rdr2_data.hlsli"
-#include "clouds008_data.hlsli"
 
 // The sun through the low sheet onto `position`: the shadow map over the board (one texel read; skyreflect.hlsl
 // CSCloudShadow fills it once a frame with cloudShadowCompute at the board's height), the cover computed here off the map.
@@ -273,9 +273,9 @@ float cloudShadowSample(uint map, uint sampler, float2 uv) {
 float cloudShadow(MeshFrame f, float3 position) {
   if ((f.cloudFlags & kCloudShadows) == 0 || f.atmosphere == 0) return 1.0;
   if(clouds006On(f))return cloud006Shadow(f,position);
+  if(clouds007On(f))return cloud007Shadow(f,position);
   const uint map = vk::RawBufferLoad<uint>(f.atmosphere + 320u);
   if (map == kNoTexture) return cloudShadowCompute(f, position);
-  if(rdr2On(f))return rdr2EsmShadow(f,position,map);
   const float4 rect = vk::RawBufferLoad<float4>(f.atmosphere + 304u);
   float2 uv = (position.xz - rect.xy) * rect.zw;
   if (any(uv < 0.0) || any(uv > 1.0)) return cloudShadowCompute(f, position);

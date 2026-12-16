@@ -44,12 +44,12 @@ void ASMain(uint thread : SV_GroupIndex, uint3 group : SV_GroupID) {
     const MeshGpu mesh = loadMesh(f, inst.mesh);
     const MeshCluster cluster = loadCluster(mesh, item.y);
     const float3 center = transformPoint(inst, cluster.center);
-    const float radius = cluster.radius * inst.scale;
+    const float radius = cluster.radius * inst.scale + windReach(inst);  // (a plant leans out of its still bounds)
     bool visible = sphereInFrustum(f, center, radius);
     // Backface cone (meshoptimizer's snorm8 cone, tested from the bounding sphere's centre).
     const int4 cone = int4(int(cluster.cone << 24) >> 24, int(cluster.cone << 16) >> 24, int(cluster.cone << 8) >> 24,
                            int(cluster.cone) >> 24);
-    if (visible && cone.w < 127) {
+    if (visible && cone.w < 127 && (inst.flags & kInstanceWind) == 0) {  // (a leaning plant turns its faces: no cone test)
       const float3 axis = normalize(transformDirection(inst, float3(cone.xyz) / 127.0));
       const float3 toCluster = center - f.cameraPosition;
       visible = dot(toCluster, axis) < float(cone.w) / 127.0 * length(toCluster) + radius;
@@ -107,7 +107,7 @@ void MSMain(uint thread : SV_GroupIndex, uint3 group : SV_GroupID, in payload Pa
 
   if (thread < vertexCount) {
     const MeshVertex v = loadVertex(mesh, loadClusterVertex(mesh, cluster.vertexOffset + thread));
-    const float3 worldPosition = transformPoint(inst, v.position);
+    const float3 worldPosition = transformWindPoint(f, inst, mesh, cluster, v);
     const float4 clipPos = mul(float4(worldPosition, 1.0), f.viewProjection);
     verts[thread].position = clipPos;
     verts[thread].uv = v.uv;
@@ -157,12 +157,15 @@ uint PSMain(VertexOut v, PrimitiveIn p) : SV_Target0 {
     if (flipbookHidden(m.flags, inst.pad)) alpha = -1.0;
     clip(alpha - m.alphaCutoff);
   }
-  if (inst.flags & kInstanceCameraFade) {
-    const float opacity = smoothstep(0.0, 5.0, distance(v.worldPosition, f.cameraPosition));
-    const uint2 pixel = uint2(v.position.xy);
-    const float noise = frac(52.9829189 * frac(dot(float2(pixel), float2(0.06711056, 0.00583715))));
-    clip(opacity - noise);
+  // A wall on its way down (MapStage clipPad; the user's spec of 2026-12-13): drawn only between two heights over its own ground,
+  // a straight cut in the world, no dither; the mesh and its texture are untouched.
+  if ((inst.pad & 0x80000000u) != 0u) {
+    const float h = v.worldPosition.y - inst.rows[1].w;
+    const float bottom = float((inst.pad >> 20) & 0x3FFu) / 256.0;
+    if (h > float(inst.pad & 0xFFFFFu) / 1024.0 || (bottom > 0.0 && h < bottom)) discard;
   }
+  if (ditherOccluded(v.worldPosition, v.position.xy, f, (inst.flags & kInstanceCameraFade) != 0u)) discard;
+  if ((inst.flags & kInstanceOccluder) != 0u && occluderFaded(inst.flags, v.position.xy, f)) discard;  // Oclusão da câmera 002: the whole piece
   return p.visibility;
 }
 

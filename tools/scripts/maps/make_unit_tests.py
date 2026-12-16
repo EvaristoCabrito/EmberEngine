@@ -37,7 +37,7 @@ LEAVE_LIST = ["unidades-novas"]  # Todas as Unidades: every class, the placehold
 # (map id, title, enemies, summons on the party's side); the big ones (size 3-4) one or two a map, in the back row
 SERIES = [
     ("monster-testing-a", "Monster Testing 1",
-     ["stag", "boar", "horse", "nekomata", "sickRat", "troll"], ["zombieDog"]),
+     ["stag", "boar", "horse", "nekomata", "sickRat", "troll", "groksAparition"], ["zombieDog"]),
     ("monster-testing-b", "Monster Testing 2",
      ["omnieye", "sahagin", "vampireMosquito", "screechingBat", "witch", "birolhoLegs"], ["telesm"]),
     ("monster-testing-c", "Monster Testing 3",

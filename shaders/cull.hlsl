@@ -67,7 +67,7 @@ void cullInstance(uint id, bool late) {
   RWByteAddressBuffer visibility = gBuffers[NonUniformResourceIndex(f.instanceVisibility)];
   const bool wasVisible = visibility.Load(id * 4) != 0;
   const float3 center = transformPoint(inst, mesh.sphere.xyz);
-  const float radius = mesh.sphere.w * inst.scale;
+  const float radius = mesh.sphere.w * inst.scale + windReach(inst);  // (a plant leans out of its still bounds)
   const bool inFrustum = sphereInFrustum(f, center, radius);
   if (f.shadowPass != 0) {
     // From the sun: everything in its frustum casts (no occlusion history for this view).

@@ -12,20 +12,22 @@
 // shadow map holds the card itself, which would shadow itself; ARCHITECTURE §7.1).
 #include "lighting.hlsli"
 
-// Matches ember::SpriteInstance (render/SpriteDraw.h). 80 bytes.
+// Matches ember::SpriteInstance (render/SpriteDraw.h). 96 bytes.
 struct SpriteInstance {
   float3 origin;
   float width;
   float height;
   uint textureIndex;
   uint layer;
-  uint flags;      // 1 mirrored, 2 lit, 4 unit drawn nearer in depth
+  uint flags;      // 1 mirrored, 2 lit, 4 unit drawn nearer in depth, 128 normal map
   float2 uvScale;  // the trimmed picture's share of the texture (the rest is block padding)
   float2 right;    // horizontal axis (x, z); zero = face the camera
   float3 emitColor;
   float emitLevel;
   float3 emitAt;   // where the light sits (texture u, v); z, then emitScaleV: texture uv -> card heights
   float emitScaleV;
+  uint normalTexture;  // flag 128: the art's normal map, same layout and layers (red right, green up, blue toward the viewer)
+  uint pad0, pad1, pad2;
 };
 
 struct Push {
@@ -58,7 +60,7 @@ struct VSOut {
   float3 normal : TEXCOORD3;
 };
 
-SpriteInstance loadSprite(uint i) { return vk::RawBufferLoad<SpriteInstance>(push.instances + uint64_t(i) * 80); }
+SpriteInstance loadSprite(uint i) { return vk::RawBufferLoad<SpriteInstance>(push.instances + uint64_t(i) * 96); }
 
 VSOut VSMain(uint vertex : SV_VertexID, uint instance : SV_InstanceID) {
   const float2 corners[6] = { float2(0, 0), float2(1, 0), float2(1, 1), float2(0, 0), float2(1, 1), float2(0, 1) };
@@ -92,7 +94,12 @@ VSOut VSMain(uint vertex : SV_VertexID, uint instance : SV_InstanceID) {
     // Every map but the Inn's: a unit with no architecture wall beside it (flag 32, MapStage) slides only kUnitFrontNear, so a tree or
     // a prop standing nearer the camera than its feet covers it (the user, 2026-10-30: "he should be fully behind the tree").
     const float front = (s.flags & 32u) ? kUnitFrontNear : kUnitFront;
-    const float4 feet = mul(float4(eye + d * (1.0 - min(front / max(length(d), 1e-3), 0.9)), 1.0), push.viewProjection);
+    // Away from walls, each row takes the depth of the figure standing upright at that height (slid the same kUnitFrontNear), not
+    // the feet's: a prop standing just behind the unit, at chest height nearer the camera than the feet, drew over the figure (the
+    // user, 2026-12-04, the watchtower's arms rack crossing Kael's chest). What stands nearer than the figure still covers it.
+    const float3 at = (s.flags & 32u) ? s.origin + right * ((c.x - 0.5) * s.width) + float3(0, c.y * s.height, 0) : s.origin;
+    const float3 toAt = at - eye;
+    const float4 feet = mul(float4(eye + toAt * (1.0 - min(front / max(length(toAt), 1e-3), 0.9)), 1.0), push.viewProjection);
 #else
     const float4 feet = mul(float4(eye + d * (1.0 - min(kUnitFront / max(length(d), 1e-3), 0.9)), 1.0), push.viewProjection);
 #endif
@@ -118,6 +125,23 @@ VSOut VSMain(uint vertex : SV_VertexID, uint instance : SV_InstanceID) {
   return o;
 }
 
+// Oclusão visual, layer 2 (the user's camera spec of 2026-12-14, section 5: "fallback universal"): a unit's silhouette, drawn by a
+// second pass of the same cards whose depth test passes only BEHIND the scenery (Renderer silhouette pipelines). A flat stylised
+// fill over whatever opaque piece covers the figure; its strength is MeshFrame.roofClip.w (Renderer::setSilhouette, 0 = off).
+float4 PSSilhouette(VSOut i) : SV_Target0 {
+  const SpriteInstance s = loadSprite(i.instance);
+  if ((s.flags & 4u) == 0u || push.frame == 0u) discard;  // units only
+  const float strength = loadFrame(push.frame).roofClip.w;
+  if (strength <= 0.003) discard;
+  float a = gTextureArrays[NonUniformResourceIndex(s.textureIndex)].Sample(gSamplers[push.samplerIndex], float3(i.uv, s.layer)).a;
+#ifdef CARD_STANDING_DEPTH
+  a *= 1.0 - float((s.flags >> 24) & 255u) / 255.0;
+#endif
+  clip(a - 0.35);
+  const float fill = 0.42 * strength;
+  return float4(float3(0.55, 0.78, 1.0) * 0.9 * fill, fill);  // premultiplied
+}
+
 float4 PSMain(VSOut i) : SV_Target0 {
   const SpriteInstance s = loadSprite(i.instance);
   float4 c = gTextureArrays[NonUniformResourceIndex(s.textureIndex)].Sample(gSamplers[push.samplerIndex], float3(i.uv, s.layer));
@@ -132,9 +156,41 @@ float4 PSMain(VSOut i) : SV_Target0 {
     c *= smoothstep(0.0, 0.08, q.y) * smoothstep(0.0, 0.05, q.x) * smoothstep(0.0, 0.05, 1.0 - q.x);
   }
   clip(c.a - 1.0 / 255.0);
+  if ((s.flags & (4u | 16u)) == 0u && push.frame != 0u) {
+    if (ditherOccluded(i.world, i.position.xy, loadFrame(push.frame), false)) discard;
+  }
   float3 color = c.rgb;
   if ((s.flags & 2u) && push.frame != 0) {
     const MeshFrame f = loadFrame(push.frame);
+    float3 normal = i.normal;
+    if ((s.flags & 128u) != 0u) {
+      // The art's own normal map (the user, 2026-11-30, the Chain-Bound Penitent's Hydra sheets: "a normal map for us to try"):
+      // the same layer at the same uv. It is stored as colour (BC7 sRGB), so the sampler's sRGB decode is undone first. Its flat
+      // value (0, 0, 1) gives back the card's own tilted normal (Ember's card model above), so a flat area lights as before; the
+      // map's right runs along the card's right (turned over on a mirrored card), its up along the world's up.
+      const float3 e = gTextureArrays[NonUniformResourceIndex(s.normalTexture)].Sample(gSamplers[push.samplerIndex], float3(i.uv, s.layer)).rgb;
+      const float3 enc = lerp(e * 12.92, 1.055 * pow(max(e, 0.0), 1.0 / 2.4) - 0.055, step(0.0031308, e));
+      float3 n = enc * 2.0 - 1.0;
+      if (s.flags & 1u) n.x = -n.x;
+      const float3 right = dot(s.right, s.right) > 0.0 ? normalize(float3(s.right.x, 0.0, s.right.y)) : push.cameraRight;
+      const float3 up = (s.flags & 16u) != 0u ? float3(0.0, 0.0, -1.0) : float3(0.0, 1.0, 0.0);
+      const float3 t = n.x * right + n.y * up + max(n.z, 0.0) * i.normal;
+      normal = dot(t, t) > 1e-6 ? normalize(t) : i.normal;
+    }
+    // The card is lit with its one tilted normal as always (so its overall light, the open sky's floors and MAX_LIT stay exactly
+    // as with the normal maps off); the normal map then shapes that light as relief: the key light's wrapped diffuse on the map's
+    // normal against the card's (the user, 2026-11-30: "NÃO VEJO a mínima diferença com normal maps on ou off": the floors held
+    // every pixel at the same light). A key light behind the card is taken as from its front (a painting has no back).
+    float relief = 1.0;
+    if ((s.flags & 128u) != 0u) {
+      float3 key = f.sunDirection;
+      const float behind = dot(key, i.normal);
+      if (behind < 0.0) key -= 2.0 * behind * i.normal;
+      // plain Lambert here, not the card's wrap (0.85 left a face turned 45 degrees only 16 % darker: no visible change)
+      const float flatShade = saturate(dot(i.normal, key));
+      const float mapShade = saturate(dot(normal, key));
+      relief = mapShade / max(flatShade, 0.2);
+    }
     Surface surface = defaultSurface(i.world, i.normal, c.rgb);
     surface.wrap = kWrap;
     surface.specular = 0.0;
@@ -142,8 +198,12 @@ float4 PSMain(VSOut i) : SV_Target0 {
     // black cut-out, at noon as at night (the user, 2026-11-10: "breu total em pleno sol do meio dia", "eu não quero sombra total em
     // tudo"). Under the open sky a card takes at least kCardSun of the key light whatever its facing, and never falls under
     // kUnitFloor / kDecorFloor of its own painted colour (tinted a little by the light). Rooms and the underground keep their dark.
-    const bool openSky = f.atmosphere != 0 && probesAddress(f) == 0;
+    // (... and on an open map with houses, a card outside their rooms: closedRoomMap, scene.hlsli)
+    const bool openSky = f.atmosphere != 0 && (probesAddress(f) == 0 || (!closedRoomMap(f) && probeRoom(f, s.origin) <= 0.0));
     if (openSky) surface.minSunDiffuse = kCardSun;
+    // (Luz da cripta 002: the light through the roof's hole comes from the painted window, behind the figures as often as not; a card
+    // inside the lit patch takes it whatever its facing, and outside the patch the roof's shadow still leaves it in the dark)
+    if ((f.lightingLayers & kLayerRoofSun) != 0u) surface.minSunDiffuse = kCardSun;
     // Shadows from the ground and 3D pieces, not from the cards' own map (a flat card would shadow itself).
     surface.receivesCardShadow = 0.0;
     surface.twoSidedLocal = 1.0;  // 2.75D cards receive dynamic 3D scene light from any angle
@@ -158,9 +218,14 @@ float4 PSMain(VSOut i) : SV_Target0 {
     float3 local;
     const float3 base = shadeInSightSplit(f, surface, sight, local);
     const float3 kLuma = float3(0.2126, 0.7152, 0.0722);
-    const float localCap = dot(c.rgb, kLuma) * kMaxLit * f.litCap, localLuma = dot(local, kLuma);
+    // The local share's cap leaves out the night's darkening (f.litCap = 2^-darkening): the fire's light never yields to the sky's
+    // (MapStage kFireExposure), but its cap here did, and a figure beside a brazier on a dark floor took at most 12 % of its own
+    // painted colour from it while the floor round the brazier lit up (the user, 2026-12-08, Neera beside the fire on Mordavian Woods
+    // 1 at a 4.08-stop darkening: "ela do lado do fogo e nenhuma luz clareia ela"). Now up to MAX_LIT x the painting, as by day.
+    const float localCap = dot(c.rgb, kLuma) * kMaxLit, localLuma = dot(local, kLuma);
     color = min(base, c.rgb * kMaxLit * f.litCap) + local * (localLuma > localCap ? localCap / max(localLuma, 1e-6) : 1.0);
     if (openSky) color = max(color, c.rgb * ((s.flags & 4u) ? kUnitFloor : kDecorFloor) * lerp(float3(1.0, 1.0, 1.0), f.sunColor, 0.3));
+    color *= relief;  // the normal map's relief (1 without one)
     if (s.emitLevel > 0.0) {
       // Ember's flame mask: bright, saturated pixels close to the light's colour glow, and so does the lit
       // glass just around where the light sits on the card.

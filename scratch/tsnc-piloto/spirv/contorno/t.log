@@ -1,0 +1,5 @@
+fatal error: generated SPIR-V is invalid: The result pointer storage class and base pointer storage class in OpAccessChain do not match.
+  %280 = OpAccessChain %_ptr_Uniform_v4half %layerBiases0 %int_0 %279
+
+note: please file a bug report on https://github.com/Microsoft/DirectXShaderCompiler/issues with source code if possible
+

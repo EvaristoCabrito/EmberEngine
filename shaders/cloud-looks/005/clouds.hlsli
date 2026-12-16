@@ -120,7 +120,10 @@ CloudVolume loadCloudVolume(MeshFrame f) {
   v.coverage = a.x;
   v.gray = saturate(vk::RawBufferLoad<float>(f.atmosphere + 300u));
   v.scale = a.w;
-  v.wind = vk::RawBufferLoad<float2>(f.atmosphere + kCloudParamsOffset + 16u);
+  // Look 005, depth and motion (the user, 2026-12-07: "não tem profundidade alguma parece um desenho", "nem se movem direito"):
+  // at the weather's wind a cloud 2000 units away crossed the 30 deg lens at under 4 pixels a second, a still picture. The
+  // layer drifts 2.5 x as fast (its shadows on the board with it: the same field).
+  v.wind = vk::RawBufferLoad<float2>(f.atmosphere + kCloudParamsOffset + 16u) * 2.5;
   v.noiseBase = vk::RawBufferLoad<uint>(f.atmosphere + kVolNoiseBaseOffset);
   v.noiseDetail = vk::RawBufferLoad<uint>(f.atmosphere + kVolNoiseDetailOffset);
   v.sampler = vk::RawBufferLoad<uint>(f.atmosphere + kVolSamplerOffset);
@@ -188,10 +191,15 @@ float cloudVolDensityLod(CloudVolume v, float time, float3 p, bool cheap, float 
   if (shape <= 0.0) return 0.0;
   // Base shape: Perlin-Worley (r) with lower-frequency Worley (gba) as a fractal lift, drifting with the wind and leaning a
   // little with height (wind shear).
-  const float cell = v.scale * 1.35;  // one base-noise tile = about one cloud
+  // Smaller puffs inside each cloud bank (0.85 of the weather cell, was 1.35): one bank is several billows, the near ones large
+  // and the far ones small, which is what reads as distance; the fine erosion keeps its own tile sizes (detailCell: smaller
+  // tiles repeated up the layer as stripes).
+  const float cell = v.scale * 0.85, detailCell = v.scale * 1.35;
   const float3 drift = float3(v.wind.x * time + h * h * 22.0, 0.0, v.wind.y * time + h * 7.0);
   // Smooth world-space deformation breaks repeating columns without animated grain or extra texture reads.
-  const float3 domain = (p + drift) / cell;
+  // The clouds churn: the base noise rises slowly through the layer (a third of a tile in two minutes), so every billow grows,
+  // folds and thins as it drifts instead of sliding by as a fixed cut-out.
+  const float3 domain = (p + drift) / cell + float3(0.0, time * 0.0025, 0.0);
   const float3 uvw = domain + sin(domain.zxy * 1.73 + float3(1.2, 4.1, 2.7)) * 0.11;
   const float4 base = cloudNoiseBaseAt(v, uvw);
   // The condensation surface follows broad billows rather than a shared horizontal plane.
@@ -212,13 +220,13 @@ float cloudVolDensityLod(CloudVolume v, float time, float3 p, bool cheap, float 
     // Detail: Worley fbm erodes the edges (wispy at the base, billowy towards the top), then a finer octave carves the
     // cauliflower's small bulges into the edge that survived (Horizon's two-level erosion). The tiles are large (68 and 45
     // units: a 17-unit tile repeated up a 260-unit cloud showed as horizontal stripes, 2026-10-19).
-    const float4 d = cloudNoiseDetailAt(v, (p + drift * 1.3) / (cell * 0.075));
+    const float4 d = cloudNoiseDetailAt(v, (p + drift * 1.3) / (detailCell * 0.075) + float3(0.0, time * 0.012, 0.0));  // the edges billow upward
     const float detailFbm = d.r * 0.625 + d.g * 0.25 + d.b * 0.125;
     const float erosion = lerp(detailFbm, 1.0 - detailFbm, saturate(h * 6.0));
     density = remap01(density, erosion * lerp(0.20, 0.08, density) * (1.0 - lod), 1.0);
     const float fineWeight = 1.0 - saturate(lod / 0.4);
     if (fineWeight > 0.0 && density > 0.001 && density < 0.6) {
-      const float4 d2 = cloudNoiseDetailAt(v, (p + drift * 1.7) / (cell * 0.037));
+      const float4 d2 = cloudNoiseDetailAt(v, (p + drift * 1.7) / (detailCell * 0.037));
       const float fine = d2.r * 0.625 + d2.g * 0.25 + d2.b * 0.125;
       density = remap01(density, fine * 0.25 * (1.0 - density) * fineWeight, 1.0);
     }

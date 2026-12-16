@@ -1,0 +1,130 @@
+{
+  "build/video-cut/grok-modelo-novo-20261211/parado-matanyone2.py": [
+    "Aparition parado no MatAnyone 2 (ao lado do BiRefNet)",
+    "Os mesmos quadros do teste BiRefNet no MatAnyone 2 na placa, depois vídeo no preto: BiRefNet | MatAnyone 2; nada no jogo"
+  ],
+  "build/video-cut/groks-aparition/fazer-unidade.py": [
+    "Groks Aparition, unidade nova (ao lado do Apparition do Veo)",
+    "Espera os 7 mattes BiRefNet, corta os 4 tamanhos (cortador antigo), cria a classe e põe no mapa de teste; espera o seu Cook"
+  ],
+  "build/video-cut/grok-modelo-novo-20261211/run.py": [
+    "Groks Aparition no BiRefNet (teste Grok x Veo)",
+    "7 vídeos do Aparition no BiRefNet de antes do Sonnet, vídeo no preto com o original ao lado; nada no jogo"
+  ],
+  "build/video-cut/neera-presonnet/run.py": [
+    "Neera, ferramentas antigas (antes do Sonnet)",
+    "Matte e corte de 5 golpes: ataque 2, andar para cima, levar golpe, emote, andar na diagonal"
+  ],
+  "build/video-cut/neera-presonnet/finish.py": [
+    "Neera, ferramentas antigas (antes do Sonnet)",
+    "Põe no jogo os 5 golpes: ataque 2, andar para cima, levar golpe, emote, andar na diagonal"
+  ],
+  "build/video-cut/neera-presonnet/run_all.py": [
+    "Neera, ferramentas antigas (antes do Sonnet)",
+    "Matte e corte do resto: parada, ataque, andares, morte, virar, golpe nas costas, ataque curto, magia Grok, esquiva, poção, poção 2"
+  ],
+  "build/video-cut/neera-presonnet/finish_all.py": [
+    "Neera, ferramentas antigas (antes do Sonnet)",
+    "Põe no jogo o resto: parada, ataque, andares, morte, virar, golpe nas costas, ataque curto, magia Grok, esquiva, poção, poção 2"
+  ],
+  "build/video-cut/neera-presonnet/run_new.py": [
+    "Neera, ferramentas antigas (antes do Sonnet)",
+    "Matte e corte dos 5 vídeos do Grok: ataque curto, magia, esquiva, poção, poção 2"
+  ],
+  "build/video-cut/neera-presonnet/finish_new.py": [
+    "Neera, ferramentas antigas (antes do Sonnet)",
+    "Põe no jogo os 5 vídeos do Grok: ataque curto, magia, esquiva, poção, poção 2"
+  ],
+  "build/video-cut/neera-presonnet/run_grok.py": [
+    "Neera, ferramentas antigas (antes do Sonnet)",
+    "Matte e corte dos 5 vídeos do Grok: ataque curto, magia, esquiva, poção, poção 2"
+  ],
+  "build/video-cut/neera-presonnet/finish_grok.py": [
+    "Neera, ferramentas antigas (antes do Sonnet)",
+    "Põe no jogo os 5 vídeos do Grok: ataque curto, magia, esquiva, poção, poção 2"
+  ],
+  "build/video-cut/kael-v4-idle12-gpu/run.py": [
+    "Kael V4, teste do parado (idle12) na placa de vídeo",
+    "Matte duas vezes, VideoMaMa e MatAnyone 2, para comparar (teste, nada entra no jogo)"
+  ],
+  "build/video-cut/kael-v4-idle12-presonnet/run.py": [
+    "Kael V4, teste do parado (idle12) com as ferramentas antigas (antes do Sonnet)",
+    "Matte e corte (teste, nada entra no jogo)"
+  ],
+  "build/video-cut/kael-presonnet/run.py walks": [
+    "Kael, refeito com as ferramentas antigas (antes do Sonnet)",
+    "Matte e corte dos 5 andares: direita, esquerda, 3/4, para cima, para baixo (grava por cima, entra no seu Cook)"
+  ],
+  "build/video-cut/kael-presonnet/run.py rest": [
+    "Kael, refeito com as ferramentas antigas (antes do Sonnet)",
+    "Matte e corte dos outros golpes (grava por cima, entra no seu Cook)"
+  ],
+  "build/video-cut/kael-presonnet/idle.py": [
+    "Kael, refeito com as ferramentas antigas (antes do Sonnet)",
+    "Matte e corte do parado (idle12) nos 4 tamanhos (grava por cima, entra no seu Cook)"
+  ],
+  "build/video-cut/kael-presonnet/centre.py idle": [
+    "Kael, refeito com as ferramentas antigas (antes do Sonnet)",
+    "Centraliza no hex o parado (idle12), medido nos quadros novos"
+  ],
+  "build/video-cut/kael-presonnet/centre.py walks": [
+    "Kael, refeito com as ferramentas antigas (antes do Sonnet)",
+    "Centraliza no hex os 5 andares, medido nos quadros novos"
+  ],
+  "build/video-cut/kael-presonnet/centre.py rest": [
+    "Kael, refeito com as ferramentas antigas (antes do Sonnet)",
+    "Centraliza no hex os outros golpes, medido nos quadros novos"
+  ],
+  "build/video-cut/neera-sem-cor-20261211.py": [
+    "Neera",
+    "Tira o tratamento de cor (as sombras no rosto) de todos os clipes: corta de novo sem cor"
+  ],
+  "build/video-cut/vossex-34-wait.py": [
+    "Voss EX",
+    "Andar 3/4: espera a matte dele acabar, depois corta os 4 tamanhos (entra no seu Cook)"
+  ],
+  "build/video-cut/wolfb-sam2-apply-now.py": [
+    "Lobo Vermelho",
+    "Põe no jogo assim que o corte dele acabar, sem esperar o Lobo Cinza (entra no seu Cook)"
+  ],
+  "build/video-cut/remake-zero/garam idle-v2 videomama por partes-20261211/juntar-corpo.py": [
+    "Garam parado (GaramIdleV2), teste",
+    "Corpo no MatAnyone 2 + as armas, juntos; depois um vídeo no preto para comparar (teste, nada entra no jogo)"
+  ],
+  "build/video-cut/remake-zero/garam magia videomama com efeitos-20261211/matte.py": [
+    "Garam magia (cast), teste",
+    "Matte VideoMaMa por partes com os efeitos da magia (teste, nada entra no jogo)"
+  ],
+  "build/video-cut/remake-zero/garam magia videomama com efeitos-20261211/juntar.py": [
+    "Garam magia (cast), teste",
+    "Junta o corpo e os efeitos da magia; depois um vídeo no preto para comparar (teste, nada entra no jogo)"
+  ],
+  "build/video-cut/remake-zero/garam idle-v2 videomama por partes-20261211/matte.py": [
+    "Garam parado (GaramIdleV2), teste",
+    "Só matte: VideoMaMa com a máscara por partes (teste, nada entra no jogo)"
+  ],
+  "build/visual-previews/root-sanctuary-v01/queue_preview.py": [
+    "Ashen Forest · Hilltop root entrance",
+    "Preview render: front, side and rear"
+  ],
+  "build/visual-previews/root-sanctuary-interior-v01/queue_preview.py": [
+    "Ashen Fortress · Dungeon tiles and walls",
+    "Preview render: front, side and rear"
+  ],
+  "build/visual-previews/root-sanctuary-fortress-decor-v01/queue_preview.py": [
+    "Ashen Fortress · Twisted throne, gate and standard",
+    "Preview render: front, side and rear"
+  ],
+  "build/visual-previews/root-sanctuary-fortress-detail-v01/queue_preview.py": [
+    "Ashen Fortress · Portcullis, cistern and eight other props",
+    "Preview render: front, side and rear"
+  ],
+  "build/visual-previews/farmlands-crops-v02/queue_preview.py": [
+    "Farmlands · trigo e capim redesenhados",
+    "Prévia 3D de frente, lado e verso"
+  ],
+  "build/visual-previews/farmlands-haystack-v02/queue_preview.py": [
+    "Farmlands · palheiro, espantalho e cama refeitos",
+    "Prévia 3D de frente, lado e verso"
+  ]
+}

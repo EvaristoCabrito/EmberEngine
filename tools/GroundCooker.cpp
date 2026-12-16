@@ -27,6 +27,19 @@ namespace {
 // Bump when the cooked output changes for the same source.
 constexpr uint32_t kGroundCookerRevision = 1;
 
+// The key identifies the source, not the integrity of a cached output.
+bool validGroundCache(const std::filesystem::path& path, TextureFormat format) {
+  std::ifstream input(path, std::ios::binary);
+  TextureHeader h{};
+  if (!input.read(reinterpret_cast<char*>(&h), sizeof(h)) || h.magic != kTextureMagic ||
+      h.version != kTextureFormatVersion || h.format != format || !h.width || !h.height ||
+      !h.mipCount || h.mipCount > 32 || h.width > 32768 || h.height > 32768) return false;
+  uint64_t bytes = 0;
+  for (uint32_t mip = 0; mip < h.mipCount; ++mip) bytes += textureMipBytes(h.width, h.height, mip);
+  return h.dataBytes == bytes && input.seekg(0, std::ios::end) &&
+         input.tellg() == static_cast<std::streamoff>(sizeof(h) + bytes);
+}
+
 uint64_t fnv(uint64_t hash, const void* data, size_t size) {
   const auto* bytes = static_cast<const uint8_t*>(data);
   for (size_t i = 0; i < size; ++i) hash = (hash ^ bytes[i]) * 0x100000001b3ull;
@@ -111,6 +124,9 @@ bool cookGround(JobSystem& jobs, const GroundCookOptions& options, std::vector<P
   std::vector<Job> work;
   for (const std::string_view surface : kClassicProtoLayers)
     work.push_back({ember::groundProtoAsset(surface), TextureFormat::Bc7Srgb, {}, std::string(surface)});
+  for (const std::string_view family : kGroundElevationFamilies)
+    work.push_back({groundElevationAsset(family), TextureFormat::Bc7Srgb,
+                    "content/ground/elevation-" + std::string(family) + "-v01.png", {}});
   const std::filesystem::path plains049 = options.artRoot / "game/ground-claude/049-plains";
   work.push_back({ember::groundPlains049Asset("color"), TextureFormat::Bc7Srgb, plains049 / "color.png", {}});
   work.push_back({ember::groundPlains049Asset("normal"), TextureFormat::Bc5Unorm, plains049 / "normal.png", {}});
@@ -151,6 +167,9 @@ bool cookGround(JobSystem& jobs, const GroundCookOptions& options, std::vector<P
   work.push_back({ember::skyAndromedaAsset(ember::kAndromedaSkyPainting), TextureFormat::Bc7Srgb,
                   std::filesystem::path("content/sky/andromeda") / ember::kAndromedaSkyPainting, {}});
   backdropAssets.push_back(work.back().asset);
+  // The lying snow's texture (GroundAssets.h kSnowGroundTexture): a surface tile, cooked at the ground's own quality with its mips.
+  work.push_back({ember::weatherAsset(ember::kSnowGroundTexture), TextureFormat::Bc7Srgb,
+                  std::filesystem::path("content/textures/weather") / ember::kSnowGroundTexture, {}});
   for (const ember::GroundLayerSource& layer : data->groundLayers) {
     if (layer.absent) continue;
     if (!layer.file.empty()) {  // EmberEngine's own tile, a project file (content/ground)
@@ -184,7 +203,7 @@ bool cookGround(JobSystem& jobs, const GroundCookOptions& options, std::vector<P
     const std::filesystem::path keyFile = std::filesystem::path(cooked).concat(".key");
     std::vector<uint8_t> stored;
     if (readFile(keyFile, stored) && stored.size() == sizeof(key) && std::memcmp(stored.data(), &key, sizeof(key)) == 0 &&
-        std::filesystem::exists(cooked)) {
+        validGroundCache(cooked, job.format)) {
       ++report.fromCache;
     } else {
       Rgba8 image;

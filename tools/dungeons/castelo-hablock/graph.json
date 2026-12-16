@@ -1,0 +1,31 @@
+{
+ "dungeon": "castelo-hablock",
+ "name": "Castelo de Hablock",
+ "style": "castle-eras",
+ "size": [88, 68],
+ "eras": [
+  {"era": "passado", "label": "25 anos atrás — Em Toda Sua Glória", "mapId": "interlude-castelo-hablock", "file": "interlude-castelo-hablock001.json", "campaign": "interlude", "partySize": 3},
+  {"era": "presente", "label": "Presente — Todo Decadente", "mapId": "castelo-hablock", "file": "castelo-hablock001.json", "campaign": "campaign", "partySize": 4}
+ ],
+ "cityLink": {
+  "side": "sul", "cityMapId": "interlude-city", "passage": [29, 2],
+  "cityNorthGate": [[29, 1], [30, 1]], "castleRoad": [[41, 59, 46, 66]],
+  "castleGate": [[43, 52], [44, 52]], "bridge": [43, 53, 44, 56]
+ },
+ "tactics": {
+  "gates": {"Portão Principal": [[43, 52], [44, 52]], "Portão da Casa do Portão": [[43, 46], [44, 46]], "Portão Interno": [[43, 34], [44, 34]], "Entrada da Torre": [[44, 26], [45, 26]]},
+  "innerCourt": "PH", "bailey": ["PT", "PA", "JF"],
+  "flankRoute": {"passado": false, "presente": true},
+  "blockedCorridor": {"room": "VO", "from": [9, 15], "to": [9, 30]},
+  "minLoops": 4, "maxGateWidth": 2
+ },
+ "newPieces": [
+  {"id": "castle-3d-throne (trono de pedra com dossel)", "why": "hoje o trono é a cadeira gótica ember-polyhaven-woodenchair-01 no estrado; no presente, city-broken-chair + coroa partida"},
+  {"id": "castle-3d-portcullis (grade levadiça animada)", "why": "hoje os portões são castle-3d-gate-open (arco aberto); uma grade que desce daria o momento do cerco"},
+  {"id": "castle-3d-gatehouse-collapsed (monte de entulho de torre, 4×7)", "why": "hoje o colapso é castle-3d-thick-ruined em cada hex + ember-city-rubble/cave-stone-rubble"},
+  {"id": "castle-3d-drawbridge (ponte levadiça de madeira)", "why": "hoje a ponte é terreno nave sobre o fosso"},
+  {"id": "training-dummy / archery-target", "why": "o Pátio de Treino usa armeiros e barris; um boneco de treino e um alvo completariam"},
+  {"id": "banner-heraldry-hablock (estandarte com o brasão de Hablock)", "why": "hoje city-banner-post / city-gate-banner genéricos"},
+  {"id": "castle-3d-wall-walk-stairs (escada do adarve)", "why": "o adarve é terreno alto (terrainElevations 1); uma escada de pedra mostraria a subida"}
+ ]
+}

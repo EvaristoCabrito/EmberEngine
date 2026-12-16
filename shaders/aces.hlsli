@@ -10,14 +10,19 @@ float3 rrtAndOdtFit(float3 v) {
 }
 
 float3 acesFilmic(float3 color) {
-  // sRGB -> AP1-ish input and back (three.js ACESInputMat / ACESOutputMat, column-major there).
-  const float3x3 inputMat = float3x3(0.59719, 0.35458, 0.04823, 0.07600, 0.90834, 0.01566, 0.02840, 0.13383, 0.83777);
-  const float3x3 outputMat = float3x3(1.60475, -0.53108, -0.07367, -0.10208, 1.10813, -0.00605, -0.00327, -0.07276, 1.07602);
-  color = color / 0.6;
-  color = mul(inputMat, color);
-  color = rrtAndOdtFit(color);
-  color = mul(outputMat, color);
-  return saturate(color);
+  // Hue-preserving filmic tone curve (shared by tonemap and bloom): maps luminance through the filmic S-curve
+  // so strong orange stays orange and strong blue stays blue without hue skew.
+  color = max(color, 0.0);
+  const float l = dot(color, float3(0.2126, 0.7152, 0.0722));
+  if (l <= 1e-6) return 0.0;
+  const float targetL = saturate(rrtAndOdtFit((l / 0.6).xxx).x);
+  float3 c = color * (targetL / l);
+  const float peak = max(c.r, max(c.g, c.b));
+  if (peak > 1.0) {
+    const float t = (1.0 - targetL) / max(peak - targetL, 1e-6);
+    c = lerp(targetL.xxx, c, saturate(t));
+  }
+  return saturate(c);
 }
 
 #endif

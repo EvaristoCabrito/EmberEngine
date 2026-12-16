@@ -44,6 +44,7 @@ static const uint kLayerNormal = kLayerColor + kPaletteSize;
 static const uint kLayerRough = kLayerNormal + kPaletteSize;
 static const uint kLayerHas = kLayerRough + kPaletteSize;
 static const uint kLayerTile = kLayerHas + kPaletteSize;  // float: world units per repeat, 0 = 4
+static const uint kElevation = kLayerTile + kPaletteSize;
 
 uint recordWord(uint i) { return vk::RawBufferLoad<uint>(push.record + i * 4); }
 
@@ -94,7 +95,7 @@ VSOut VSMain(uint id : SV_VertexID) {
   o.layers4 = unpackUnorm8(lb.z);
   o.layers5 = unpackUnorm8(lb.w);
   // 0 the ground; 1 a side wall that takes no light or shadow of its own; 2 a side wall lit like the ground (wallFrom's top bit: the Inn).
-  const uint wallFrom = push.wallFrom & 0x0FFFFFFFu;  // bits 31 (the Inn's lit sides), 30 (rock walls), 29 (ash) and 28 (mask colours) are flags
+  const uint wallFrom = push.wallFrom & 0x07FFFFFFu;  // bits 31 (the Inn's lit sides), 30 (rock walls), 29 (ash), 28 (mask colours) and 27 (natural banks) are flags
   o.wall = wallFrom != 0 && index >= wallFrom ? ((push.wallFrom & 0x80000000u) != 0 ? 2.0 : 1.0) : 0.0;
   return o;
 }
@@ -251,9 +252,31 @@ float3 applyGroundMarks(float3 hdr, float3 wp, float flatness) {
   return any ? acesFitInverse(fromSrgb(display)) : hdr;
 }
 
-float3 sideTex(uint layer, float3 n, float3 wp, Grad zy, Grad xy, SamplerState s) {
+// Natural banks (wallFrom's bit 27; BoardGround kNaturalBanks): a smooth value noise of the ground's plane, 0..1.
+float bankNoise(float2 p) {
+  const float2 i = floor(p), f = frac(p), u = f * f * (3.0 - 2.0 * f);
+  const float a = frac(sin(dot(i, float2(127.1, 311.7))) * 43758.5453), b = frac(sin(dot(i + float2(1, 0), float2(127.1, 311.7))) * 43758.5453);
+  const float c = frac(sin(dot(i + float2(0, 1), float2(127.1, 311.7))) * 43758.5453), d = frac(sin(dot(i + float2(1, 1), float2(127.1, 311.7))) * 43758.5453);
+  return lerp(lerp(a, b, u.x), lerp(c, d, u.x), u.y);
+}
+float bankFbm(float2 p) { return bankNoise(p) * 0.6 + bankNoise(p * 2.13 + 17.3) * 0.3 + bankNoise(p * 4.37 - 9.1) * 0.1; }
+// A weight pushed by noise and sharpened (a power), so two materials meet on a short, wandering edge instead of a wide even blend.
+float organicWeight(float w, float noise) { return w > 0.0 ? pow(saturate(w + (noise - 0.5) * 0.5), 4.0) : 0.0; }
+// The slope's face on the three axes, each axis weighted by how squarely the face looks along it (sharpened): never stretched, on a
+// diagonal slope too (sideTex projects from X or Z only).
+float3 sideTexTri(uint slot, float3 n, float3 wp, Grad zy, Grad xy, Grad xz, SamplerState s) {
+  float3 w = pow(abs(n), 4.0);
+  w /= max(w.x + w.y + w.z, 1e-4);
+  const Texture2D texture = gTextures[NonUniformResourceIndex(recordWord(slot))];
+  return texture.SampleGrad(s, wp.zy / 2.0, zy.dx, zy.dy).rgb * w.x + texture.SampleGrad(s, wp.xz / 2.0, xz.dx, xz.dy).rgb * w.y +
+         texture.SampleGrad(s, wp.xy / 2.0, xy.dx, xy.dy).rgb * w.z;
+}
+
+float3 sideTex(uint slot, float3 n, float3 wp, Grad zy, Grad xy, SamplerState s) {
   const float wx = n.x * n.x, wz = n.z * n.z;
-  return (proto(layer, wp.zy / 2.0, zy, s) * wx + proto(layer, wp.xy / 2.0, xy, s) * wz) / max(wx + wz, 1e-4);
+  const Texture2D texture = gTextures[NonUniformResourceIndex(recordWord(slot))];
+  return (texture.SampleGrad(s, wp.zy / 2.0, zy.dx, zy.dy).rgb * wx +
+          texture.SampleGrad(s, wp.xy / 2.0, xy.dx, xy.dy).rgb * wz) / max(wx + wz, 1e-4);
 }
 
 float4 PSMain(VSOut i) : SV_Target0 {
@@ -270,17 +293,33 @@ float4 PSMain(VSOut i) : SV_Target0 {
   // jump between projections as the camera moved, which showed up as vertical streaks on the board's side.
   const float2 wallTangent = normalize(float2(-geometric.z, geometric.x));
   const float2 tuv = wall ? float2(dot(wp.xz, wallTangent), wp.y) / 4.0 : wp.xz / 4.0;
-  Grad g, gzy, gxy;
+  Grad g, gzy, gxy, gxz;
   g.dx = ddx(tuv), g.dy = ddy(tuv);
   gzy.dx = ddx(wp.zy / 2.0), gzy.dy = ddy(wp.zy / 2.0);
   gxy.dx = ddx(wp.xy / 2.0), gxy.dy = ddy(wp.xy / 2.0);
+  gxz.dx = ddx(wp.xz / 2.0), gxz.dy = ddy(wp.xz / 2.0);
+  // Natural banks (the smooth look, not a locked mask; the user, 2026-12-15: "precisa existir uma técnica melhor para fazer essas
+  // elevações mais naturais"): every material meets the next on a short edge that wanders with the noise, the slope's own edge is
+  // decided by the noise and the textures' brightness (the lighter one rises over the darker), and its face is projected on three axes.
+  const bool natural = !wall && (push.wallFrom & 0x08000000u) != 0u;
+  const float noiseA = natural ? bankFbm(wp.xz * 1.7) : 0.5, noiseB = natural ? bankFbm(wp.xz * 1.7 + 31.4) : 0.5;
   // Never-seen ground is not drawn at all (R7): the black background shows, so no outline over lit ground.
   // (After the derivatives: neighbouring pixels may still need this one's.)
-  if (neverSeen(f, wp)) discard;
+  // The ground is never see-through (the user, 2026-12-07: "essas bordas do tabuleiro nunca devem ter o ground transparente, ele deve
+  // sempre preencher todas as bordas"): with a painting behind the board instead of the black, a never-seen hex let the painting show
+  // through the board. It is drawn black, solid, as the black background used to show it.
+  if (neverSeen(f, wp)) return float4(0.0, 0.0, 0.0, 1.0);
   if (any(wp.xz < push.clip.xy) || any(wp.xz > push.clip.zw)) discard;
   if (inGroundHole(wp.xz)) discard;
-  const float4 sA = i.surfacesA, sB = i.surfacesB;
+  float4 sA = i.surfacesA, sB = i.surfacesB;
   const float total = dot(sA, 1.0) + dot(sB, 1.0);
+  if (natural && total > 0.0) {
+    sA = float4(organicWeight(sA.x, noiseA), organicWeight(sA.y, 1.0 - noiseA), organicWeight(sA.z, noiseB), organicWeight(sA.w, 1.0 - noiseB));
+    sB = float4(organicWeight(sB.x, noiseA), organicWeight(sB.y, 1.0 - noiseA), organicWeight(sB.z, noiseB), organicWeight(sB.w, 1.0 - noiseB));
+    const float sharp = dot(sA, 1.0) + dot(sB, 1.0);
+    if (sharp > 1e-5) sA *= total / sharp, sB *= total / sharp;
+    else sA = i.surfacesA, sB = i.surfacesB;
+  }
   // Ember samples every surface everywhere; a surface with no weight adds nothing, so it is skipped.
   float3 topC = 0.0;
   if (sA.x > 0.0) topC += grassNoTile(tuv, g, s) * sA.x;
@@ -300,7 +339,8 @@ float4 PSMain(VSOut i) : SV_Target0 {
   float3 setColor = 0.0, setNormal = 0.0;
   float setRough = 0.0;
   for (uint k = 0; k < layerCount; ++k) {
-    const float w = lw[k >> 2][k & 3];
+    float w = lw[k >> 2][k & 3];
+    if (natural) w = organicWeight(w, (k & 1u) != 0u ? 1.0 - noiseA : noiseA);  // the baked layers meet on the same wandering edges
     gTotal += w;
     if (recordWord(kLayerHas + k) == 0 || w <= 0.001) continue;
     have += w;
@@ -322,13 +362,30 @@ float4 PSMain(VSOut i) : SV_Target0 {
   const float setW = saturate(have / max(gTotal, 1e-4));
   if (setW > 0.0) topC = lerp(topC, setColor / max(sum, 1e-4), setW);
 
-  const float ew = sA.x + sA.y + sB.y + sB.z + sB.w, rw = sA.z + sA.w + sB.x;
-  const float flatness = smoothstep(0.45, 0.8, n.y);
+  float flatness = smoothstep(0.45, 0.8, n.y);
   float3 cliffC = 0.0;
-  if (flatness < 1.0) {  // cliff faces only (flat tops never show them)
-    if (ew > 0.0) cliffC += sideTex(7, n, wp, gzy, gxy, s) * ew;
-    if (rw > 0.0) cliffC += sideTex(8, n, wp, gzy, gxy, s) * rw;
-    cliffC /= max(ew + rw, 1e-4);
+  if (flatness < 1.0 || (natural && n.y < 0.97)) {  // cliff faces only (flat tops never show them)
+    float ew = sA.x + sA.y + sB.y + sB.z + sB.w, rw = sA.z + sA.w + sB.x;
+    const float3 elevationWeights = float3(sA.x + sB.w, sA.y, sA.w);
+    [unroll] for (uint family = 0; family < 3; ++family) {
+      const float weight = elevationWeights[family];
+      const uint slot = kElevation + family;
+      if (!wall && weight > 0.0 && recordWord(slot) != kNoTexture) {
+        cliffC += (natural ? sideTexTri(slot, n, wp, gzy, gxy, gxz, s) : sideTex(slot, n, wp, gzy, gxy, s)) * weight;
+        if (family == 2) rw -= weight;
+        else ew -= weight;
+      }
+    }
+    if (ew > 0.0) cliffC += (natural ? sideTexTri(7, n, wp, gzy, gxy, gxz, s) : sideTex(7, n, wp, gzy, gxy, s)) * ew;
+    if (rw > 0.0) cliffC += (natural ? sideTexTri(8, n, wp, gzy, gxy, gxz, s) : sideTex(8, n, wp, gzy, gxy, s)) * rw;
+    cliffC /= max(total, 1e-4);
+  }
+  if (natural) {
+    // The slope's edge: where the ground turns from its top to its face, decided by the slope, the noise and the two textures (the
+    // brighter one reaching further: a height blend), over a short width, never the wide even blend that left a light band.
+    const float3 luma = float3(0.2126, 0.7152, 0.0722);
+    const float edge = n.y - 0.7 + (noiseB - 0.5) * 0.22 + (dot(topC, luma) - dot(cliffC, luma)) * 0.45;
+    flatness = smoothstep(-0.035, 0.035, edge);
   }
   float3 ground = lerp(cliffC, topC, flatness);
   // A tile set with its own rock wall (wallFrom's bit 30; BoardGround put it in the earth / cliff slots): the added side walls wear it
@@ -356,6 +413,13 @@ float4 PSMain(VSOut i) : SV_Target0 {
   Surface surface = defaultSurface(wp, n, albedo);
   surface.normal = shading;
   surface.roughness = roughness;
+  // The soil never shines, under no sun and no light, wet or dry (the user, 2026-12-07: "o solo nunca brilha sob nenhuma
+  // circunstância, nenhum sol, nenhuma luz", "apenas água brilha e reflete luz"): the ground takes no highlight and no reflection
+  // of its own; only the standing water does (applyWeather gives the puddles theirs). A locked ground mask stays as it was approved.
+  if ((push.wallFrom & 0x10000000u) == 0) surface.specular = 0.0;
+  // The weather and the season on the ground (lighting.hlsli applyWeather): the flat tops and the slopes, never the board's added
+  // side walls, and never a locked ground mask (wallFrom's bit 28: its colours are the user's, as painted).
+  if (!wall && (push.wallFrom & 0x10000000u) == 0) applyWeather(f, surface, 1.0, smoothstep(0.6, 0.9, geometric.y));
   // The board's side walls take no light or shadow of their own (the user, 2026-10-23: "esse sombreado nas bordas do tabuleiro tem que
   // acabar, essa área não deve ser afetada por luz e sombra"): one even light over the whole wall, the light a flat top takes in the
   // open, with no shadow, no highlight and no facing: the added walls whole, and every steep side face of the board (its cut edge, the
@@ -367,9 +431,9 @@ float4 PSMain(VSOut i) : SV_Target0 {
     const float3 up = float3(0.0, 1.0, 0.0);
     surface.normal = normalize(lerp(surface.normal, up, side));
     surface.geometricNormal = normalize(lerp(geometric, up, side));
-    surface.receivesShadow = 1.0 - side;
+    surface.receivesShadow = (f.lightingLayers & kLayerRoofSun) != 0u ? 1.0 : 1.0 - side;  // (Luz da cripta 002: the roof shades the sides too)
     surface.receivesCardShadow = 1.0 - side;
-    surface.specular = 1.0 - side;
+    surface.specular *= 1.0 - side;
   }
   float3 litGround = shade(f, surface);
   if ((push.wallFrom & 0x20000000u) != 0) {

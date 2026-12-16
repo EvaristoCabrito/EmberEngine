@@ -35,6 +35,8 @@ struct Push {
   float2 roomCentre;     // the room: the board's centre and the radius of its bounding circle (Renderer::BackdropPlane room*)
   float roomRadius;
   float roomEye;
+  float boardKeep;       // the board's half width (x) round roomCentre (0 = no board sent)
+  float boardHalfZ;      // ... and its half depth (z): the board's rectangle
 };
 // Backdrop mode 1: the painting's own horizon sits at this share of its height (the row the world's horizon is pinned
 // to), and the painting reaches its bottom row this many degrees below the horizon.
@@ -42,14 +44,52 @@ static const float kBackdropHorizon = 0.5;
 static const float kBackdropDownDegrees = 30.0;
 [[vk::push_constant]] Push push;
 static const uint kBlackBackground = 0xFFFFFFFEu;
+// The ground plane is never see-through under the board, on any map, from any angle (the user, 2026-12-08, a low camera in the
+// Cripta showing the painting under the floating board: "nao pode ter esse transparente embaixo do tabuleiro em nenhum mapa nehum
+// angulo nenhuma condição"; then, of a floor ending in a circle round the board: "NUNCA FAZER CHÃO REDONDO ... esse vão não deve existir
+// ... em nenhum ângulo, a câmera continua livre"): the hand-over is one distance / one angle per frame, so it is a straight line on
+// screen, never a circle, and it lies past the board's farthest point, so no ray onto the board ever reaches the painting.
+// boardReach: the distance from the eye to the board's farthest point on the floor plane (0 = no board sent).
+float boardReach(MeshFrame f) {
+  if (push.boardKeep <= 0.0) return 0.0;
+  const float h = max(f.cameraPosition.y - push.planeY, 0.0);
+  const float d = length(f.cameraPosition.xz - push.roomCentre) + length(float2(push.boardKeep, push.boardHalfZ));
+  return sqrt(h * h + d * d);
+}
+// Whether a point of the floor plane lies over the board's rectangle (straight edges, never a circle).
+bool overBoard(float2 hit) {
+  if (push.boardKeep <= 0.0) return false;
+  const float2 o = abs(hit - push.roomCentre);
+  return o.x <= push.boardKeep && o.y <= push.boardHalfZ;
+}
+// boardCut: the depression angle (radians) where the floor hands over: `wanted`, or shallower so the whole board stays on the floor.
+float boardCut(MeshFrame f, float wanted) {
+  const float reach = boardReach(f);
+  if (reach <= 0.0) return wanted;
+  return min(wanted, asin(saturate(max(f.cameraPosition.y - push.planeY, 0.0) / reach)));
+}
 
 // The painted backdrop and the ground image round the board follow the hour's light (the user, 2026-11-10: "o céu brilha mais que um
 // estádio e o jogo continua um breu": they were drawn at their daylight colours at any hour, beside a board exposed for the night).
 // f.litCap is how far the camera holds the picture under the meter (about 1.2 by day, 0.25-0.35 on a moonlit night): by day the
 // paintings as they are, at night darkened to the moonlit board's level and cooled. Rooms (no sky, or probes) are left alone.
 float3 backdropLight(MeshFrame f) {
-  if (f.atmosphere == 0 || probesAddress(f) != 0) return 1.0;
-  return lerp(float3(0.20, 0.23, 0.33), float3(1.0, 1.0, 1.0), smoothstep(0.4, 1.0, saturate(f.litCap / 1.19)));
+  // Preserve the authored brightness of panorama and ground images.
+  return 1.0;
+}
+
+// The air's light below the horizon: what the far ground's haze goes to, and what fills a painting's matted sky under the horizon
+// line. It was the sky's own colour on the horizon in that direction, which holds by day; at dusk the engine lights the sky 32 x
+// (MapStage kNightGain) and the glow where the sun went down stands tens of times over the display's white, so the ground image
+// round the board went red near the eye and burnt out to white far away (the user, 2026-12-04, the watchtower at 17:06: "isso aqui
+// é ridículo não pode existir isso ... um borrão bizarro"). Up to 1.5 x white it is the horizon's colour exactly as before (every
+// day, every sunset); past that it is held at 1.5 and goes to a dim neutral grey, never the sky's hue. The sky itself is not touched.
+float3 horizonAir(float3 horizon) {
+  // Keep the horizon seam neutral (no purple ozone tint, no orange sunset wash) while leaving the sun and sky untouched.
+  horizon.g = max(horizon.g, min(horizon.r, horizon.b));
+  const float l = dot(horizon, float3(0.2126, 0.7152, 0.0722));
+  const float3 neutral = min(l, 1.0).xxx;
+  return lerp(horizon * (min(l, 1.0) / max(l, 1e-6)), neutral, 0.85);
 }
 
 // The real sky with the volumetric air over it only near the horizon: the air's haze fades out over the first few degrees of elevation, so it
@@ -67,8 +107,44 @@ float3 skyWithAir(MeshFrame f, uint2 pixel) {
 // ficam sem o céu, terão um teto desenhado"): where the sky would show, the image on a flat plane ceilingHeight above the eye (the game's
 // camera stands far above the board, so a plane at the room's own height would never be seen from it), ceilingTile world units across,
 // mirrored at its edges, its beams converging toward the horizon; it darkens into the room's depth, black at the horizon.
+// A room's painting goes on mirrored above its top row for this share of its height, fading into its vault (2026-12-09)
+static const float kPaintingMirrorRows = 0.18;
 float3 ceilingAt(MeshFrame f, float3 dir, float pixelAngle) {
   if (dir.y <= 1e-4) return 0.0;
+  // A cave's sky (`ceilingDome`, negative ceilingTile carries it without changing the push layout; the user, 2026-12-09, of the Underdark's
+  // tiled ceiling: "o teto não é para teto, é para ser atmosfera similar a andromeda"): the image once over the whole dome like
+  // Andromeda's sky, by direction only (it never moves with the camera, never repeats): its centre at the zenith, its middle out to its
+  // top and bottom edges at the horizon (the image's height spans the hemisphere, its width the same scale), turned with the panorama.
+  if (push.ceilingTile < 0.0) {
+    Texture2D sky = gTextures[NonUniformResourceIndex(push.ceilingTexture)];
+    uint sw, sh;
+    sky.GetDimensions(sw, sh);
+    // Applied as Andromeda's sky is (atmosphere.hlsli andromedaSky; the user, 2026-12-09: "é para aplicar como foram aplicadas as
+    // estrelas de Andrômeda", "não é teto, é céu", "bem alto igual o céu"): the image round the whole sky, its width once round the
+    // compass (mirrored at its two edges, so a picture that does not wrap shows no seam), its top row the zenith, its bottom row the
+    // painting's top row (the painting is always whole below it), lit exactly as the painting is (its pixels x backdropLight: the
+    // tonemap's inverse drew it lighter than the painting under it).
+    // Far and high (the user, 2026-12-09, of the vault once round the sky: "ambas estão muito baixas"): the image goes kVaultRepeats
+    // times round, its height at the same angular scale as its width (no stretch), its bottom row on the painting's top row, and its
+    // rows of bays repeated mirrored upwards to the zenith, so the vault's ribs are small, as a ceiling far above the room.
+    const float kVaultRepeats = 4.0;
+    // (it starts where the painting's mirrored band above its top row ends: the painting never cut)
+    const float paintingTop = radians(clamp((push.fitA.x + kPaintingMirrorRows) * push.fitA.z + push.fitB.w, 0.0, 80.0));
+    const float elevation = asin(clamp(dir.y, -1.0, 1.0));
+    const float imageWidth = 2.0 * kPi / kVaultRepeats;                         // one image across, radians
+    const float imageHeight = imageWidth * float(sh) / max(float(sw), 1.0);    // one image up, radians
+    float up = max(elevation - paintingTop, 0.0) / max(imageHeight, 1e-3);      // 0 at the painting's top row
+    up -= 2.0 * floor(up * 0.5);                                                // 0..2, mirrored rows
+    const float row = clamp(1.0 - (up <= 1.0 ? up : 2.0 - up), 0.5 / float(max(sh, 1u)), 1.0 - 0.5 / float(max(sh, 1u)));
+    float across = (atan2(dir.z, dir.x) - push.fitB.x) / imageWidth;            // image widths round the compass
+    // a sky made to wrap (4:1 or wider, as the user's vault_8192x2048_tile.jpg) repeats as it is; a narrower picture mirrored
+    const float wraps = float(sw) >= 3.5 * float(sh) ? 1.0 : 0.0;
+    float mirrored = across - 2.0 * floor(across * 0.5);
+    const float col = wraps > 0.5 ? frac(across) : (mirrored <= 1.0 ? mirrored : 2.0 - mirrored);
+    const float lod = max(log2(max(pixelAngle * float(sw) / imageWidth, 1e-4)), 0.0);
+    const float3 shown = sky.SampleLevel(gSamplers[f.materialSampler], float2(col, row), lod).rgb;
+    return shown * backdropLight(f);
+  }
   // The ceiling is the floor seen the other way round (the user, 2026-10-23: "ele é literalmente o oposto desse angulo"): a flat plane
   // ceilingHeight above the floor image's plane (planeY), the image centred over the room at the room's size, repeated mirrored beyond
   // it; when the camera rises above that height (the game's camera always does) the plane keeps half of ceilingHeight above the eye,
@@ -85,6 +161,16 @@ float3 ceilingAt(MeshFrame f, float3 dir, float pixelAngle) {
   const float width = push.roomRadius > 0.0 ? 2.0 * push.roomRadius : push.ceilingTile;
   const float2 size = float2(width, width * float(th) / max(float(tw), 1.0));
   float2 m = (hit - push.roomCentre) / size + 0.5;
+  // Negative roomEye carries ceilingPanoramaLocked without changing the push layout.
+  // Other rooms retain their planar projection.
+  if (push.roomEye < 0.0) {
+    // The panorama's exact azimuth, angular span and mirrored repeat: 1:1 yaw motion.
+    float azimuth = atan2(dir.z, dir.x) - push.fitB.x;
+    azimuth -= 2.0 * kPi * round(azimuth / (2.0 * kPi));
+    m.x = 0.5 + azimuth / radians(max(push.fitB.z, 1.0)) + push.roomEye + 1.0;
+    // Retain height/pitch perspective, independent of camera orbit position.
+    m.y = 0.5 + t * length(dir.xz) / size.y;
+  }
   m -= 2.0 * floor(m * 0.5);  // mirrored repeat: 0..2 -> 0..1..0
   m = float2(m.x <= 1.0 ? m.x : 2.0 - m.x, m.y <= 1.0 ? m.y : 2.0 - m.y);
   const float footprint = t * pixelAngle / max(dir.y, 0.05);
@@ -144,7 +230,12 @@ float4 roomBackground(MeshFrame f, uint2 pixel) {
   const float footprint = t * pixelAngle / max(-dir.y, 0.05);
   const float lod = max(log2(footprint / (size.x / float(max(tw, 1u)))), 0.0);
   const float3 ground = tile.SampleLevel(s, m, lod).rgb * backdropLight(f);
-  return float4(lerp(ground, painting, smoothstep(push.planeFar * 0.55, push.planeFar, t)), 1.0);
+  // A negative planeFrom opts this room into an opaque, world-anchored handover.
+  // Its perimeter does not move when the camera moves or zooms.
+  const float paintingShare = push.planeFrom < 0.0 && push.roomRadius > 0.0
+    ? step(push.roomRadius, length(hit - push.roomCentre))
+    : smoothstep(push.planeFar * 0.55, push.planeFar, t);
+  return float4(lerp(ground, painting, paintingShare), 1.0);
 }
 
 // What shows where nothing was drawn: the painted backdrop (fitted to cover the screen, like a photo behind a
@@ -233,9 +324,10 @@ float4 backgroundAt(MeshFrame f, uint2 pixel) {
           const float lod = max(log2(footprint / (size.x / float(max(tw, 1u)))), 0.0);
           float3 ground = tile.SampleLevel(s, m, lod).rgb * backdropLight(f);
           const float3 horizonDir = normalize(float3(dir.x, 0.002, dir.z));
-          const float3 skyHorizon = skyRadiance(a, horizonDir) * a.skyScale * f.exposure;
+          const float3 skyHorizon = horizonAir(skyRadiance(a, horizonDir) * a.skyScale * f.exposure);
           ground = lerp(ground, skyHorizon, 0.45 * (1.0 - exp(-t / 900.0)));
-          color = lerp(ground, farPainting, smoothstep(push.planeFar * 0.55, push.planeFar, t));
+          const float handOver = max(push.planeFar, boardReach(f) / 0.55);
+          color = lerp(ground, farPainting, smoothstep(handOver * 0.55, handOver, t));
         }
       }
       return float4(color, 1.0);
@@ -263,7 +355,11 @@ float4 backgroundAt(MeshFrame f, uint2 pixel) {
     // real sky shows wherever the image is clear, through its smoke where it is half clear; no matte by colour.
     // A room with a drawn ceiling (the tavern: the Atmosfera OFF, the user, 2026-10-22: "é para essa merda se comportar como todos os outros
     // mapas") takes this same path without the sky: the view direction from the camera, the ceiling where the sky would be, no air.
-    if ((push.backgroundMode == 2 || push.backgroundMode == 3 || push.backgroundMode == 4) && (f.atmosphere != 0 || push.ceilingTexture != kNoTexture)) {
+    // (the user, 2026-12-09, the crypts with their pasted vault taken off: "tem só o domo em tudo e o tabuleiro flutuando"): a room whose
+    // fit sets its floor line (groundToDegrees, planeFrom <= -100) takes this path with the Atmosfera off too, ceiling image or not;
+    // without it the plain cover-fit photo below was drawn behind the board, no floor at all.
+    if ((push.backgroundMode == 2 || push.backgroundMode == 3 || push.backgroundMode == 4) &&
+        (f.atmosphere != 0 || push.ceilingTexture != kNoTexture || (push.planeTexture != kNoTexture && push.planeFrom <= -100.0))) {
       // The painting aligned to the sky (the user, 2026-10-19: "alinhar essas imagens de fundo com o céu ... cortando a parte
       // inferior da imagem para a parte com fumaça ficar visível abaixo do sol"): its horizon row pinned to the world's horizon,
       // its rows at their own angular scale (no stretch), the band below the horizon cut at `bottom` (the cracked ground goes;
@@ -303,12 +399,32 @@ float4 backgroundAt(MeshFrame f, uint2 pixel) {
       float3 skyHorizon = 0.0, sky = 0.0;
       if (air) {
         const float3 horizonDir = normalize(float3(dir.x, 0.002, dir.z));
-        skyHorizon = skyRadiance(a, horizonDir) * a.skyScale * f.exposure;
-        sky = lerp(skyHorizon, skyBackground(f, pixel), smoothstep(-0.004, 0.012, realElevation));
+        // (below the horizon the air's light, horizonAir; above it the sky's own colour, as it always was)
+        const float3 horizonSky = skyRadiance(a, horizonDir) * a.skyScale * f.exposure;
+        const float skyBlend = smoothstep(-0.004, 0.012, realElevation);
+        skyHorizon = horizonAir(horizonSky);
+        sky = lerp(lerp(skyHorizon, horizonSky, skyBlend), skyBackground(f, pixel), skyBlend);
       }
       if (push.ceilingTexture != kNoTexture) sky = ceilingAt(f, dir, pixelAngle);  // a room: its drawn ceiling, never the sky
       if (v < 0.0) {
-        if (push.ceilingTexture != kNoTexture) return float4(sky, 1.0);
+        if (push.ceilingTexture != kNoTexture) {
+          // The painting never cut by the vault (the user, 2026-12-09, of the mausoleum's oculus cut straight by the vault: "não pode
+          // cobrir o teto", "ainda mais no meio de uma janela"): the painting ends inside its own window, so above its top row its
+          // top rows go on mirrored (the window closes round), fading into the vault, which starts where that band ends.
+          if (-v < kPaintingMirrorRows) {
+            float mx = atan2(dir.z, dir.x) - push.fitB.x;
+            mx -= 2.0 * kPi * round(mx / (2.0 * kPi));
+            mx = 0.5 + mx / radians(max(push.fitB.z, 1.0));
+            mx -= 2.0 * floor(mx * 0.5);
+            const float mu = mx <= 1.0 ? mx : 2.0 - mx;
+            uint pw, ph;
+            gTextures[NonUniformResourceIndex(push.background)].GetDimensions(pw, ph);
+            const float mirrorRow = clamp(-v, 0.5 / max(float(ph), 1.0), 1.0);
+            const float3 mirrored = gTextures[NonUniformResourceIndex(push.background)].SampleLevel(gSamplers[f.materialSampler], float2(mu, mirrorRow), 0).rgb * backdropLight(f);
+            return float4(lerp(mirrored, sky, smoothstep(0.35 * kPaintingMirrorRows, kPaintingMirrorRows, -v)), 1.0);
+          }
+          return float4(sky, 1.0);
+        }
         return float4(volumeOverBackground(f, sky, pixel), 1.0);
       }
       float x = atan2(dir.z, dir.x) - push.fitB.x;
@@ -337,12 +453,25 @@ float4 backgroundAt(MeshFrame f, uint2 pixel) {
       // the single ceiling image covers the painting's own ceiling from its row skyTop up ONLY where the image lies (the user,
       // 2026-10-23: "escondendo o teto do panorama"); everywhere else the panorama stays whole (skyTop 0 = as before)
       if (push.backgroundMode == 3 && push.ceilingTexture != kNoTexture && skyTop > 0.0 && ceilingHit(f, dir)) scene = smoothstep(skyTop - 0.015, skyTop + 0.015, v);
-      if (push.backgroundMode == 4) scene = paintSample.a;                         // its own alpha: clear sky = the real sky
+      // A room's painting is always shown whole, every map, no exception (the user, 2026-12-09, of a crypt whose ceiling image ate the
+      // painted vaults: "TODO O FUNDO DEVE APARECER", "subir todos os tetos do jogo todas as vezes sem exceção"): the painting's dark
+      // stone matched its own top rows, so the sky test above swapped it for the ceiling. With a ceiling the painting is drawn to its
+      // top row whole; the ceiling only above that row (v < 0, returned above).
+      if ((push.ceilingTexture != kNoTexture || !air) && push.backgroundMode != 4) scene = 1.0;
+      if (push.backgroundMode == 4) scene = push.planeFrom < 0.0 ? step(0.5, paintSample.a) : paintSample.a;
       float3 color = lerp(sky, paint * backdropLight(f), scene);
       // Below the kept band: the bottom row fades into the sky's own horizon colour; a thin haze on the seam.
       // (a painting kept whole ends at its last row and stays there; a cut one fades into the horizon colour)
       if (bottom < 0.999 && v > bottom - 0.08) color = lerp(color, skyHorizon, airShare * smoothstep(bottom - 0.08, bottom + 0.15, v));
       color = lerp(color, skyHorizon, airShare * 0.3 * exp(-abs(elevation) / radians(1.0)));
+      // The sun is always seen by day (the user, 2026-12-13, 19:22 with the sun 3.9 deg up behind the painting's hills: "não existe
+      // luz do dia sem o sol visível"): where the painting covers the sky, the real sun's disc (Sol 002 itself, untouched) is drawn
+      // over it; where the sky shows it is already in `sky`.
+      if (air) {
+        const uint sunLook = vk::RawBufferLoad<uint>(f.atmosphere + kSunLookOffset);
+        const float3 disc = sunLook > 2u ? sunDisc003(f, a, dir, pixelAngle) : sunDisc002(f, a, dir, pixelAngle);
+        color += disc * a.skyScale * f.exposure * scene;
+      }
       // The ground around the board: a real flat plane under it (planeY) carrying the map's top-down ground image (planeTexture:
       // the user's own art, e.g. content/backdrops/aldeia-ground-v01.jpg; the user: "AldeiaGround ... for the top view"), its
       // width `planeTile` world units, mirrored at its edges so copies meet without a seam; the painting takes over where the
@@ -368,7 +497,30 @@ float4 backgroundAt(MeshFrame f, uint2 pixel) {
           if (push.planeFar < 1.0e8) ground = lerp(ground, skyHorizon, airShare * 0.55 * (1.0 - exp(-t / 1200.0)));
           // Only where the view looks clearly down (10-25 deg): the low views the user approved, whose rays below the horizon
           // stay within a few degrees of it, keep the painting exactly as it was.
-          const float far = max(smoothstep(push.planeFar * 0.55, push.planeFar, t), 1.0 - smoothstep(radians(push.planeFrom), radians(push.planeFrom * 2.5), -realElevation));
+          // Negative planeFrom requests an opaque ground/panorama handover, at the same angular and distance limits.
+          // The ground level is never see-through (the user, 2026-12-07: "essa transparencia do ground com relação ao tabuleiro nunca pode
+          // existir"; "o ground level esta transparente"): with a low camera the angle's hand-over put the painting's smeared foot on the
+          // plane right beside the board. Only the distance hands the plane over to the painting now.
+          // (The cemetery maps are tuned on this; the user, 2026-12-08, after an angle hand-over was put back: "i want it back to how it
+          // was". Never change it for every map again.)
+          // The hand-over distance never falls inside the board (boardReach: a straight line on screen, never a circle round the board).
+          const float handOver = max(push.planeFar, boardReach(f) / (push.planeFrom < 0.0 ? 1.0 : 0.55));
+          float far = push.planeFrom < 0.0 ? step(handOver, t) : smoothstep(handOver * 0.55, handOver, t);
+          // Only a map whose fit sets `groundToDegrees` (planeFrom <= -100 carries it; the user, 2026-12-08, of the Mausoleum: "o chão
+          // tem que bater com o chão do fundo"): the floor ends on the painted wall's base, that many degrees under the horizon, or
+          // lower when the board reaches further (a low camera): one straight line, the whole board always on the floor.
+          // (the user, 2026-12-08, of the floor image stretched to the painted wall: "em que planeta isso é considerado chão"): on these
+          // maps the floor image lies only under the board's rectangle; past its edge, the painting's own floor.
+          // (the user, 2026-12-08, of the painting's foot stretched under the board's edge: "faz todos os mapas do cemiterio no mesmo
+          // padrão"): the floor also wherever the view looks lower than the painted wall's base, so nothing under the board's edge
+          // ever shows the painting; above that line the painting (its coffins) whole. One rule for every cemetery room.
+          // (2026-12-09, a low camera in the crypt: the painting's foot showed round the board, "a transparência não pode aparecer assim
+          // no ground", "o tabuleiro e o ground estão muito altos": the line now really goes lower when the board reaches further,
+          // boardCut, as written above; it was only the fixed angle)
+          // (the wall base is measured on the painting, under its own horizon; the board's far edge is measured in the world, under the
+          // real horizon: a painting raised by horizonDegrees never drags the floor up over its coffins)
+          if (push.planeFrom <= -100.0)
+            far = (overBoard(hit) || -elevation >= radians(-push.planeFrom - 100.0) || -realElevation >= boardCut(f, 0.5 * kPi)) ? 0.0 : 1.0;
           color = lerp(ground, color, far);
         }
       }
@@ -461,7 +613,7 @@ void CSResolve(uint2 pixel : SV_DispatchThreadID) {
   float4 clipPos[3];
   [unroll] for (uint k = 0; k < 3; ++k) {
     v[k] = loadVertex(mesh, loadClusterVertex(mesh, cluster.vertexOffset + t[k]));
-    world[k] = transformPoint(inst, v[k].position);
+    world[k] = transformWindPoint(f, inst, mesh, cluster, v[k]);  // (a plant leaned by the wind, as the mesh shader drew it)
     clipPos[k] = mul(float4(world[k], 1.0), f.viewProjection);
   }
   const float2 ndc = (float2(pixel) + 0.5) / f.screenSize * 2.0 - 1.0;
@@ -485,6 +637,7 @@ void CSResolve(uint2 pixel : SV_DispatchThreadID) {
 
   const MaterialGpu m = loadMaterial(f, mesh.materialBase + clusterMaterial(cluster));
   SamplerState s = gSamplers[f.materialSampler];
+  if ((inst.flags & kInstanceWindPainted) != 0) vertexColor.rgb = 1.0;  // (its colours are the wind's values, wind.hlsli: no tint)
   float4 baseColor = m.baseColor * vertexColor;
   if (m.baseColorTexture != kNoTexture)
     baseColor *= gTextures[NonUniformResourceIndex(m.baseColorTexture)].SampleGrad(s, uv, uvDx, uvDy);
@@ -521,6 +674,9 @@ void CSResolve(uint2 pixel : SV_DispatchThreadID) {
   Surface surface = defaultSurface(position, normal, baseColor.rgb);
   surface.normal = n;
   applyMaterial(surface, m.flags, roughness, metallic, occlusion, emissive);
+  // The weather and the season on the 3D pieces (lighting.hlsli applyWeather): snow on what faces up, the rain's shine; only a leaf
+  // material (cut out: a crown, a bush) takes the season's colour.
+  applyWeather(f, surface, (m.flags & kMaterialAlphaMask) ? 1.0 : 0.0, 0.0);
   surface.sightAt = instanceAnchor(inst);  // a piece takes the fog of war of where it stands, whole (like a card)
   // A piece the party sees (MapStage's model sight: any of its cells in view sets kInstanceAlwaysSeen) is drawn whole, lit and
   // textured, whatever the fog over the one point its trunk stands on: under that point's fog it showed as a flat grey cut-out of a

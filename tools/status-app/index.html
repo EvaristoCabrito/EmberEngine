@@ -52,7 +52,8 @@ button { font: inherit; }
 .hero-list li span { color: var(--muted); font-weight: 500; }
 .hero-empty { font-size: 18px; font-weight: 600; margin: 0; }
 .hero-note { color: var(--muted); font-size: 14px; margin: 6px 0 0; }
-.tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
+.tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
+.tile.when b { font-size: 17px; line-height: 1.3; }
 .tile { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; min-width: 0; }
 .tile b { display: block; font-size: 22px; line-height: 1.1; font-weight: 700; }
 .tile span { color: var(--muted); font-size: 12.5px; }
@@ -86,12 +87,12 @@ section.block { margin-bottom: 28px; }
 .job-now { margin: 12px 0 0; font-size: 14.5px; font-weight: 550; }
 .progress { margin-top: 12px; }
 .bar { height: 12px; border-radius: 999px; background: var(--bar-bg); overflow: hidden; position: relative; }
-.bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--accent-2), var(--accent)); min-width: 6px;
+.bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--accent-2), var(--accent));
   transition: width .6s ease; position: relative; overflow: hidden; }
 .bar.moving i::after { content: ""; position: absolute; inset: 0;
   background: linear-gradient(110deg, transparent 0 35%, rgba(255,255,255,.35) 50%, transparent 65% 100%); animation: shine 2.6s linear infinite; }
 @keyframes shine { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
-@media (prefers-reduced-motion: reduce) { .bar.moving i::after, .pulse { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .pulse { animation: none; } }
 .progress-text { display: flex; justify-content: space-between; gap: 10px; margin-top: 6px; font-size: 13.5px; color: var(--muted); flex-wrap: wrap; }
 .progress-text b { color: var(--text); font-size: 15px; }
 .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 14px 0 0; }
@@ -123,9 +124,15 @@ details.rowwrap > summary:hover { background: var(--surface-2); }
 details.rowwrap > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .row-title { font-weight: 600; font-size: 14.5px; line-height: 1.3; }
 .row-sub { color: var(--muted); font-size: 13px; line-height: 1.35; overflow-wrap: anywhere; }
+.row-orig { color: var(--faint); font-size: 12.5px; line-height: 1.35; font-style: italic; overflow-wrap: anywhere; }
 .row-side { text-align: right; font-size: 12.5px; color: var(--muted); white-space: nowrap; }
 .row-side .mini { width: 90px; height: 6px; border-radius: 999px; background: var(--bar-bg); overflow: hidden; margin: 4px 0 0 auto; }
-.row-side .mini i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent-2), var(--accent)); border-radius: 999px; }
+.row-side .mini i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent-2), var(--accent)); border-radius: 999px;
+  position: relative; overflow: hidden; }   /* no minimum: nothing done = no yellow at all (the user, 2026-11-29) */
+/* the same moving shine as the cutting bar, on every bar of something running now; a finished or waiting one stays still (the user,
+   2026-11-29: "the same effect that is on the cutting bar on all loading bars", "the ones that are finished shouldnt move, only the ones running") */
+li.is-now .row-side .mini i::after { content: ""; position: absolute; inset: 0;
+  background: linear-gradient(110deg, transparent 0 35%, rgba(255,255,255,.35) 50%, transparent 65% 100%); animation: shine 2.6s linear infinite; }
 .st { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 800; }
 .st-done { background: var(--ok-soft); color: var(--ok); }
 .st-now { background: var(--accent); color: #fff; box-shadow: 0 0 0 4px var(--accent-soft); }
@@ -162,6 +169,20 @@ details.fold > summary .hint { color: var(--muted); font-weight: 500; font-size:
 .finished li:last-child { border-bottom: 0; }
 .finished ul { list-style: none; margin: 0; padding: 0; }
 
+/* the saved list */
+.saved-intro { color: var(--muted); font-size: 13.5px; margin: -4px 2px 12px; }
+.search { width: 100%; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--border-strong); background: var(--surface);
+  color: var(--text); font: inherit; margin-bottom: 12px; }
+.search:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.search::placeholder { color: var(--faint); }
+.unit-group { margin-top: 14px; }
+.unit-group:first-child { margin-top: 2px; }
+.unit-head { display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: 15px; }
+.unit-head .avatar { width: 28px; height: 28px; border-radius: 8px; font-size: 13px; }
+.unit-group .steps { margin-top: 6px; }
+.saved-empty { color: var(--muted); font-size: 14px; padding: 6px 2px; }
+.tile a { color: inherit; text-decoration: none; }
+
 /* notes */
 .md { font-size: 13.5px; color: var(--text); overflow-wrap: anywhere; }
 .md h1 { font-size: 17px; margin: 14px 0 6px; }
@@ -176,6 +197,116 @@ details.fold > summary .hint { color: var(--muted); font-weight: 500; font-size:
 .errorbox { background: var(--bad-soft); color: var(--bad); border-radius: var(--radius); padding: 14px 18px; font-weight: 600; margin-bottom: 18px; }
 footer { color: var(--faint); font-size: 12.5px; text-align: center; margin-top: 30px; }
 .muted { color: var(--muted); }
+.lineBox { text-align: left; margin-top: 10px; }
+.lineList { margin: 6px 0 0; padding-left: 26px; }
+.lineList li { margin: 4px 0; }
+.lineNow { font-weight: 600; }
+.lineJob { color: var(--muted); }
+.lineBtns { white-space: nowrap; margin-right: 6px; }
+/* the line board: one card per job, dragged into the user's order */
+.qboard { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.qcard { display: grid; grid-template-columns: 22px 30px minmax(0, 1fr) auto auto 40px 40px; align-items: center; gap: 12px;
+  padding: 12px 14px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 14px;
+  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease, opacity .18s ease; user-select: none; }
+.qcard[draggable="true"] { cursor: grab; }
+.qcard[draggable="true"]:hover { border-color: var(--border-strong); box-shadow: 0 6px 18px rgba(0,0,0,.28); transform: translateY(-1px); }
+.qcard.run { border-color: rgba(255,138,61,.55); background: linear-gradient(90deg, var(--accent-soft), var(--surface-2) 60%); }
+.qcard.held { opacity: .62; }
+.qcard.dragging { opacity: .35; transform: scale(.98); }
+.qcard.drop-before { box-shadow: 0 -3px 0 0 var(--accent); }
+.qcard.drop-after { box-shadow: 0 3px 0 0 var(--accent); }
+.qgrip { color: var(--faint); font-size: 15px; letter-spacing: -3px; text-align: center; }
+.qnum { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 13px;
+  background: var(--surface); border: 1px solid var(--border-strong); color: var(--muted); }
+.qcard.run .qnum { background: var(--accent); border-color: transparent; color: #fff; }
+.qname { display: grid; min-width: 0; }
+.qname b { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qname small { color: var(--muted); font-size: 13px; white-space: normal; overflow-wrap:anywhere; }
+.worker-progress { grid-column:3/-1; overflow-wrap:anywhere; color:var(--accent-ink); font-variant-numeric:tabular-nums; }
+.worker-progress progress { width:100%; accent-color:var(--accent); }
+.qname em { font-style: normal; color: var(--muted); font-size: 12.5px; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qcard.run .qname em { color: var(--accent-ink); }
+.qcard { position: relative; overflow: hidden; }
+.qcard.done { opacity: .7; padding: 9px 14px; }
+.qcard.done .qnum { background: var(--ok-soft); color: var(--ok); border-color: transparent; }
+.qst.ok { background: var(--ok-soft); color: var(--ok); }
+.qdone { margin-top: 18px; }
+.qdone-head { padding: 12px 16px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--border); cursor: pointer;
+  font-weight: 650; font-size: 15px; display: flex; align-items: center; gap: 8px; list-style: none; }
+.qdone-head::-webkit-details-marker { display: none; }
+.qdone-head .chev { margin-left: auto; transition: transform .15s ease; }
+.qdone[open] .qdone-head { margin-bottom: 10px; }
+.qdone[open] .qdone-head .chev { transform: rotate(90deg); }
+.qmore { margin-top: 10px; width: 100%; padding: 10px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface-2);
+  color: var(--accent-ink); font-weight: 600; cursor: pointer; }
+.qprog { grid-column: 3 / -1; display: grid; gap: 6px; margin-top: 2px; }
+.qprog .bar { height: 10px; }
+.qprog-text { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--muted); }
+.qprog-text b { color: var(--text); }
+.qparts { grid-column: 3 / -1; display: flex; flex-wrap: wrap; gap: 6px; margin-top: -2px; }
+.qinfo { grid-column: 3 / -1; display: grid; gap: 3px; font-size: 12.5px; color: var(--muted); margin-top: -4px; }
+.qinfo b { color: var(--text); font-weight: 600; }
+.qpart { font-size: 11.5px; padding: 3px 9px; border-radius: 8px; border: 1px solid var(--border); color: var(--muted); background: var(--surface); }
+.qpart.now { background: var(--surface); color: var(--text); border-color: var(--border-strong); }
+.qpart.done { background: var(--ok-soft); color: var(--ok); border-color: transparent; }
+.qpart.bad { background: var(--bad-soft); color: var(--bad); border-color: transparent; }
+.qbar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--bar-bg); }
+.qbar i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent-2), var(--accent)); }
+.qlost { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; margin-bottom: 12px;
+  border-radius: 14px; background: var(--warn-soft); color: var(--warn); }
+.qact, .qst { font-size: 12px; font-weight: 650; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
+.qact { background: var(--surface); color: var(--muted); border: 1px solid var(--border); }
+.qact.matte { background: var(--info-soft); color: var(--info); border-color: transparent; }
+.qact.hr { background: #2a1d3a; color: #c9a6f2; border-color: transparent; }
+.qact.cut { background: var(--ok-soft); color: var(--ok); border-color: transparent; }
+.qact.cook { background: var(--warn-soft); color: var(--warn); border-color: transparent; }
+/* pixel art per process (the user, 12-08: "uma panela cozinhando um tesoura cortando, alguma coisa para os mattes"): it moves only
+   while the card is working; waiting or held it stands still on its first picture */
+.qact { display: inline-flex; align-items: center; gap: 7px; }
+.pix { width: 44px; height: 44px; flex: none; margin: -14px -2px -14px -8px; }
+.pix .f { opacity: 0; }
+.pix .f0 { opacity: 1; }
+.qcard:not(.run):not(.live) .pix { opacity: .55; filter: grayscale(.5); }
+.qcard.run .pix .f, .qcard.live .pix .f { animation-duration: calc(var(--n) * 240ms); animation-timing-function: steps(1, end);
+  animation-iteration-count: infinite; animation-delay: calc(var(--i) * 240ms); }
+.qcard.run .pix.n2 .f, .qcard.live .pix.n2 .f { animation-name: pix2; }
+.qcard.run .pix.n3 .f, .qcard.live .pix.n3 .f { animation-name: pix3; }
+.qcard.run .pix.n4 .f, .qcard.live .pix.n4 .f { animation-name: pix4; }
+.qcard.run .pix.n6 .f, .qcard.live .pix.n6 .f { animation-name: pix6; }
+@keyframes pix2 { 0% { opacity: 1; } 50% { opacity: 0; } 100% { opacity: 0; } }
+@keyframes pix3 { 0% { opacity: 1; } 33.333% { opacity: 0; } 100% { opacity: 0; } }
+@keyframes pix4 { 0% { opacity: 1; } 25% { opacity: 0; } 100% { opacity: 0; } }
+@keyframes pix6 { 0% { opacity: 1; } 16.667% { opacity: 0; } 100% { opacity: 0; } }
+.qst.run { background: var(--accent); color: #fff; }
+.qst.wait { background: transparent; color: var(--faint); border: 1px solid var(--border); }
+.qst.held { background: var(--warn-soft); color: var(--warn); }
+.qhold { width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--border-strong); background: var(--surface);
+  color: var(--muted); cursor: pointer; font-size: 12px; }
+.qhold:hover { color: var(--text); border-color: var(--accent); }
+@media (max-width: 720px) { .qcard { grid-template-columns: 18px 26px minmax(0, 1fr) 36px 36px; } .qact, .qst { display: none; } }
+.qdel:hover { color: #ff6b6b; border-color: #ff6b6b; }
+.hourRow { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 6px 0 10px; }
+.hourBtn { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; font: inherit; font-weight: 600; color: var(--text, #eee);
+  padding: 8px 16px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); }
+.hourBtn:hover { background: var(--border); }
+.hourBtn .pix, .hourNow .pix { width: 40px; height: 40px; margin: -6px 0; }
+.hourNow .pix .f { animation-duration: calc(var(--n) * 240ms); animation-timing-function: steps(1, end);
+  animation-iteration-count: infinite; animation-delay: calc(var(--i) * 240ms); }
+.hourNow .pix.n2 .f { animation-name: pix2; }
+.hourNow .pix.n4 .f { animation-name: pix4; }
+.hourBtn .pix { opacity: .75; }
+/* ForgeForU's forge (12-13): it hammers only while ForgeForU has a job at work; idle it stands still, dimmed like a waiting card */
+.forgeIcon { display: inline-flex; vertical-align: middle; margin-right: 8px; }
+.forgeIcon .pix { width: 40px; height: 40px; margin: -8px 0; }
+.forgeIcon:not(.on) .pix { opacity: .55; filter: grayscale(.5); }
+.forgeIcon.on .pix .f { animation-duration: calc(var(--n) * 240ms); animation-timing-function: steps(1, end);
+  animation-iteration-count: infinite; animation-delay: calc(var(--i) * 240ms); }
+.forgeIcon.on .pix.n4 .f { animation-name: pix4; }
+.hourNow { display: inline-flex; align-items: center; gap: 8px; opacity: .9; }
+.hourList ol { margin: 6px 0 0 18px; padding: 0; columns: 2; }
+.hourList li { margin: 2px 0; }
+.lineBtns button, #relaunchLost { cursor: pointer; border: 1px solid var(--border); background: var(--surface-2); border-radius: 6px; padding: 1px 7px; margin-right: 2px; font: inherit; }
+.lineBtns button:hover, #relaunchLost:hover { background: var(--border); }
 </style>
 </head>
 <body>
@@ -185,25 +316,335 @@ footer { color: var(--faint); font-size: 12.5px; text-align: center; margin-top:
       <div class="logo" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M16 2c2 6 8 8 8 16a8 8 0 0 1-16 0c0-4 2-6 3-8 1 3 2 4 3 4-1-5 0-9 2-12z" fill="#fff"/></svg></div>
       <div>
         <h1>Background work</h1>
-        <div class="sub">EmberEngineB on this PC · this page only looks, it never starts or stops anything</div>
+        <div class="sub">EmberEngineB on this PC · it holds the line: one matte and one cut at a time; a heavy job that comes in outside the line is paused (never killed) until its turn</div>
       </div>
     </div>
     <div class="live" id="live" role="status"><span class="pulse"></span><span id="updated">Loading…</span></div>
   </header>
+  <section class="block" id="forgeForUStatus">
+    <div class="block-head"><h2><span class="forgeIcon" id="forgeForUIcon"></span>ForgeForU</h2><span class="hint" id="forgeForUAvailability">Checking desktop queue…</span></div>
+    <p class="saved-intro" id="forgeForUActivity" role="status"></p>
+  </section>
+  <section class="block" id="pendingMeshPanel" hidden></section>
   <div id="app"></div>
-  <footer>Refreshes by itself every 15 seconds. Speeds and times come only from what the jobs measured on this PC.</footer>
+  <section class="block" id="savedBlock" hidden>
+    <div class="block-head"><h2>Saved list</h2><span class="hint" id="savedHint"></span></div>
+    <p class="saved-intro">Every job ever put in line or seen running on this PC, kept for good: nothing is ever taken off this list.
+      What runs or waits in an open queue is on top; a job whose queue ended goes to "Done or ended", with why.</p>
+    <input class="search" id="savedSearch" type="search" placeholder="Find a unit or a move…" aria-label="Find in the saved list" autocomplete="off">
+    <div id="savedBody"></div>
+  </section>
+  <div id="notesBox"></div>
+  <footer>Refreshes by itself every 10 seconds. Speeds and times come only from what the jobs measured on this PC.<br>
+    The saved list lives in EmberEngineB\build\status-app\saved-list.json and keeps growing while this page's reader runs.</footer>
 </div>
+<script type="application/json" id="pendingMeshJobs">[]</script>
+<script>
+// pixel art for the line's cards (the user, 12-08: "uma panela cozinhando um tesoura cortando, alguma coisa para os mattes ... de forma
+// analogica"): 16x16 pictures drawn as squares (never text characters), one <g> per frame; the page's CSS steps the frames only while
+// the card is working. cook = a pot, lid jumping, fire and steam; cut = scissors snipping along a dashed line; matte = a brush painting
+// the green background away around the figure; HR matte = a magnifier passing over strands of hair, each strand sharp under the glass
+window.pixArt = (() => {
+  const PAL = { k: "#17120e", g: "#5d626b", G: "#9aa1ac", r: "#e5482d", o: "#ff8a3d", y: "#ffd35a", s: "#cfd6e0", b: "#dfe4ea",
+    B: "#8d949f", h: "#d64a3c", d: "#7fd6a0", c: "#e6c39a", q: "#3e9e68", x: "#3a404a", X: "#272b33", n: "#9a6a3c", a: "#7a6040",
+    A: "#ffd36b", l: "#22344a", e: "#e9eef5" };
+  // (12-13, "can you do that upgrade to all pixel art in the app?": every picture redrawn on a 24x24 grid, same idea, same frames)
+  const N = 24;
+  const grid = () => Array.from({ length: N }, () => Array(N).fill("."));
+  const rows = (g) => g.map((r) => r.join(""));
+  const putter = (g) => (x, y, c) => { if (x >= 0 && x < N && y >= 0 && y < N) g[y][x] = c; };
+  const line = (put, x0, y0, x1, y1, c) => {          // a straight line, square by square
+    const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
+    let err = dx + dy;
+    for (;;) {
+      put(x0, y0, c);
+      if (x0 === x1 && y0 === y1) break;
+      const e2 = 2 * err;
+      if (e2 >= dy) { err += dy; x0 += sx; }
+      if (e2 <= dx) { err += dx; y0 += sy; }
+    }
+  };
+  // cook = an iron pot on the fire: the lid rattles and jumps, the stew bubbles under it, steam rises, the flames flicker
+  const POT = [0, 1, 2].map((t) => {
+    const g = grid(), put = putter(g);
+    const span = { 10: [3, 20], 11: [3, 20], 12: [3, 20], 13: [3, 20], 14: [3, 20], 15: [3, 20], 16: [4, 19], 17: [5, 18], 18: [7, 16] };
+    for (const y in span) {
+      const [a, b] = span[y];
+      for (let x = a; x <= b; x++) {
+        const u = (x - a) / (b - a);
+        put(x, +y, x === a || x === b || +y === 18 ? "k" : u < 0.22 ? "G" : u > 0.78 ? "x" : "g");
+      }
+    }
+    for (let x = 4; x <= 19; x++) put(x, 19, x === 4 || x === 19 || x < 7 || x > 16 ? "." : "k");
+    put(5, 12, "b"); put(5, 13, "b"); put(6, 12, "e");                                  // the iron's shine
+    for (let x = 2; x <= 21; x++) { put(x, 9, "k"); put(x, 10, x === 2 || x === 21 ? "k" : x < 7 ? "b" : "G"); }   // the rim
+    [[1, 11], [1, 12], [0, 12], [22, 11], [22, 12], [23, 12]].forEach(([x, y]) => put(x, y, "k"));               // the handles
+    put(6, 19, "k"); put(17, 19, "k"); put(6, 20, "k"); put(17, 20, "k");               // the legs
+    const lift = t === 1 ? 3 : 0, shift = t === 2 ? 1 : 0;
+    if (t === 1) for (let x = 4; x <= 19; x++) put(x, 8, (x + t) % 3 ? "o" : "y");       // the stew, seen under the jumping lid
+    if (t === 1) { put(8, 7, "y"); put(14, 6, "A"); }                                   // its bubbles
+    for (let x = 5; x <= 18; x++) put(x + shift, 8 - lift, x === 5 || x === 18 ? "k" : x < 9 ? "G" : "g");
+    for (let x = 7; x <= 16; x++) put(x + shift, 7 - lift, x === 7 || x === 16 ? "k" : x < 10 ? "b" : "G");
+    put(11 + shift, 6 - lift, "k"); put(12 + shift, 6 - lift, "k"); put(11 + shift, 5 - lift, "G"); put(12 + shift, 5 - lift, "G");
+    const steam = [[[4, 4], [5, 3], [4, 2], [19, 3], [18, 2], [19, 1]], [[3, 3], [4, 1], [20, 2], [19, 0], [6, 1], [17, 1]],
+      [[5, 4], [4, 3], [5, 2], [18, 4], [19, 3], [18, 1]]][t];
+    steam.forEach(([x, y], i) => put(x, y, i % 3 === 2 ? "B" : "s"));
+    const H = [[1, 2, 3, 2, 3, 1, 2, 2], [2, 3, 2, 3, 2, 3, 1, 2], [2, 1, 3, 2, 3, 2, 2, 1]][t];
+    H.forEach((h, i) => { for (let k = 0; k < h; k++) put(8 + i, 22 - k, k === h - 1 ? "r" : k === h - 2 ? "o" : "y"); });
+    for (let x = 5; x <= 18; x++) put(x, 23, x === 5 || x === 18 ? "a" : "n");          // the logs
+    return rows(g);
+  });
+  // cut = scissors snipping along a dashed line: open, then shut, the line moving under them
+  const SCISSORS = [0, 1].map((t) => {
+    const g = grid(), put = putter(g);
+    // the blades: wedges from the screw to their points, a bright top edge and a shaded underside
+    const blade = (tipY, side) => {
+      for (let x = 11; x <= 23; x++) {
+        const f = (x - 11) / 12, cy = Math.round((side < 0 ? 11 : 12) + (tipY - (side < 0 ? 11 : 12)) * f);
+        const th = f < 0.4 ? 3 : f < 0.8 ? 2 : 1;
+        for (let k = 0; k < th; k++) put(x, side < 0 ? cy + k : cy - k, k === 0 ? (side < 0 ? "b" : "B") : k === th - 1 ? (side < 0 ? "B" : "b") : "s");
+      }
+    };
+    blade(t ? 11 : 4, -1); blade(t ? 12 : 19, 1);
+    const ring = (cx, cy) => {
+      for (let y = cy - 3; y <= cy + 3; y++) for (let x = cx - 3; x <= cx + 3; x++) {
+        const d = (x - cx) ** 2 + (y - cy) ** 2;
+        if (d <= 10.5 && d > 2.5) put(x, y, x + y < cx + cy ? "h" : "r");
+      }
+    };
+    const rU = t ? [4, 8] : [4, 6], rD = t ? [4, 15] : [4, 17];
+    ring(...rU); ring(...rD);
+    line(put, rU[0] + 2, rU[1] + 2, 10, 11, "h"); line(put, rU[0] + 3, rU[1] + 1, 11, 11, "r");
+    line(put, rD[0] + 2, rD[1] - 2, 10, 12, "h"); line(put, rD[0] + 3, rD[1] - 1, 11, 12, "r");
+    put(10, 11, "k"); put(11, 11, "k"); put(10, 12, "k"); put(11, 12, "G");                     // the screw
+    for (let x = 0; x < N; x++) if ((x + t * 2) % 4 < 2) put(x, 22, "d");                      // the dashed line
+    return rows(g);
+  });
+  // the figure the mattes cut out: hair, face, red tunic, belt, legs, boots
+  const FIG = ["", "", "..........kkkk..........", ".........kaaaak.........", "........kaccccak........",
+    "........kckcckck........", "........kcccccck........", ".........kcccck.........", ".......kkkkcckkkk.......",
+    "......khhhhhhhhhhk......", ".....khhhhhhhhhhhhk.....", ".....khkhhhhhhhhkhk.....", ".....khkhhhhhhhhkhk.....",
+    ".....kckaaaaaaaakck.....", ".....kkkhhhhhhhhkkk.....", ".......khhhhhhhhk.......", ".......klllkklllk.......",
+    ".......klllkklllk.......", ".......klllkklllk.......", ".......klllkklllk.......", "......kkkkkkkkkkkk......",
+    "......kkkk....kkkk......", "", ""].map((r) => (r || "").padEnd(N, "."));
+  const checker = (x, y) => ((x >> 1) + (y >> 1)) % 2 ? "x" : "X";
+  // matte = a brush painting the green wall away around the figure, leaving transparency (the checker) behind
+  const MATTE = [6, 12, 18, 24].map((cut) => {
+    const g = FIG.map((row, y) => row.split("").map((ch, x) => ch !== "." ? ch : x < cut ? checker(x, y) : "q"));
+    const put = putter(g), bx = cut - 3;
+    for (let y = 1; y <= 21; y++) for (const [dx, side] of [[0, 0], [1, 1], [2, 1]]) {
+      const x = bx + dx;
+      put(x, y, y <= 11 ? (side ? "a" : "n") : y <= 13 ? (side ? "B" : "G") : y <= 19 ? (side ? "A" : "y") : "X");
+    }
+    return rows(g);
+  });
+  // HR matte = a magnifier passing over strands of hair, each strand sharp and bright under the glass
+  const WAVE = [0, 0, 1, 1, 1, 0, 0, -1, -1, -1];
+  const HR = [6, 12, 17, 12].map((cx) => {
+    const g = grid(), put = putter(g), cy = 10;
+    const inLens = (x, y) => (x - cx) ** 2 + (y - cy) ** 2 <= 24;
+    const strand = (x, s) => [4, 11, 18][s] + WAVE[(x + s * 4) % 10];
+    for (let s = 0; s < 3; s++) for (let x = 0; x < N; x++) if (!inLens(x, strand(x, s))) put(x, strand(x, s), "a");
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const d = (x - cx) ** 2 + (y - cy) ** 2;
+      if (d <= 24) put(x, y, "l");
+      else if (d <= 40) put(x, y, x + y > cx + cy + 2 ? "B" : "G");
+    }
+    for (let s = 0; s < 3; s++) for (let x = 0; x < N; x++) for (const yy of [strand(x, s), strand(x, s) + 1])
+      if (inLens(x, yy)) put(x, yy, "A");
+    put(cx - 3, cy - 3, "e"); put(cx - 2, cy - 3, "e"); put(cx - 3, cy - 2, "e");          // the glass's shine
+    for (let i = 0; i < 6; i++) { put(cx + 5 + i, cy + 5 + i, "n"); put(cx + 6 + i, cy + 5 + i, "a"); put(cx + 5 + i, cy + 6 + i, "a"); }
+    return rows(g);
+  });
+  // THE HOUR button: matte hour = the graphics card, its two fans turning; cut hour = the processor chip, its pins lighting in turn,
+  // a small pair of scissors on it
+  const GPU = [0, 1].map((t) => {
+    const g = grid(), put = putter(g);
+    for (let y = 5; y <= 17; y++) for (let x = 0; x <= 21; x++)
+      put(x, y, y === 5 || y === 17 || x === 0 || x === 21 ? "k" : y === 6 ? "G" : y === 16 ? "g" : "x");
+    for (let x = 1; x <= 20; x++) put(x, 15, x > 8 && x < 13 ? "r" : "g");                    // the shroud's red stripe
+    for (let y = 3; y <= 20; y++) { put(22, y, "G"); put(23, y, y === 3 || y === 20 ? "G" : "B"); }   // the metal bracket
+    for (let x = 3; x <= 17; x++) if (x % 2) put(x, 18, "y");                                  // the gold contacts
+    for (let x = 3; x <= 17; x++) if (x % 2) put(x, 19, "A");
+    for (const cx of [5, 15]) {
+      for (let y = 6; y <= 15; y++) for (let x = cx - 5; x <= cx + 6; x++) {
+        const d = (x - cx - 0.5) ** 2 + (y - 10.5) ** 2;
+        if (d <= 14) put(x, y, "X");
+        else if (d <= 22) put(x, y, x + y < cx + 11 ? "G" : "B");       // the fan's round housing, lit from the top left
+      }
+      if (t) for (let k = 1; k <= 3; k++) {             // the blades: a pinwheel, then turned to the diagonals
+        put(cx, 10 - k, "e"); put(cx + 1, 11 + k, "e"); put(cx - k, 11, "e"); put(cx + 1 + k, 10, "e");
+      } else for (let k = 1; k <= 2; k++) {
+        put(cx - k, 10 - k, "e"); put(cx + 1 + k, 10 - k, "e"); put(cx - k, 11 + k, "e"); put(cx + 1 + k, 11 + k, "e");
+      }
+      put(cx, 10, "G"); put(cx + 1, 10, "G"); put(cx, 11, "G"); put(cx + 1, 11, "B");
+    }
+    return rows(g);
+  });
+  const CPU = [0, 1, 2, 3].map((t) => {
+    const g = grid(), put = putter(g);
+    for (let i = 0; i < 5; i++) {
+      const p = 6 + i * 3, lit = (i + t) % 4 === 0;
+      for (let k = 1; k <= 4; k++) { put(p, k, lit ? "y" : "G"); put(p, 23 - k, lit ? "y" : "G"); }
+      const lit2 = (i + t + 2) % 4 === 0;
+      for (let k = 1; k <= 4; k++) { put(k, p, lit2 ? "y" : "G"); put(23 - k, p, lit2 ? "y" : "G"); }
+    }
+    for (let y = 5; y <= 18; y++) for (let x = 5; x <= 18; x++)
+      put(x, y, y === 5 || x === 5 ? "G" : y === 18 || x === 18 ? "B" : "g");
+    for (let y = 8; y <= 15; y++) for (let x = 8; x <= 15; x++) put(x, y, "l");
+    // a small pair of scissors lying open on the chip: two red rings at the left, the blades opening to the right
+    [[8, 9], [9, 9], [8, 10], [9, 10], [8, 13], [9, 13], [8, 14], [9, 14], [10, 10], [10, 13]].forEach(([x, y]) => put(x, y, "h"));
+    put(8, 9, "r"); put(8, 13, "r");
+    line(put, 12, 11, 15, 8, "b"); line(put, 12, 12, 15, 15, "b"); put(13, 11, "B"); put(13, 12, "B");
+    put(11, 11, "k"); put(11, 12, "k");
+    put(6, 6, "e");                                                                            // the chip's corner mark
+    return rows(g);
+  });
+  // 3D (TripoSR) runs: a cube being built: solid, then its corners, its wire edges, its top face, and solid again
+  const CUBE = [0, 1, 2, 3].map((t) => {
+    const g = grid(), put = putter(g);
+    for (let x = 1; x <= 22; x++) {
+      const hx = x < 12 ? x - 1 : 22 - x, up = 6 - (hx >> 1), mid = 6 + (hx >> 1), bot = 17 + (hx >> 1);
+      for (let y = up; y <= bot; y++) {
+        const edge = y === up || y === mid || y === bot || hx === 0 || (hx === 10 && y > mid);
+        const face = y < mid ? (y < up + 2 && hx > 6 ? "e" : "b") : x < 12 ? (hx < 3 ? "B" : "G") : (hx < 3 ? "x" : "g");
+        put(x, y, t === 0 ? (edge ? "k" : face) : t === 2 ? (edge ? "G" : ".") : t === 3 ? (edge ? "k" : y < mid ? face : ".") : ".");
+      }
+    }
+    if (t) [[11, 1], [12, 1], [1, 6], [22, 6], [11, 11], [12, 11], [1, 17], [22, 17], [11, 22], [12, 22]]
+      .forEach(([x, y]) => put(x, y, "y"));
+    return rows(g);
+  });
+  // MateforU runs: a light scan sweeps down over the figure on the green wall; above it the wall turns to transparency (checker) and
+  // the figure's edge lights green, then the clean figure sparkles
+  const MFU = [3, 7, 11, 15, 19, 24].map((scan) => {
+    const g = FIG.map((row, y) => row.split("").map((ch, x) => {
+      if (y < scan) return ch === "." ? checker(x, y) : ch === "k" ? "d" : ch;
+      if (y === scan) return ch === "." ? "A" : "e";
+      return ch === "." ? "q" : ch;          // the wall still to cut: the matte picture's own green, never grey
+    }));
+    if (scan === 24) [[3, 3], [20, 4], [19, 19], [4, 17]].forEach(([x, y], i) => {
+      g[y][x] = "e";
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) g[y + dy][x + dx] = i % 2 ? "y" : "A";
+      for (const [dx, dy] of [[2, 0], [-2, 0], [0, 2], [0, -2]]) if (g[y + dy] && g[y + dy][x + dx]) g[y + dy][x + dx] = "y";
+    });
+    return g.map((r) => r.join(""));
+  });
+  // ForgeForU (the user, 12-13: "make a animated pixel art of a medieval forge for ForgeForU in the app"): a stone furnace with its
+  // fire flickering, an anvil with a glowing bar, the hammer coming down, striking in sparks and lifting again
+  // (12-13, "I wish you would do a better job on your pixel art": redrawn on a 24x24 grid) a stone forge with a chimney cap and an
+  // arched mouth full of fire over a bed of coals, its stone warmed around the mouth; a classic anvil (horn, face, waist, feet) on a
+  // wooden stump; a glowing bar held by tongs; the hammer swinging down, striking in a burst of sparks, bouncing back up
+  const FORGE = [0, 1, 2, 3].map((t) => {
+    const W = 24, g = Array.from({ length: W }, () => Array(W).fill("."));
+    const put = (x, y, c) => { if (x >= 0 && x < W && y >= 0 && y < W) g[y][x] = c; };
+    const stone = (x, y) => (y % 3 === 0 ? "g" : (x + (Math.floor(y / 3) % 2) * 2) % 4 === 0 ? "g" : "G");
+    // chimney with its cap, the hood, the body
+    for (let x = 2; x <= 8; x++) put(x, 2, "k");
+    for (let y = 3; y <= 6; y++) { put(3, y, "k"); put(7, y, "k"); for (let x = 4; x <= 6; x++) put(x, y, stone(x, y)); }
+    for (let x = 1; x <= 9; x++) put(x, 7, "k");
+    for (let y = 8; y <= 20; y++) { put(0, y, "k"); put(10, y, "k"); for (let x = 1; x <= 9; x++) put(x, y, stone(x, y)); }
+    for (let x = 0; x <= 10; x++) put(x, 21, "k");
+    // the mouth: an arch, dark inside, outlined, the stone around it warmed by the fire
+    const inside = (x, y) => (y === 12 && x === 5) || (y === 13 && x >= 4 && x <= 6) || (y >= 14 && y <= 17 && x >= 3 && x <= 7);
+    for (let y = 10; y <= 18; y++) for (let x = 1; x <= 9; x++) {
+      if (inside(x, y)) continue;
+      const near = (dx, dy) => inside(x + dx, y + dy);
+      if (near(1, 0) || near(-1, 0) || near(0, 1) || near(0, -1)) put(x, y, "k");
+    }
+    for (let y = 12; y <= 17; y++) for (let x = 3; x <= 7; x++) if (inside(x, y)) put(x, y, "X");
+    // the fire: yellow at the root, orange, red tips; it blazes up on the strike
+    const H = [[2, 3, 4, 3, 2], [3, 2, 3, 5, 2], [3, 5, 6, 5, 3], [2, 4, 2, 3, 3]][t];
+    H.forEach((h, i) => {
+      const x = 3 + i;
+      for (let k = 0; k < h; k++) {
+        const y = 16 - k;
+        if (!inside(x, y)) break;
+        put(x, y, k === h - 1 ? "r" : k === h - 2 ? "o" : (t === 2 && i === 2 && k === 0) ? "e" : "y");
+      }
+    });
+    for (let x = 3; x <= 7; x++) put(x, 17, (x + t) % 2 ? "r" : "o");          // the coals
+    // the anvil on its stump
+    const ANVIL = ["...kkkkkkkkkk", "BBbbbbbbbbbbk", ".kkGGGGGGGGGk", "...kkgGGGGgk.", ".....kgGgk...", ".....kgGgk...",
+      "....kgGGGgk..", "..kkgGGGGGgkk", "..kkkkkkkkkkk", "...kannnnak..", "...kkkkkkkk.."];
+    ANVIL.forEach((row, i) => row.split("").forEach((c, j) => { if (c !== ".") put(11 + j, 13 + i, c); }));
+    if (t === 2) for (let x = 14; x <= 20; x++) put(x, 14, "A");             // the face lit by the white-hot strike
+    // the bar on the face, held by tongs from the right
+    (t === 2 ? "yeeey" : "oyyyo").split("").forEach((c, i) => put(15 + i, 12, c));
+    [[20, 12], [21, 12], [22, 11], [23, 11]].forEach(([x, y]) => put(x, y, "g"));
+    // the hammer: head (bright top, dark bottom) and its handle up to the smith's hand at the right edge
+    const HAM = [
+      { head: [15, 1], handle: [[19, 3], [20, 4], [21, 5], [22, 6], [23, 7]] },
+      { head: [14, 5], handle: [[18, 7], [19, 7], [20, 8], [21, 8], [22, 8], [23, 9]] },
+      { head: [15, 9], handle: [[19, 10], [20, 10], [21, 10], [22, 9], [23, 9]] },
+      { head: [15, 4], handle: [[19, 6], [20, 7], [21, 7], [22, 8], [23, 8]] },
+    ][t];
+    const [hx, hy] = HAM.head;
+    ["bbbG", "GGGg", "gggg"].forEach((row, i) => row.split("").forEach((c, j) => put(hx + j, hy + i, c)));
+    HAM.handle.forEach(([x, y]) => put(x, y, "n"));
+    const [fx, fy] = HAM.handle[HAM.handle.length - 1];       // the smith's fist on the handle, his sleeve going off the edge
+    [[fx - 1, fy - 1, "c"], [fx, fy - 1, "c"], [fx - 1, fy, "c"], [fx, fy, "c"], [fx - 1, fy + 1, "a"], [fx, fy + 1, "a"]]
+      .forEach(([x, y, c]) => put(x, y, c));
+    // sparks: a burst on the strike, the last ones flying off after it
+    const SPARKS = [[[12, 3, "r"]], [], [[13, 10, "y"], [12, 8, "A"], [14, 7, "e"], [11, 11, "o"], [19, 8, "y"], [20, 7, "A"],
+      [21, 9, "e"], [17, 7, "y"]], [[9, 4, "o"], [12, 3, "r"], [21, 4, "o"], [22, 2, "r"], [11, 12, "r"]]][t];
+    SPARKS.forEach(([x, y, c]) => put(x, y, c));
+    // smoke over the chimney
+    [[[5, 1, "s"], [6, 0, "B"]], [[4, 1, "B"], [5, 0, "s"]], [[5, 1, "s"], [4, 0, "s"]], [[6, 1, "B"], [5, 0, "B"]]][t]
+      .forEach(([x, y, c]) => put(x, y, c));
+    return g.map((r) => r.join(""));
+  });
+  const ART = { cook: POT, cut: SCISSORS, matte: MATTE, hr: HR, gpu: GPU, cpu: CPU, tri: CUBE, mfu: MFU, forge: FORGE };
+  const draw = (frames) => {
+    const S = frames[0].length;          // 16x16 pictures, the forge 24x24
+    let out = `<svg class="pix n${frames.length}" style="--n:${frames.length}" viewBox="0 0 ${S} ${S}" shape-rendering="crispEdges" aria-hidden="true">`;
+    frames.forEach((rows, i) => {
+      out += `<g class="f f${i}" style="--i:${i}">`;
+      rows.forEach((row, y) => {
+        for (let x = 0; x < S;) {
+          const ch = row[x];
+          if (!PAL[ch]) { x++; continue; }
+          let w = 1;
+          while (x + w < S && row[x + w] === ch) w++;
+          out += `<rect x="${x}" y="${y}" width="${w}" height="1" fill="${PAL[ch]}"/>`;
+          x += w;
+        }
+      });
+      out += `</g>`;
+    });
+    return out + `</svg>`;
+  };
+  const cache = {};
+  return (kind) => ART[kind] ? (cache[kind] = cache[kind] || draw(ART[kind])) : "";
+})();
+</script>
 <script>
 (() => {
   const app = document.getElementById("app");
   const updated = document.getElementById("updated");
   const live = document.getElementById("live");
   const openState = new Map();   // the folds a person opened or closed stay that way between refreshes
-  let lastOk = null, data = null, timer = null;
+  let lastOk = null, data = null, timer = null, pageVersion = null, lastAt = 0;
+  // ...and between page loads (the user, 2026-12-02: "do i have to fucking search everything every time why its not fucking save"): the
+  // search, the folds opened or closed and the "show more" counts are kept in this browser; the page reloads itself when the app
+  // changes, and the PC restarts, and nothing of what he set is lost. The scroll comes back after a reload too.
+  const SAVE_KEY = "emberStatusApp.view.v1";
+  let savedQuery = "";
+  try {
+    const s = JSON.parse(localStorage.getItem(SAVE_KEY) || "{}");
+    for (const [k, v] of Object.entries(s.open || {})) openState.set(k, v);
+    savedQuery = typeof s.query === "string" ? s.query : "";
+  } catch (e) { /* no storage here: the page works as before */ }
+  function saveView() {
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify({ query: (typeof query === "string" ? query : savedQuery), open: Object.fromEntries(openState) })); }
+    catch (e) { /* no storage here */ }
+  }
+  let scrollBack = null;
+  try { scrollBack = Number(sessionStorage.getItem(SAVE_KEY + ".scroll")); sessionStorage.removeItem(SAVE_KEY + ".scroll"); } catch (e) { }
 
   document.addEventListener("toggle", (e) => {
     const d = e.target;
-    if (d.tagName === "DETAILS" && d.dataset.key && d.dataset.rendering !== "1") openState.set(d.dataset.key, d.open);
+    if (d.tagName === "DETAILS" && d.dataset.key && d.dataset.rendering !== "1") { openState.set(d.dataset.key, d.open); saveView(); }
   }, true);
 
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -211,9 +652,18 @@ footer { color: var(--faint); font-size: 12.5px; text-align: center; margin-top:
   const num = (n) => Number(n).toLocaleString("en-US");
   const isOpen = (key, dflt) => openState.has(key) ? openState.get(key) : dflt;
 
-  const ICON = { done: "✓", now: "", waiting: "", left: "", failed: "✕", stopped: "❚❚", unknown: "?", moved: "→", doneElsewhere: "✓" };
-  const WORD = { done: "Done", now: "Now", waiting: "In line", left: "Not done", failed: "Error", stopped: "Stopped", unknown: "Not known",
+  const ICON = { done: "✓", now: "", waiting: "", left: "", failed: "✕", stopped: "–", unknown: "?", moved: "→", doneElsewhere: "✓" };
+  const WORD = { done: "Done", now: "Now", waiting: "In line", left: "Still to do", failed: "Error", stopped: "Not finished", unknown: "Not known",
                  moved: "In line elsewhere", doneElsewhere: "Done elsewhere" };
+  const SAVED_DOT = { running: "now", inline: "waiting", todo: "left", done: "done", ended: "done" };
+  const PAGE = 150;
+  const savedBlock = document.getElementById("savedBlock");
+  const savedBody = document.getElementById("savedBody");
+  const savedHint = document.getElementById("savedHint");
+  const search = document.getElementById("savedSearch");
+  const notesBox = document.getElementById("notesBox");
+  let query = savedQuery;
+  search.value = savedQuery;
   const TIP = { unknown: "This page can't see whether this ran: the queue's own window or log says it." };
 
   function dot(st) { return `<span class="st st-${esc(st)}" title="${esc(TIP[st] || WORD[st] || st)}">${ICON[st] ?? ""}</span>`; }
@@ -235,7 +685,8 @@ footer { color: var(--faint); font-size: 12.5px; text-align: center; margin-top:
   function rowHtml(r, key) {
     const cls = `is-${r.status}`;
     const head = `<div class="row">${dot(r.status)}<div><div class="row-title">${esc(r.title)}</div>` +
-      (r.sub ? `<div class="row-sub">${esc(r.sub)}</div>` : "") + `</div><div class="row-side">${sideText(r)}</div></div>`;
+      (r.sub ? `<div class="row-sub">${esc(r.sub)}</div>` : "") + (r.original ? `<div class="row-orig">${esc(r.original)}</div>` : "") +
+      `</div><div class="row-side">${sideText(r)}</div></div>`;
     if (!r.items || !r.items.length) return `<li class="${cls}">${head}</li>`;
     const items = r.items.map((it) => `<li>${dot(it.status)}<span>${esc(it.unit ? it.unit + ": " : "")}${esc(it.what)}</span>` +
       `<span class="it-side">${it.total ? `${num(it.done)} of ${num(it.total)} frames` : esc(WORD[it.status] || "")}</span></li>`).join("");
@@ -269,14 +720,23 @@ footer { color: var(--faint); font-size: 12.5px; text-align: center; margin-top:
     const facts = (c.facts || []).map(([k, v, s]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}${s ? `<small>${esc(s)}</small>` : ""}</dd></div>`).join("");
     const next = c.next && c.next.length ? `<div class="next">Next in the ${esc(c.queue)}:<ol>${c.next.map((n) => `<li>${esc(n)}</li>`).join("")}</ol></div>`
       : (c.queue ? `<div class="next">Part of the ${esc(c.queue)}.</div>` : `<div class="next">Not part of a queue: started on its own.</div>`);
+    // a waiting job: what works ahead of it now (each with its finish time) and the newest line of its own log
+    const ahead = c.state === "waiting" ? (c.ahead && c.ahead.length
+      ? `<div class="next">Working now, ahead of it:<ol>${c.ahead.map((n) => `<li>${esc(n)}</li>`).join("")}</ol></div>`
+      : `<div class="next">Nothing else is working right now: it should start within a minute.</div>`) : "";
+    const log = c.log ? `<div class="q-last">Its own log (${esc(c.log.at)}): <b>${esc(c.log.text)}</b></div>` : "";
     return `<article class="card job">
       <div class="job-top"><div class="avatar" style="--h:${hue(c.unit)}">${esc((c.unit || "?").slice(0, 1))}</div>
         <div class="job-titles"><div class="job-unit">${esc(c.unit)}</div><div class="job-what">${esc(c.what)}</div></div>
         <span class="tag ${c.state === "waiting" ? "" : "now"}">${esc(c.action)}</span></div>
+      ${c.about ? `<div class="q-last">What it does, in its author's words: ${esc(c.about)}</div>` : ""}
       ${c.now ? `<p class="job-now">${esc(c.now)}</p>` : ""}
+      ${c.soFar ? `<div class="q-last"><b>${esc(c.soFar)}</b></div>` : ""}
       ${bar}
       ${facts ? `<dl class="facts">${facts}</dl>` : ""}
       ${c.warn ? `<div class="warnline">${esc(c.warn)}</div>` : ""}
+      ${log}
+      ${ahead}
       ${next}
     </article>`;
   }
@@ -293,20 +753,63 @@ footer { color: var(--faint); font-size: 12.5px; text-align: center; margin-top:
     </article>`;
   }
 
-  function stoppedCard(s) {
-    const cls = s.stateText.startsWith("Stopped at an error") ? "failed" : (s.allMoved ? "moved" : "stopped");
-    const left = s.rows.filter((r) => r.status === "left" || r.status === "stopped").length;
-    const summary = s.allMoved ? "Nothing to worry about here" : `${left} thing${left === 1 ? "" : "s"} left that nothing else is doing`;
-    const key = s.id;
-    const open = isOpen(key, false);
-    return `<article class="card ${cls}">
-      <div class="q-head"><div><h3>${esc(s.name)}</h3>${s.summary ? `<div class="q-sum">${esc(s.summary)}</div>` : ""}<div class="muted">Last word in its log (${esc(s.lastWordAt)}): ${esc(s.lastWord)}</div></div>
-        <span class="tag ${cls === "failed" ? "bad" : cls === "moved" ? "info" : "warn"}" title="${esc(s.file)}">${cls === "moved" ? "Not running" : cls === "failed" ? "Error" : "Stopped"}</span></div>
-      <p class="q-state">${esc(s.stateText)}</p>
-      ${s.restart ? `<div class="restart">${esc(s.restart)}</div>` : ""}
-      <details class="rowwrap more" data-key="${esc(key)}"${open ? " open" : ""}><summary><span class="linkbtn">${esc(summary)} · show its list (${s.rows.length})</span></summary>
-        <ol class="steps">${s.rows.map((r, i) => rowHtml(r, `${key}:${i}`)).join("")}</ol></details>
-    </article>`;
+  // the saved list: every job ever put in line or seen running, kept for good
+  function savedSide(v) {
+    let s = esc(v.side);
+    if (v.total && v.group !== "done") {
+      const pct = Math.round(100 * (v.done || 0) / v.total);
+      s += `<br>${num(v.done || 0)} of ${num(v.total)} frames<div class="mini"><i style="width:${pct}%"></i></div>`;
+    }
+    return s;
+  }
+
+  function savedRow(v, withUnit) {
+    const bits = [];
+    if (v.why) bits.push(v.why);
+    bits.push(v.queues && v.queues.length ? `Put in line ${v.added} by the ${v.queues.join(", the ")}` : `First seen ${v.added}, started on its own`);
+    const st = SAVED_DOT[v.state] || "left";
+    return `<li class="is-${st}"><div class="row">${dot(st)}<div><div class="row-title">${esc(withUnit ? `${v.unit}: ${v.what}` : v.what)}</div>` +
+      (v.labels && v.labels.length ? `<div class="row-orig">${esc(v.labels.join(" · "))}</div>` : "") +
+      `<div class="row-sub">${esc(bits.join(". "))}</div></div><div class="row-side">${savedSide(v)}</div></div></li>`;
+  }
+
+  function byUnit(list) {
+    const groups = new Map();
+    for (const v of list) { if (!groups.has(v.unit)) groups.set(v.unit, []); groups.get(v.unit).push(v); }
+    return [...groups.entries()].map(([u, vs]) => `<div class="unit-group"><div class="unit-head"><span class="avatar" style="--h:${hue(u)}">` +
+      `${esc(u.slice(0, 1))}</span>${esc(u)} <span class="tag">${vs.length}</span></div><ol class="steps">${vs.map((v) => savedRow(v, false)).join("")}</ol></div>`).join("");
+  }
+
+  function limited(key, list, fn) {
+    const n = Number(openState.get(key + ":n")) || PAGE;
+    let html = fn(list.slice(0, n));
+    if (list.length > n) html += `<div class="more"><button class="linkbtn" data-more="${esc(key)}">Show ${Math.min(PAGE, list.length - n)} more ` +
+      `(${num(list.length - n)} not shown yet)</button></div>`;
+    return html;
+  }
+
+  function renderSaved(s) {
+    if (!s) { savedBlock.hidden = true; return; }
+    savedBlock.hidden = false;
+    // any language, any accents: "radiante" finds the Radiant Familiar through the queue's own name, "Familiar Radiante do zero"
+    const plain = (x) => String(x || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+    const q = plain(query.trim());
+    const items = q ? s.items.filter((v) => plain([v.unit, v.what, v.side, v.why, ...(v.queues || []), ...(v.labels || [])].join(" ")).includes(q)) : s.items;
+    const todo = items.filter((v) => v.group === "todo");
+    const live = items.filter((v) => v.group === "running" || v.group === "inline");
+    const done = items.filter((v) => v.group === "done");
+    const k = (name) => q ? name + ":q" : name;    // folds opened while searching are their own
+    savedHint.textContent = `${num(s.total)} jobs saved`;
+    let html = q && !items.length ? `<div class="empty">Nothing in the saved list matches “${esc(query.trim())}”.</div>` : "";
+    // only what runs or truly waits is live; a step whose queue ended is history ("Done or ended"), never "still to do"
+    html += `<div class="stack">` +
+      fold(k("saved-live"), `Running and in line <span class="tag now">${num(live.length)}</span>`, "by unit",
+        live.length ? limited(k("saved-live"), live, byUnit) : `<div class="saved-empty">Nothing is running or in line.</div>`, true) +
+      fold(k("saved-done"), `Done or ended <span class="tag ok">${num(done.length)}</span>`, "newest first; ended = its queue ended before it",
+        done.length ? limited(k("saved-done"), done, (l) => `<ol class="steps">${l.map((v) => savedRow(v, true)).join("")}</ol>`)
+          : `<div class="saved-empty">Nothing yet.</div>`, !!q) + `</div>`;
+    savedBody.querySelectorAll("details").forEach((x) => { x.dataset.rendering = "1"; });
+    savedBody.innerHTML = html;
   }
 
   function fold(key, title, hint, body, dflt) {
@@ -336,79 +839,583 @@ footer { color: var(--faint); font-size: 12.5px; text-align: center; margin-top:
     return out.join("");
   }
 
+  function drawPendingMeshPanel(rc) {
+    const panel = document.getElementById("pendingMeshPanel");
+    const rows = JSON.parse(document.getElementById("pendingMeshJobs").textContent)
+      .filter((j) => !(rc?.meshes || []).some((m) => m.label === j.label && m.pack === j.pack));
+    panel.hidden = !rows.length || !!rc?.cooking;
+    if (!panel.hidden) panel.innerHTML =
+      '<div class="block-head"><h2>Ready to cook</h2><span class="hint">3D models</span></div>' +
+      '<div class="qcard wait" style="display:block"><div class="qparts">' +
+      rows.map((j) => '<span class="qpart wait"><b>' + esc(j.label) + '</b> &middot; ' + esc(j.model) + '</span>').join("") +
+      '</div><div class="qparts"><button class="qmore" id="cookNow">Cook all of it now</button></div></div>';
+  }
+  drawPendingMeshPanel();
   function render(d) {
     const c = d.counts || {};
     let html = "";
-    if (d.error) html += `<div class="errorbox">The status reader hit a problem: ${esc(d.error)}. It keeps trying every 15 seconds.</div>`;
-    // hero
-    const lines = (d.headline || []).map((h) => { const k = h.indexOf(": "); return k > 0 ? `<li>${esc(h.slice(0, k))} <span>— ${esc(h.slice(k + 2))}</span></li>` : `<li>${esc(h)}</li>`; });
-    const stoppedN = c.stopped || 0;
+    if (d.error) html += `<div class="errorbox">The status reader hit a problem: ${esc(d.error)}. It keeps trying every 10 seconds.</div>`;
+    for (const p of d.problems || []) html += `<div class="errorbox">${esc(p)}</div>`;
+    // ONLY THE LINE (the user, 2026-12-05: "SÓ EXISTE FILA ... só existe a fila", "EU QUERO A FILA INTEIRA"): no hero, no tiles, no
+    // cards of text; the jobs the PC lost are the one thing above it, with their button, only while there are some
+    // the top as it was (the user, 12:45 PM: "cadê a informação no topo"): what runs now, the line's size and end, the numbers
+    const heads = (d.headline || []).map((h) => { const k = h.indexOf(": "); return k > 0 ? `<li>${esc(h.slice(0, k))} <span>— ${esc(h.slice(k + 2))}</span></li>` : `<li>${esc(h)}</li>`; });
     html += `<section class="hero"><div class="hero-label">Right now</div>` +
-      (lines.length ? `<ul class="hero-list">${lines.join("")}</ul>` : `<p class="hero-empty">Nothing is running right now.</p>`) +
+      (heads.length ? `<ul class="hero-list">${heads.join("")}</ul>` : `<p class="hero-empty">Nothing is running right now.</p>`) +
       (d.unreadable ? `<p class="hero-note">${d.unreadable} more job${d.unreadable === 1 ? "" : "s"} can't be read by this page (started as administrator).</p>` : "") +
+      (d.laneNotes || []).map((n) => `<p class="hero-note"><b>${esc(n)}</b></p>`).join("") +
+      (d.line ? `<p class="hero-note"><b>${esc(d.line)}</b></p>` : "") +
       `<div class="tiles">
+        ${d.lineEnd ? `<div class="tile when" title="Rough: ${esc(d.lineEnd.left)} jobs in line at today's pace (${esc(d.lineEnd.basis)})"><b>~${d.lineEnd.hours} h</b><span>to finish the whole line, about ${esc(d.lineEnd.at)}</span></div>` : ""}
         <div class="tile ${c.working ? "hot" : ""}"><b>${c.working || 0}</b><span>working now</span></div>
-        <div class="tile"><b>${c.queues || 0}</b><span>queue${c.queues === 1 ? "" : "s"} open</span></div>
-        <div class="tile ${stoppedN ? "alert" : ""}"><b>${stoppedN}</b><span>stopped, work left</span></div>
-        <div class="tile"><b>${esc(d.boot || "–")}</b><span>PC started</span></div>
+        <div class="tile"><b>${num(c.inline || 0)}</b><span>in line</span></div>
+        <div class="tile"><b>${num(c.waitingJobs || 0)}</b><span>waiting their turn</span></div>
+        <div class="tile"><a href="#savedBlock"><b>${num(c.saved || 0)}</b><span>saved in the list</span></a></div>
+        <div class="tile when"><b>${esc(d.boot || "–")}</b><span>PC started</span></div>
       </div></section>`;
-    // working now
-    html += `<section class="block"><div class="block-head"><h2>Working now</h2><span class="hint">${c.working ? "the PC is busy with these" : ""}</span></div>` +
-      (d.jobs && d.jobs.length ? `<div class="stack">${d.jobs.map(jobCard).join("")}</div>` : `<div class="empty">No matte, cut or cook is running on this PC.</div>`) + `</section>`;
-    // queues
-    html += `<section class="block"><div class="block-head"><h2>Queues</h2><span class="hint">each one does its list in order, one job at a time</span></div>` +
-      (d.queues && d.queues.length ? `<div class="stack">${d.queues.map(queueCard).join("")}</div>` : `<div class="empty">No queue is open.</div>`) + `</section>`;
-    // stopped
-    const st = d.stopped || [];
-    const recent = st.filter((s) => s.recent && !s.allMoved);
-    const moved = st.filter((s) => s.recent && s.allMoved);
-    const older = st.filter((s) => !s.recent);
-    if (st.length) {
-      html += `<section class="block"><div class="block-head"><h2>Not running</h2><span class="hint">queues that stopped; this page never restarts them</span></div><div class="stack">`;
-      if (recent.length) html += fold("stopped-recent", `Stopped with work left <span class="tag warn">${recent.length}</span>`,
-        "nothing else is doing part of their work", `<div class="stack">${recent.map(stoppedCard).join("")}</div>`, true);
-      if (moved.length) html += fold("stopped-moved", `Stopped, but their work is done or in line elsewhere <span class="tag info">${moved.length}</span>`,
-        "nothing lost", `<div class="stack">${moved.map(stoppedCard).join("")}</div>`, false);
-      if (older.length) html += fold("stopped-older", `Older than a day <span class="tag">${older.length}</span>`, "",
-        `<div class="stack">${older.map(stoppedCard).join("")}</div>`, false);
-      html += `</div></section>`;
+    // READY TO COOK (the user, 12-07 9:50 PM: "deixa uma sessão de ready to cook com quais arquivos vão acumulando para não se perder";
+    // "você consegue fazer esse App cozinhar por cliques na tela ao invés de usar um agente ?"): everything cut and not yet in a pack,
+    // and one button that cooks all of it (ground, panoramas and sprites together)
+    // THE HOUR (the user, 12-10 4:40 PM): one button switches matte hour <-> cut hour; nothing running is stopped. Below it, the cuts
+    // that wait, gathered in one list ("vai juntando em uma lista o que tem de cut para ser feito")
+    {
+      // his click shows at once (12-13 test: the page kept "Matte hour" 13 s after the switch had already happened in the app)
+      const want = window.__hourWant && Date.now() - window.__hourWant.at < 30000 && window.__hourWant.mode !== d.mode ? window.__hourWant.mode : null;
+      const hour = (want || d.mode) === "cut" ? "cut" : "matte";
+      const cutRows = ((d.turns || []).find((t) => t.kind === "cut") || {}).rows || [];
+      const cutSteps = [];
+      for (const j of (d.jobs || [])) {
+        if (j.group === "done" || !/\bcut\b/i.test([j.act, j.what, j.short].join(" "))) continue;
+        if (j.state !== "waiting" && !j.held && !/then (the )?cut/i.test([j.what, j.short].join(" "))) continue;   // a cut running now
+        const w = String(j.what || "").replace(/\s*\([\w.-]+\)\s*$/, "");
+        // only cuts whose mattes are DONE (the user, 12-11 1:50 AM: "diz que estão prontos para cortar isso é feito?"; "o que conta é
+        // matte"): a job that still has mattes to do (the 59 GPU remakes, Voss EX, the wolves) is not a cut to do yet
+        if (!/^cut$/i.test(w)) continue;
+        const name = `${j.unit || "?"}: ${/^matte, then cut$/i.test(w) ? "the cut after its mattes" : /^cut$/i.test(w) ? "its cuts (no matte: the mattes are done)" : w}`;
+        if (!cutSteps.includes(name)) cutSteps.push(name);
+      }
+      for (const r of cutRows) if (!r.turn) {
+        // a cut spec by its unit and quality, never the raw path (the user, 12-10 7:20 PM: "ta tudo sem informação")
+        const sm = String(r.what || "").match(/sprites[\\/]([\w.-]+)[\\/]cut(?:-(64-media|36-media|cine-media))?\.json/i);
+        const tierName = {"64-media": "Média (64 frames)", "36-media": "Leve (36 frames)", "cine-media": "Cinemática"};
+        const name = sm ? `${sm[1].split("-").map((x) => x[0].toUpperCase() + x.slice(1)).join(" ")}: cut, ${sm[2] ? tierName[sm[2]] : "Alta (every frame), then Cinemática"}`
+          : String(r.what || "").replace(/^cut\s+/i, "Cut: ");
+        if (!cutSteps.includes(name)) cutSteps.push(name);
+      }
+      html += `<section class="block hourBlock"><div class="block-head"><h2>${hour === "cut" ? "Cut hour" : "Matte hour"}</h2>` +
+        `<span class="hint">${hour === "cut" ? "the graphics card is free for the game once the running clip ends; two cuts at a time on the processor; no new matte starts"
+          : "mattes on the graphics card; no new cut starts (the running cut ends); the cuts wait in the list below"}</span></div>` +
+        `<div class="hourRow"><button class="hourBtn ${hour}" id="hourSwitch" data-to="${hour === "cut" ? "matte" : "cut"}">` +
+        `${window.pixArt(hour === "cut" ? "gpu" : "cpu")}<span>${hour === "cut" ? "Switch to the matte hour" : "Switch to the cut hour"}</span></button>` +
+        `<span class="hourNow">${window.pixArt(hour === "cut" ? "cpu" : "gpu")}<b>${hour === "cut" ? "Cutting on the processor" : "Matting on the graphics card"}</b></span></div>` +
+        `<div class="hourList"><b>Cuts to do (${(d.cutsReady || []).length + cutSteps.length})</b>` +
+        ((d.cutsReady || []).length ? `<div class="hint">matted, waiting for their cut:</div><ol>${d.cutsReady.map((r) =>
+          `<li>${esc(r.unit)} — ${esc(r.move)} <span class="hint">(${num(r.frames)} frames, ${esc(r.model)}, matted ${esc(r.at)})</span></li>`).join("")}</ol>` : "") +
+        (cutSteps.length ? `<div class="hint">jobs with every matte done, waiting only for their cuts:</div><ol>${cutSteps.map((s) => `<li>${esc(s)}</li>`).join("")}</ol>` : "") +
+        ((d.cutsReady || []).length + cutSteps.length ? "" : `<span class="hint"> none waiting</span>`) + `</div></section>`;
     }
-    if (d.finished && d.finished.length) {
-      html += `<section class="block finished">` + fold("finished", "Finished in the last 12 hours", `${d.finished.length}`,
-        `<ul>${d.finished.map((f) => `<li><span>${esc(f.name)}</span><span class="muted">${esc(f.at)}</span></li>`).join("")}</ul>`, false) + `</section>`;
+    const rc = d.readyToCook;
+    drawPendingMeshPanel(rc);
+    if (rc && !rc.error) {
+      const g = rc.ground || {}, s = rc.sprites || {};
+      const meshes = rc.meshes ?? JSON.parse(document.getElementById("pendingMeshJobs").textContent);
+      const rows = [];
+      for (const u of s.units || []) rows.push(`<span class="qpart wait"><b>${esc(u.heroes.join(", "))}</b> · ${u.sets.length} sets, to put in the game · since ${esc(u.since)}</span>`);
+      if (s.recutCount) rows.push(...s.recut.map((x) => `<span class="qpart wait">${esc(x.set)} · ${esc(x.clip)} cut again ${esc(x.at)}</span>`));
+      if (s.manifestNewer) rows.push(`<span class="qpart wait">the sprite list changed after the last sprite pack</span>`);
+      // on the way: cut by a job now, they join the list above when their cuts end (the user, 12-10: "eu quero que ela fiquem no app na sessão de cook")
+      for (const c of rc.coming || []) rows.push(`<span class="qpart ${c.waiting ? "wait" : "now"}"><b>${esc(c.unit)}</b> · on the way: ` +
+        `${c.waiting ? "its cuts wait" : "cutting now"}${c.pct != null && !c.waiting ? ` (${c.pct}%)` : ""}; it comes into this list by itself when the cuts end` +
+        `${c.now ? ` <span class="hint">· ${esc(c.now)}</span>` : ""}</span>`);
+      const grows = (g.files || []).map((f) => `<span class="qpart wait">${esc(f.replace(/^content[\\/](assets[\\/]game[\\/])?/, ""))}</span>`);
+      html += `<section class="block"><div class="block-head"><h2>Ready to cook <span class="tag">${meshes.filter((j) => !j.cookedAt).length + (s.units || []).length + (s.recutCount || 0) + (s.manifestNewer ? 1 : 0) + (g.count || 0)}</span></h2>` +
+        `<span class="hint">what is cut or changed and not yet in the game's packs; Cook packs all of it at once</span></div>` +
+        `<div class="qcard ${rc.cooking ? "run" : "wait"}" style="display:block">` +
+        (meshes.length ? `<div class="qparts"><b>3D models</b>${meshes.map((j) => `<span class="qpart ${j.cookedAt ? "done" : "wait"}"><b>${esc(j.label)}</b> · ${esc(j.model)} → ${esc(j.pack)}${j.cookedAt ? ` · in the game since ${esc(j.cookedAt)}` : ""}</span>`).join("")}</div>` : "") +
+        `<div class="qparts"><b>Sprites</b>${rows.length ? "" : ` <span class="qpart done">nothing waiting · last pack ${esc(s.pack || "")} ${esc(s.packAt || "")}</span>`}</div>` +
+        (rows.length ? `<div class="qparts">${rows.join("")}</div>` : "") +
+        `<div class="qparts"><b>Ground and panoramas</b>${g.count ? ` ${g.count} files newer than ${esc(g.pack || "the last ground pack")}` : ` <span class="qpart done">nothing waiting · last pack ${esc(g.pack || "")} ${esc(g.packAt || "")}</span>`}</div>` +
+        (grows.length ? `<div class="qparts">${grows.join("")}${g.count > grows.length ? `<span class="qpart wait">and ${g.count - grows.length} more</span>` : ""}</div>` : "") +
+        `<div class="qparts">${rc.cooking ? `<span class="qpart now">Cooking now</span>` : rc.anything || meshes.some((j) => !j.cookedAt) ? `<button class="qmore" id="cookNow">Cook all of it now</button>` : `<span class="qpart done">Nothing to cook</span>`}</div>` +
+        `</div></section>`;
     }
-    if (d.notes) {
-      html += `<section class="block">` + fold("notes", "Notes the sessions wrote", `updated ${esc(d.notes.updated)}`,
-        `<div class="md">${markdown(d.notes.text)}</div>`, false) + `</section>`;
+    if ((d.lostJobs || []).length) html += `<div class="qlost"><b>${d.lostJobs.length} job${d.lostJobs.length === 1 ? "" : "s"} lost when the PC went down</b>` +
+      `<button id="relaunchLost">Start them again</button></div>`;
+    const ICON = {   // drawn, never text symbols (the user, 2026-12-05: "não usar essas merdas de caracteres quebrados")
+      grip: `<svg viewBox="0 0 10 16" width="10" height="16" fill="currentColor"><circle cx="2" cy="3" r="1.5"/><circle cx="8" cy="3" r="1.5"/><circle cx="2" cy="8" r="1.5"/><circle cx="8" cy="8" r="1.5"/><circle cx="2" cy="13" r="1.5"/><circle cx="8" cy="13" r="1.5"/></svg>`,
+      pause: `<svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor"><rect x="3" y="2" width="3.5" height="12" rx="1"/><rect x="9.5" y="2" width="3.5" height="12" rx="1"/></svg>`,
+      check: `<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3L13 4.5"/></svg>`,
+      play: `<svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor"><path d="M4 2.5v11a1 1 0 0 0 1.5.86l9-5.5a1 1 0 0 0 0-1.72l-9-5.5A1 1 0 0 0 4 2.5z"/></svg>`,
+      trash: `<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4M6.6 6.5v5M9.4 6.5v5"/></svg>`,
+    };
+    window.QICON = ICON;     // the click on play/pause draws these (it drew "undefined" on the button: 12-13 test)
+    // the line board: every job, running or waiting, one clean card each, in the user's own order; he drags a card where he wants it
+    // (the user, 2026-12-05: "eu quero um design decente, não wall of text com flechas"; "todas as filas")
+    // ONE line, no duplicates (the user: "eu quero ver o que está rodando no topo", "uma fila com toda a informação, não precisa de
+    // dupes"): what runs now first, then everything waiting in his order
+    const running = (j) => j.state !== "waiting" && !j.held;
+    // ONLY HIS ORDER (the user, 12-11 2:10 AM: "tantas vezes que eu tentei botar ela pro fim da fila"): a running card never jumps
+    // to the top (that undid every drag); what runs now is in "Right now" above
+    // right after his drag the page keeps HIS new order until the app's reading has it (the user, 12-11 2:44 AM: "fica voltando os
+    // cards pra baixo": the redraw 1.5 s after the drop used a reading made before it)
+    const dropped = window.__dropOrder && Date.now() - window.__dropOrder.at < 30000 ? window.__dropOrder.keys : null;
+    const posOf = (j) => { const i = dropped ? dropped.indexOf(j.jobKey) : -1; return i >= 0 ? i : 1e6 + (j.jobPos ?? 1e9); };
+    const all = (d.jobs || []).slice().sort((a, b) => posOf(a) - posOf(b));
+    const fact = (j, name) => ((j.facts || []).find((f) => f[0] === name) || [])[1];
+    // EVERYTHING in the line (the user: "tudo tem que estar na fila"): each job carries every piece of its queue, in order, as chips;
+    // a queue no job card stands for gets its own entry, so nothing is left out and nothing shows twice
+    const qById = Object.fromEntries((d.queues || []).map((q) => [q.id, q]));
+    const usedQ = new Set(all.map((j) => j.queueId).filter(Boolean));
+    for (const q of d.queues || []) if (!usedQ.has(q.id) && q.id !== "q-loose") all.push({unit: q.name, what: q.summary || q.stateText || "", state: q.state === "working" ? "working" : "waiting", queueId: q.id, act: "",
+      jobKey: q.jobKey, jobPos: q.jobPos, held: q.held, now: q.now});
+    all.sort((a, b) => posOf(a) - posOf(b));
+    for (const j of all) if (j.pct == null && j.total) j.pct = Math.round(100 * (j.done || 0) / j.total);
+    const PART = {now: "now", done: "done", failed: "bad", waiting: "wait", left: "wait", todo: "wait"};
+    const parts = (j) => {
+      // a job that cuts its moves one by one: each quality's moves, done / cutting now / failed, from its own log (the user, 12-07:
+      // "essa merda nao se mexe nunca parece que esta sempre recortando")
+      if (j.cutlog) return j.cutlog.tiers.map((t) => `<div class="qparts"><span class="qpart ${t.done === t.total ? "done" : "wait"}"><b>${esc(t.name)}</b>: ` +
+        `${t.done} of ${t.total}${t.minutes != null ? ` · ${t.minutes} min a move` : ""}</span>` +
+        t.clips.map((c) => `<span class="qpart ${c.s}">${esc(c.t.replace(/-/g, " "))}${c.s === "bad" ? " (failed)" : ""}</span>`).join("") + `</div>`).join("");
+      const q = qById[j.queueId];
+      const m = /^(Mattes|Cuts|Moves): (.+)$/.exec(j.what || "");
+      if ((!q || !(q.rows || []).length) && m)   // a script's own list of moves: one chip each
+        return `<div class="qparts">` + m[2].split(/,\s*/).map((x) => `<span class="qpart wait">${esc(x)}</span>`).join("") + `</div>`;
+      if (!q || !(q.rows || []).length) return "";
+      const done = q.rows.filter((r) => r.status === "done").length;
+      return `<div class="qparts">` + (done ? `<span class="qpart done">${done} done</span>` : "") +
+        // never a chip that only repeats the unit's name (the user, 12-11 3:35 AM: "ou você coloca todas as tags em todas as unidades ou
+        // coloca nenhuma": Goose and Mid Horror had an orange "Three Headed Goose" / "Mid Horror" chip, the others none)
+        q.rows.filter((r) => r.status !== "done" && String(r.title || "").trim().toLowerCase() !== String(j.unit || "").trim().toLowerCase()).map((r) => `<span class="qpart ${PART[r.status] || "wait"}">${esc(r.title)}</span>`).join("") + `</div>`;
+    };
+    const info = (j, st) => st === "run"
+      ? [j.short].filter(Boolean).join(" · ")      // the full "Now" is in the card's info rows
+      : [fact(j, "In line since") ? `in line since ${fact(j, "In line since")}` : "", j.lineSize && !/not known/i.test(j.lineSize) ? `size: ${j.lineSize}` : "",
+         j.log && /waiting|esperando/i.test(j.log.text || "") ? "" : ""].filter(Boolean).join(" · ");
+    const actCls = (a) => /^ForgeForU\b/.test(a) ? "forge" : /^MateforU\b/.test(a) ? "mfu" : /^3D\b/.test(a) ? "tri" : /HR/i.test(a) ? "hr" : /^matte|vit/i.test(a) ? "matte" : /^cut/i.test(a) ? "cut" : /cook/i.test(a) ? "cook" : "";
+    // ONE card per character (the user, 1:20 PM: "why its not a single fucking job"): every job of the same unit is one job in the line,
+    // its scripts one after another inside it as steps; dragging or holding the card moves or holds all of them
+    const groups = [], byU = {};
+    for (const j of all) {
+      const u = j.unit || "?";
+      if (!byU[u]) { byU[u] = {unit: u, members: []}; groups.push(byU[u]); }
+      byU[u].members.push(j);
     }
+    // a step's name: its script (build\video-cut\vespera-v3-hr.py -> vespera-v3-hr)
+    const stem = (j) => ((String(j.jobKey || "").match(/([\w.-]+)\.py\b/g) || []).pop() || "").replace(/\.py$/, "") ||
+      (/\(([^)]+)\)\s*$/.exec(j.what || "") || [])[1] || j.what || "";
+    // a step's REAL name (the user, 12-10 4 PM: "eu quero nomes de verdade"): the move and how ("Buff — MatAnyone 2 (graphics card)",
+    // "Matte, then cut: standing (idle)"), never the script's file name; the script stays in the card's Job row
+    const stepName = (m) => {
+      const w = String(m.what || "").replace(/\s*\([\w.-]+\)\s*$/, "").trim();
+      const s = String(m.short || "").replace(/^waiting for the heavy turn$/i, "");
+      const real = m.kind === "matte" ? w : [w, s].filter(Boolean).join(": ");
+      return (m.act && !/^(matte|cut)/i.test(real) ? m.act + ": " : "") + (real || stem(m));
+    };
+    for (const g of groups) g.members.sort((a, b) => (a.startTs ?? 1e15) - (b.startTs ?? 1e15));   // the steps in the order they came in
+    // each card says what it is, what it does now or why it waits, and since when (the user, 12-07: "who is this Run ?? i need more
+    // information on each job")
+    const more = (j, st) => {
+      const rows = [];
+      const scr = (String(j.jobKey || "").match(/[\w.-]+[\\/][\w.-]+\.py\b|[\w.-]+\.py\b/g) || []).pop() || "";
+      const about = String(j.about || "").split(/(?<=\.)\s/)[0].slice(0, 220);
+      if (st === "run" && j.now) rows.push(`<span><b>Now:</b> ${esc(j.now)}</span>`);
+      if (st !== "run" && j.now) rows.push(`<span><b>Why it waits:</b> ${esc(j.now.replace(/^Not using the PC right now[.:]\s*/, ""))}</span>`);
+      if (scr || about) rows.push(`<span><b>Job:</b> ${esc(scr)}${about ? " — " + esc(about) : ""}</span>`);
+      // how many CPU cores it uses this second (the user, 12-07: "nao mostra mais quantos cores do CPU cada processo esta usando eu
+      // pedi mais informação não menos")
+      const pc = (j.facts || []).find(f => f[0] === "Using the PC now");
+      rows.push(`<span><b>CPU:</b> ${pc ? esc(pc[1]) : "0 cores: not using the PC right now"}</span>`);
+      // the graphics card's memory it holds (the user, 12-10: "deveria colocar quando esse processo novo gasta de Vram tbm")
+      const gc = (j.facts || []).find(f => f[0] === "Graphics card now");
+      rows.push(`<span><b>Graphics card:</b> ${gc ? esc(gc[1]) : "not using it"}</span>`);
+      const when = [j.started ? `started ${j.started}` : "", j.running ? `running ${j.running}` : ""].filter(Boolean).join(", ");
+      if (when) rows.push(`<span>${esc(when)}</span>`);
+      return rows.length ? `<div class="qinfo">${rows.join("")}</div>` : "";
+    };
+    const workerLine = j => {
+      const label = [j.unit, j.act || j.action || j.kind, j.what || j.short, j.now].filter(Boolean);
+      const count = j.total ? num(j.done ?? 0) + " / " + num(j.total) + " " + (j.label || "") :
+        running(j) ? "Awaiting measured progress" : "Waiting";
+      return '<div class="worker-progress">' + esc([...new Set(label)].join(" · ")) +
+        '<div' + (running(j) && j.pid ? ' data-frame-pid="' + esc(j.pid) + '"' : '') + '>' + esc(count) + '</div></div>';
+    };
+    const qcard = (g, i) => {
+      const ms = g.members, j = ms.find(running) || ms.find((m) => !m.held) || ms[0];
+      const keys = ms.map((m) => m.jobKey).filter(Boolean), allHeld = ms.every((m) => m.held);
+      const st = allHeld ? ["held", "Held"] : ms.some(running) ? ["run", "Working"] : ["wait", "Waiting"];
+      const act = j.act || "";
+      const small = ms.length > 1 ? `${ms.length} steps, one after another` : ((/^(Mattes|Cuts|Moves): /.exec(j.what || "") || [])[1] || j.what);
+      const steps = ms.length > 1 ? `<div class="qparts">` + ms.map((m, n) => `<span class="qpart ${running(m) ? "now" : m.held ? "bad" : "wait"}">` +
+        `${n + 1}. ${esc(stepName(m))}</span>`).join("") + `</div>` : "";
+      const k = esc(JSON.stringify(keys));
+      return `<li class="qcard ${st[0]}" ${keys.length ? `draggable="true" data-keys="${k}"` : ""}>` +
+        `<span class="qgrip" aria-hidden="true">${keys.length ? ICON.grip : ""}</span><span class="qnum">${i + 1}</span>` +
+        `<span class="qname"><b>${esc(g.unit)}</b><small>${esc(small)}</small>${info(j, running(j) ? "run" : "wait") ? `<em>${esc(info(j, running(j) ? "run" : "wait"))}</em>` : ""}</span>` +
+        (act ? `<span class="qact ${actCls(act) === "mfu" ? "matte" : actCls(act) === "forge" ? "cook" : actCls(act)}">${window.pixArt(actCls(act))}${esc(act)}</span>` : "") +
+        `<span class="qst ${st[0]}">${st[1]}</span>` +
+        // working: pause (held at once); held or waiting: play = runs NOW, first in the line (the user, 12-07: "clicando play e nada acontecer")
+        (keys.length ? (st[0] === "run"
+          ? `<button class="hold qhold" data-keys="${k}" data-on="1" title="Pause">${ICON.pause}</button>`
+          : `<button class="hold qhold" data-keys="${k}" data-play="1" title="Run now">${ICON.play}</button>`) : `<span></span>`) +
+        // Apagar (the user, 12-11: "eu preciso poder apagar coisa", "por isso eu preciso organizar os cards"): the job stops and leaves the line
+        (keys.length ? `<button class="qdel qhold" data-keys="${k}" data-unit="${esc(g.unit)}" title="Apagar este card">${ICON.trash}</button>` : `<span></span>`) +
+        ms.map(workerLine).join("") + parts(j) + more(j, st[0]) +
+        // the progress, big, as before (the user, 12:52 PM: "essa merda não mostra mais o progresso"): frames done of all, %, end time
+        // only a bar that moves (the user: "barra que não se mexe não é barra"): a run with 1 part (a cut writes its frames at the end) has none
+        // EVERY card, ALWAYS, a progress bar (the user, 12-11 3:30 AM: "eu quero ver barra de progresso todos os cards sempre sempre
+        // sempre"): a waiting card shows where it stands (0% until it starts), a running one moves
+        `<div class="qprog"><div class="bar ${running(j) ? "moving" : ""}"><i style="width:${Math.max(0, Math.min(100, j.pct || 0))}%"></i></div>` +
+          `<div class="qprog-text"><span>${j.total ? `<b>${num(j.done || 0)}</b> of ${num(j.total)} ${esc(j.label || "")}` : running(j) ? "working" : "not started yet"}</span>` +
+          `<span><b>${j.pct || 0}%</b>${(j.finishAt || fact(j, "Done at about")) ? ` · done about ${esc(j.finishAt || fact(j, "Done at about"))}` : ""}</span></div></div>` +
+        `</li>`;
+    };
+    // what runs now, each with its status and bar, between the cook and the line (the user, 12-11 4:55 AM: "mudei pra cut e eles nao
+    // mostram cards the status"; "no topo não, tem que ser como sempre foi"; "deixa entre o line e o cook"): read only, his line keeps
+    // HIS order and every card stays in it where he put it
+    const runs = all.filter((j) => running(j) && (j.pid || j.act));
+    if (runs.length) html += `<section class="block"><div class="block-head"><h2>Running now <span class="tag">${runs.length}</span></h2>` +
+      `<span class="hint">what is working this moment; its card stays in the line below, where you put it</span></div><ol class="qboard">` +
+      runs.map((j) => {
+        const pct = Math.max(0, Math.min(100, j.pct ?? (j.total ? Math.round(100 * (j.done || 0) / j.total) : 0)));
+        // the action's picture on the running card too (the user, 12-15: "devolve o icone de cooking")
+        const ra = j.act || j.action || "", rc = actCls(ra);
+        return `<li class="qcard live" style="display:block"><div><b>${esc(j.unit || "")}</b> <span class="hint">— ${esc(ra)}` +
+          `${j.jobPos != null ? ` · #${j.jobPos + 1} in the line` : ""}</span>` +
+          (rc ? ` <span class="qact ${rc === "mfu" ? "matte" : rc === "forge" ? "cook" : rc}">${window.pixArt(rc)}${esc(ra)}</span>` : "") + `</div>` +
+          workerLine(j) +
+          `<div class="qprog"><div class="bar moving"><i style="width:${pct}%"></i></div>` +
+          `<div class="qprog-text"><span>${j.total ? `<b>${num(j.done || 0)}</b> of ${num(j.total)} ${esc(j.label || "")}` : "working"}</span>` +
+          `<span><b>${pct}%</b>${(j.finishAt || fact(j, "Done at about")) ? ` · done about ${esc(j.finishAt || fact(j, "Done at about"))}` : ""}</span></div></div></li>`;
+      }).join("") + `</ol></section>`;
+    // a job whose mattes are done and only its cut is left goes to its own CUT LINE, never in the matte line's way (the user, 12-11 7:25 AM:
+    // "ele tem que ir para a fila de cortes, não fica embaçando"); the order inside each line is still his
+    const isCut = (g) => {
+      const ms = g.members, j = ms.find(running) || ms.find((m) => !m.held) || ms[0];
+      return j.kind === "cut" || /^cut/i.test(j.act || "") || /^(run: )?cut\b/i.test(j.jobKey || "");
+    };
+    const mGroups = groups.filter((g) => !isCut(g)), cGroups = groups.filter(isCut);
+    html += `<section class="block"><div class="block-head"><h2>MATTES <span class="tag">${mGroups.length}</span></h2><span class="hint">drag a card to change the order; the pause button holds a job</span></div>` +
+      (mGroups.length ? `<ol class="qboard qline">${mGroups.map(qcard).join("")}</ol>` : `<div class="empty">Nothing in line.</div>`) + `</section>`;
+    html += `<section class="block"><div class="block-head"><h2>CORTES <span class="tag">${cGroups.length}</span></h2><span class="hint">only the cut is left (its mattes are done); they cut in the cut hour</span></div>` +
+      (cGroups.length ? `<ol class="qboard qline">${cGroups.map(qcard).join("")}</ol>` : `<div class="empty">Nothing waiting to be cut.</div>`);
+    // the end of the same line: what finished, newest first, same cards, dimmed (saved for good on disk; shown 20 more at a time)
+    // one card per unit + action + finish time; the moves (the key's last part: "cut|...cut-cine-media.json|heal,turn-back") as chips
+    const done = [], byDone = {};
+    for (const v of ((d.saved || {}).items || []).filter((v) => v.group === "done")) {
+      const k = [v.unit, v.what, v.side, v.why].join("|");
+      if (!byDone[k]) { byDone[k] = {...v, moves: []}; done.push(byDone[k]); }
+      for (const m of String((v.key || "").split("|")[2] || "").split(",").filter(Boolean))
+        if (!byDone[k].moves.includes(m)) byDone[k].moves.push(m);
+    }
+    const shown = Number(openState.get("line-done:n")) || 20;
+    // closed unless he opens it (the user: "DONE TEM QUE FICAR FECHADO PADRÃO"); a click on its bar opens or closes it
+    if (done.length) html += `<details class="qdone" data-key="line-done"${isOpen("line-done", false) ? " open" : ""}>` +
+      `<summary class="qdone-head">Done <span class="tag ok">${num(done.length)}</span><span class="chev">›</span></summary><ol class="qboard">` +
+      done.slice(0, shown).map((v) => `<li class="qcard done"><span class="qgrip"></span><span class="qnum">${ICON.check}</span>` +
+        `<span class="qname"><b>${esc(v.unit || "")}</b><small>${esc(v.what || "")}</small>${v.side ? `<em>${esc(v.side)}${v.why ? " · " + esc(v.why) : ""}</em>` : ""}</span>` +
+        `<span></span><span class="qst ok">Done</span><span></span>` +
+        (v.moves.length ? `<div class="qparts">${v.moves.map((m) => `<span class="qpart done">${esc(m)}</span>`).join("")}</div>` : "") +
+        `</li>`).join("") + `</ol>` +
+      (done.length > shown ? `<button class="qmore" data-more="line-done">Show more</button>` : "") + `</details>`;
+    html += `</section>`;
     // keep the folds as the person left them while the page is redrawn
     app.querySelectorAll("details").forEach((x) => { x.dataset.rendering = "1"; });
     app.innerHTML = html;
+    // ONE line, nothing apart (the user, 12:46 PM: "eu nunca entendi o que é essa merda, por que ela é diferente do resto, por que não é
+    // tudo uma única fila"): the old saved list is gone from the page; what ended is the end of the same line, below (see doneCards)
+    savedBlock.hidden = true;
+    notesBox.hidden = true;     // the sessions' notes are no line either
+    return;
+    notesBox.querySelectorAll("details").forEach((x) => { x.dataset.rendering = "1"; });
+    notesBox.innerHTML = d.notes ? `<section class="block">` + fold("notes", "Notes the sessions wrote", `updated ${esc(d.notes.updated)}`,
+      `<div class="md">${markdown(d.notes.text)}</div>`, false) + `</section>` : "";
   }
 
-  app.addEventListener("click", (e) => {
-    const b = e.target.closest("[data-show]");
-    if (b) { e.preventDefault(); openState.set(b.dataset.show, true); if (data) render(data); }
+  // drag a card of the line board onto another: it goes right before or after it, saved in the app's order at once
+  // a card is a character's whole job (data-keys: its scripts in order): all of them move together, in their order
+  let dragSrc = null;
+  window.__dragging = () => dragSrc !== null;
+  const keysOf = (el) => { try { return JSON.parse(el.dataset.keys || "[]"); } catch (e) { return []; } };
+  const post = (url, body) => fetch(url, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+  const clearMarks = () => document.querySelectorAll(".qcard.drop-before, .qcard.drop-after")
+    .forEach((x) => x.classList.remove("drop-before", "drop-after"));
+  document.addEventListener("dragstart", (e) => {
+    const c = e.target.closest && e.target.closest(".qcard[draggable]");
+    if (!c) return;
+    dragSrc = c;
+    c.classList.add("dragging");
+    e.dataTransfer.effectAllowed = "move";
+    e.dataTransfer.setData("text/plain", c.dataset.keys || "");
+  });
+  document.addEventListener("dragend", () => {
+    dragSrc = null; clearMarks();
+    document.querySelectorAll(".qcard.dragging").forEach((x) => x.classList.remove("dragging"));
+  });
+  document.addEventListener("dragover", (e) => {
+    const c = dragSrc && e.target.closest && e.target.closest(".qcard[draggable]");
+    if (!c || c === dragSrc) return;
+    e.preventDefault();
+    const r = c.getBoundingClientRect(), after = e.clientY > r.top + r.height / 2;
+    clearMarks();
+    c.classList.add(after ? "drop-after" : "drop-before");
+  });
+  // a card dragged near the window's top or bottom edge scrolls the page (the user, 12-07: the 11th card "não me permite mover": a long
+  // line, the top out of sight, and the card could only be dropped next to its neighbours at the end)
+  document.addEventListener("dragover", (e) => {
+    if (!dragSrc) return;
+    e.preventDefault();
+    const edge = 110, h = window.innerHeight;
+    if (e.clientY < edge) window.scrollBy(0, -Math.ceil((edge - e.clientY) / 4));
+    else if (e.clientY > h - edge) window.scrollBy(0, Math.ceil((e.clientY - (h - edge)) / 4));
+  });
+  document.addEventListener("drop", async (e) => {
+    const c = dragSrc && e.target.closest && e.target.closest(".qcard[draggable]");
+    if (!c || c === dragSrc) return;
+    e.preventDefault();
+    const after = c.classList.contains("drop-after"), src = dragSrc, mine = keysOf(src), theirs = keysOf(c);
+    c.parentNode.insertBefore(src, after ? c.nextSibling : c);      // the card moves at once; the numbers follow
+    c.parentNode.querySelectorAll(".qnum").forEach((n, i) => { n.textContent = i + 1; });
+    dragSrc = null; clearMarks();
+    // the line becomes exactly what the page shows now, every card's scripts top to bottom, in one write (the user, 12-07: "essa
+    // fila fica bugando toda vez mudo alguma ordem": the card was placed next to one script of the target and jumped on the redraw)
+    if (mine.length && theirs.length) {
+      // both lines (mattes, then cuts), so a drag in one never drops the other's cards from his order
+      const shown = [...document.querySelectorAll(".qline .qcard[data-keys]")].flatMap(keysOf);
+      window.__dropOrder = {keys: shown, at: Date.now()};
+      await post("/api/move", {keys: mine, shown});
+    }
+    setTimeout(() => refresh(true), 1500);
   });
 
+  // the user's own hand on the line (2026-12-05: "EU ESCOLHO A FILA E A ORDEM E A PRIORIDADE"): move a job, start the lost ones
+  document.addEventListener("click", async (e) => {
+    const mv = e.target.closest("button.mv");
+    if (mv) {
+      e.preventDefault();
+      mv.disabled = true;
+      await fetch("/api/move", {method: "POST", headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({lane: mv.dataset.lane, key: mv.dataset.key, how: mv.dataset.how})});
+      setTimeout(() => refresh(true), 2500);
+      return;
+    }
+    const db = e.target.closest("button.qdel");
+    if (db) {
+      e.preventDefault();
+      if (!confirm(`Apagar o card "${db.dataset.unit}"?\n\nO trabalho dele para e o card sai da fila. Nada no disco é apagado.`)) return;
+      const card = db.closest(".qcard");
+      if (card) card.remove();
+      await post("/api/remove", {keys: keysOf(db)});
+      setTimeout(() => refresh(true), 800);
+      return;
+    }
+    const hb = e.target.closest("button.hold");
+    if (hb) {
+      e.preventDefault();
+      // the card changes on the click itself (the user, 12-07: "não tão travados"), then the app confirms
+      const card = hb.closest(".qcard"), pill = card && card.querySelector(".qst"), keys = hb.dataset.keys ? keysOf(hb) : [hb.dataset.key];
+      const play = hb.dataset.play === "1";
+      if (card) {
+        card.classList.remove("run", "wait", "held");
+        card.classList.add(play ? "run" : "held");
+        if (pill) { pill.className = "qst " + (play ? "run" : "held"); pill.textContent = play ? "Starting" : "Held"; }
+        hb.innerHTML = play ? window.QICON.pause : window.QICON.play;
+        hb.title = play ? "Pause" : "Run now";
+        if (play) { delete hb.dataset.play; hb.dataset.on = "1"; } else { delete hb.dataset.on; hb.dataset.play = "1"; }
+        // the card stays where it is under the mouse (it moved to the top at once and the next card slid under the cursor, so a second
+        // click played the wrong job: the user, 12-07 10:17 PM); it goes to the top when the mouse leaves the line
+      }
+      if (play) await post("/api/play", {keys});
+      else for (const key of keys) await post("/api/hold", {key, on: true});
+      setTimeout(() => refresh(true), 600);
+      setTimeout(() => refresh(true), 3000);
+      return;
+    }
+    const hourBtn = e.target.closest && e.target.closest("#hourSwitch");
+    if (hourBtn) {                     // the hour button: matte hour <-> cut hour, nothing running stops
+      e.preventDefault();
+      hourBtn.disabled = true;
+      window.__hourWant = {mode: hourBtn.dataset.to, at: Date.now()};
+      if (data) render(data);
+      await post("/api/mode", {mode: window.__hourWant.mode});
+      lastRender = 0;
+      setTimeout(() => refresh(true), 500);
+      return;
+    }
+    if (e.target.id === "cookNow") {   // the Cook button: one cook of everything ready to cook
+      e.preventDefault();
+      e.target.disabled = true;
+      e.target.textContent = "starting the cook…";
+      // its card in the line at once, on the click (the user, 12-08: "eu pedi para o cartão de fila aparecer na hora que for iniciado");
+      // the app's own card replaces it on the next reading, a second later
+      const board = document.querySelector(".qboard");
+      if (board && !board.querySelector(".qcard.cook-now")) {
+        const li = document.createElement("li");
+        li.className = "qcard run cook-now";
+        li.innerHTML = `<span class="qgrip"></span><span class="qnum">1</span><span class="qname"><b>Cook</b><small>packing everything ready to cook into the game</small></span>` +
+          `<span class="qact cook">${window.pixArt("cook")}Cook</span><span class="qst run">Starting</span><span></span>`;
+        board.insertBefore(li, board.firstElementChild);
+        board.querySelectorAll(".qnum").forEach((n, i) => { n.textContent = i + 1; });
+      }
+      // a click that never reached the app says so on the button (the user, 12-11 7:45 AM: "já apertei cook 28984948 vezes e não sai
+      // de lá": no Cook reached the app after 2:42 AM, and the button said nothing)
+      let j = {};
+      try {
+        const r = await post("/api/cook", {});
+        j = await r.json().catch(() => ({why: `the app answered ${r.status}`}));
+      } catch (err) {
+        j = {why: "the click did not reach the app; press again"};
+      }
+      e.target.disabled = false;
+      e.target.textContent = j.started ? "Cook started" : (j.why || "could not start");
+      lastRender = 0;
+      setTimeout(() => refresh(true), 1200);
+      setTimeout(() => refresh(true), 4000);
+      return;
+    }
+    if (e.target.id === "relaunchLost") {
+      e.preventDefault();
+      e.target.disabled = true;
+      e.target.textContent = "starting…";
+      await fetch("/api/relaunch-lost", {method: "POST", headers: {"Content-Type": "application/json"}, body: "{}"});
+      setTimeout(() => refresh(true), 3000);
+    }
+  });
+
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-show]");
+    if (b) { e.preventDefault(); openState.set(b.dataset.show, true); saveView(); if (data) render(data); return; }
+    const m = e.target.closest("[data-more]");
+    if (m) {
+      e.preventDefault();
+      const key = m.dataset.more;
+      openState.set(key + ":n", (Number(openState.get(key + ":n")) || PAGE) + PAGE);
+      saveView();
+      if (data) render(data);
+    }
+  });
+  search.addEventListener("input", () => { query = search.value; saveView(); if (data) renderSaved(data.saved); });
+
+  let overBoard = false, lastRender = 0, pendingRender = false;
+  document.addEventListener("mouseover", (e) => { overBoard = !!(e.target.closest && e.target.closest(".qboard")); });
+  document.addEventListener("mouseleave", () => { overBoard = false; });
+  document.addEventListener("mouseout", (e) => {
+    if (!e.relatedTarget || !(e.relatedTarget.closest && e.relatedTarget.closest(".qboard"))) {
+      overBoard = false;
+      if (pendingRender && data && !(window.__dragging && window.__dragging())) { render(data); lastRender = Date.now(); pendingRender = false; }
+    }
+  });
   async function refresh(force) {
-    if (document.hidden && !force) return;   // nobody is looking: no reads until the page is shown again
+    // every 10 s, seen or not (the user, 2026-11-29: "ele atualiza quando quer aleatoriamente": a window behind another one counts as
+    // hidden, and skipping those reads made the updates look random); the reader answers in under a second from this PC
     try {
       const r = await fetch("/api/status", { cache: "no-store" });
       if (!r.ok) throw new Error("HTTP " + r.status);
       data = await r.json();
+      if (data.page && pageVersion && data.page !== pageVersion) {   // the app changed: show the new page, where he was
+        try { sessionStorage.setItem(SAVE_KEY + ".scroll", String(window.scrollY || 0)); } catch (e) { }
+        saveView();
+        location.reload();
+        return;
+      }
+      pageVersion = pageVersion || data.page;
       lastOk = data.nowFull || data.now;
+      lastAt = Date.now();
       live.classList.remove("off");
       updated.textContent = `Updated ${lastOk}`;
+      if (window.__dragging && window.__dragging()) return;   // never redraw under a card he is dragging
+      // never redraw the line while the mouse is on it (the user, 12-07 10:17 PM: he pressed Neera's play and the redraw had moved the
+      // Summon Update Pack card under the mouse: "eu quero controlar pelo app"); at most 60 s, then it redraws
+      if (overBoard && Date.now() - lastRender < 60000) { pendingRender = true; return; }
       render(data);
+      lastRender = Date.now();
+      pendingRender = false;
+      if (scrollBack) { window.scrollTo(0, scrollBack); scrollBack = null; }
     } catch (err) {
       live.classList.add("off");
       updated.textContent = lastOk ? `Can't reach the status reader (last update ${lastOk})` : "Can't reach the status reader";
     }
   }
+  let frameBusy = false;
+  async function refreshFrames() {
+    if (frameBusy || !document.querySelector("[data-frame-pid]")) return;
+    frameBusy = true;
+    try {
+      const response = await fetch("/api/frames", {cache:"no-store",signal:AbortSignal.timeout(2500)});
+      if (!response.ok) return;
+      const rows = await response.json();
+      for (const el of document.querySelectorAll("[data-frame-pid]")) {
+        const reports = rows[el.dataset.framePid];
+        if (!reports?.length) continue;
+        el.replaceChildren();
+        for (const f of reports) {
+          const line = document.createElement("div");
+          line.textContent = [f.unit,f.move,f.stage].filter(Boolean).join(" · ");
+          el.append(line);
+          if (f.total > 0 && Number.isFinite(f.done)) {
+            line.textContent += " · Frame " + f.done + " / " + f.total;
+            const bar = document.createElement("progress");
+            bar.max = f.total; bar.value = f.done;
+            el.append(bar);
+          }
+        }
+      }
+    } catch {} finally { frameBusy = false; }
+  }
   refresh(true);
-  timer = setInterval(() => refresh(false), 15000);
+  setInterval(refreshFrames, 400);
+  timer = setInterval(() => refresh(false), 10000);
+  // how old the shown data is, every second (the user, 11-30 2:16 AM: "essa bagaça nao esta atualizando"): a page the browser slowed down
+  // or an old copy says so in red, never shows old numbers as if they were now
+  setInterval(() => {
+    if (!lastAt) return;
+    const s = Math.round((Date.now() - lastAt) / 1000);
+    const stale = s > 30;
+    live.classList.toggle("off", stale);
+    updated.textContent = stale ? `Not updated for ${s} s: press F5 (last ${lastOk})` : `Updated ${lastOk} · ${s} s ago`;
+  }, 1000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(true); });
+})();
+</script>
+<script>
+(() => {
+  const availability = document.getElementById("forgeForUAvailability");
+  const activity = document.getElementById("forgeForUActivity");
+  const icon = document.getElementById("forgeForUIcon");
+  icon.innerHTML = window.pixArt("forge");
+  const labels = {
+    "image.generate": "Generate image", "image.transform": "Variation",
+    "image.inpaint": "Edit region", "image.outpaint": "Expand borders",
+    "image.upscale": "Upscale", "image.matte": "MateforU transparency", "video.generate": "Image-to-video"
+  };
+  async function forgeStatus() {
+    try {
+      const response = await fetch("http://127.0.0.1:8765/status-app/", {
+        cache: "no-store", signal: AbortSignal.timeout(3000)
+      });
+      if (!response.ok) throw new Error("ForgeForU unavailable");
+      const state = await response.json();
+      availability.textContent = (state.worker_online ? "Worker online" : "Worker offline") +
+        (state.mateforu ? " · MateforU available" : "") +
+        (state.ember_governor ? " · Shared queue" : "");
+      const current = state.current;
+      const pending = Number(state.counts.queued ?? 0);
+      const waiting = state.gpu?.state === "waiting_for_ember_turn" && current?.status === "validating";
+      icon.classList.toggle("on", !!current && !waiting);
+      activity.textContent = current
+        ? (labels[current.operation] ?? current.operation) + " · " +
+          (waiting ? "Waiting for the Status App turn" : current.status + " · " + current.progress + "%") +
+          " · " + pending + " queued"
+        : pending + " queued";
+    } catch {
+      availability.textContent = "ForgeForU offline";
+      icon.classList.remove("on");
+      activity.textContent = "";
+    } finally {
+      setTimeout(forgeStatus, 5000);
+    }
+  }
+  forgeStatus();
 })();
 </script>
 </body>

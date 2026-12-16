@@ -73,6 +73,16 @@ float3 ceilingAt(MeshFrame f, float3 dir, float pixelAngle) {
   const float width = push.roomRadius > 0.0 ? 2.0 * push.roomRadius : push.ceilingTile;
   const float2 size = float2(width, width * float(th) / max(float(tw), 1.0));
   float2 m = (hit - push.roomCentre) / size + 0.5;
+  // Negative roomEye carries ceilingPanoramaLocked without changing the push layout.
+  // Other rooms retain their planar projection.
+  if (push.roomEye < 0.0) {
+    // The panorama's exact azimuth, angular span and mirrored repeat: 1:1 yaw motion.
+    float azimuth = atan2(dir.z, dir.x) - push.fitB.x;
+    azimuth -= 2.0 * kPi * round(azimuth / (2.0 * kPi));
+    m.x = 0.5 + azimuth / radians(max(push.fitB.z, 1.0)) + push.roomEye + 1.0;
+    // Retain height/pitch perspective, independent of camera orbit position.
+    m.y = 0.5 + t * length(dir.xz) / size.y;
+  }
   m -= 2.0 * floor(m * 0.5);  // mirrored repeat: 0..2 -> 0..1..0
   m = float2(m.x <= 1.0 ? m.x : 2.0 - m.x, m.y <= 1.0 ? m.y : 2.0 - m.y);
   const float footprint = t * pixelAngle / max(dir.y, 0.05);
@@ -248,7 +258,9 @@ float4 backgroundAt(MeshFrame f, uint2 pixel) {
     // real sky shows wherever the image is clear, through its smoke where it is half clear; no matte by colour.
     // A room with a drawn ceiling (the tavern: the Atmosfera OFF, the user, 2026-10-22: "é para essa merda se comportar como todos os outros
     // mapas") takes this same path without the sky: the view direction from the camera, the ceiling where the sky would be, no air.
-    if ((push.backgroundMode == 2 || push.backgroundMode == 3 || push.backgroundMode == 4) && (f.atmosphere != 0 || push.ceilingTexture != kNoTexture)) {
+    const bool enclosedPanoramaWithGround = push.backgroundMode == 3 && push.planeTexture != kNoTexture;
+    if ((push.backgroundMode == 2 || push.backgroundMode == 3 || push.backgroundMode == 4) &&
+        (f.atmosphere != 0 || push.ceilingTexture != kNoTexture || enclosedPanoramaWithGround)) {
       // The painting aligned to the sky (the user, 2026-10-19: "alinhar essas imagens de fundo com o céu ... cortando a parte
       // inferior da imagem para a parte com fumaça ficar visível abaixo do sol"): its horizon row pinned to the world's horizon,
       // its rows at their own angular scale (no stretch), the band below the horizon cut at `bottom` (the cracked ground goes;
@@ -267,7 +279,6 @@ float4 backgroundAt(MeshFrame f, uint2 pixel) {
         dirNext = viewDirection(f, float2(pixel) + float2(1.5, 0.5));
       }
       const float pixelAngle = length(dirNext - dir);
-      const float airShare = air ? 1.0 : 0.0;  // the sky's horizon haze: none without the air
       // The painting's horizon row sits at `fitB.w` degrees of elevation (below the real horizon: the scenery lower than the board's
       // eye line); rows above it at the painting's angular scale; below it, the kept band (to `bottom`) reaches `bottomDegrees`
       // further down (the user, 2026-10-19: "use the whole image and just add atmosphere and sky on the top layer": bottom = 1).
@@ -285,11 +296,13 @@ float4 backgroundAt(MeshFrame f, uint2 pixel) {
       const float v = elevation >= 0.0 ? horizon - elevation / radians(max(push.fitA.z, 1.0)) : horizon + below * (bottom - horizon);
       // What fills the painting's matted sky: the real sky above the real horizon; below it (down to the painting's ridge) the
       // sky's own horizon colour, never the sky table's dark ground.
-      float3 skyHorizon = 0.0, sky = 0.0;
+      float3 sky = 0.0;
       if (air) {
-        const float3 horizonDir = normalize(float3(dir.x, 0.002, dir.z));
-        skyHorizon = skyRadiance(a, horizonDir) * a.skyScale * f.exposure;
-        sky = lerp(skyHorizon, skyBackground(f, pixel), smoothstep(-0.004, 0.012, realElevation));
+        // Continue the sky through transparent scenery below the horizon
+        // without drawing a constant-colour strip from a single horizon sample.
+        const float3 reflectedDir = float3(dir.x, max(abs(dir.y), 0.002), dir.z);
+        const float3 lowerSky = skyRadiance(a, normalize(reflectedDir)) * a.skyScale * f.exposure;
+        sky = lerp(lowerSky, skyBackground(f, pixel), smoothstep(0.0, 0.012, realElevation));
       }
       if (push.ceilingTexture != kNoTexture) sky = ceilingAt(f, dir, pixelAngle);  // a room: its drawn ceiling, never the sky
       if (v < 0.0) {
@@ -319,10 +332,9 @@ float4 backgroundAt(MeshFrame f, uint2 pixel) {
       if (push.backgroundMode == 3 && push.ceilingTexture != kNoTexture && skyTop > 0.0 && ceilingHit(f, dir)) scene = smoothstep(skyTop - 0.015, skyTop + 0.015, v);
       if (push.backgroundMode == 4) scene = paintSample.a;                         // its own alpha: clear sky = the real sky
       float3 color = lerp(sky, paint, scene);
-      // Below the kept band: the bottom row fades into the sky's own horizon colour; a thin haze on the seam.
-      // (a painting kept whole ends at its last row and stays there; a cut one fades into the horizon colour)
-      if (bottom < 0.999 && v > bottom - 0.08) color = lerp(color, skyHorizon, airShare * smoothstep(bottom - 0.08, bottom + 0.15, v));
-      color = lerp(color, skyHorizon, airShare * 0.3 * exp(-abs(elevation) / radians(1.0)));
+      if (air && bottom < 0.999 && v > bottom - 0.08) {
+        color = lerp(color, sky, smoothstep(bottom - 0.08, bottom + 0.15, v));
+      }
       // The ground around the board: a real flat plane under it (planeY) carrying the map's top-down ground image (planeTexture:
       // the user's own art, e.g. content/backdrops/aldeia-ground-v01.jpg; the user: "AldeiaGround ... for the top view"), its
       // width `planeTile` world units, mirrored at its edges so copies meet without a seam; the painting takes over where the
@@ -343,9 +355,6 @@ float4 backgroundAt(MeshFrame f, uint2 pixel) {
           const float footprint = t * pixelAngle / max(-dir.y, 0.05);
           const float lod = max(log2(footprint / (size.x / float(max(tw, 1u)))), 0.0);
           float3 ground = tile.SampleLevel(s, m, lod).rgb;
-          // Distance haze into the horizon colour, and the hand-over to the painting where the plane lies far.
-          // (Tática, planeFar huge: the camera stands far above, the image is seen as it is, no haze)
-          if (push.planeFar < 1.0e8) ground = lerp(ground, skyHorizon, airShare * 0.55 * (1.0 - exp(-t / 1200.0)));
           // Only where the view looks clearly down (10-25 deg): the low views the user approved, whose rays below the horizon
           // stay within a few degrees of it, keep the painting exactly as it was.
           const float far = max(smoothstep(push.planeFar * 0.55, push.planeFar, t), 1.0 - smoothstep(radians(push.planeFrom), radians(push.planeFrom * 2.5), -realElevation));
@@ -446,7 +455,7 @@ void CSResolve(uint2 pixel : SV_DispatchThreadID) {
   float4 clipPos[3];
   [unroll] for (uint k = 0; k < 3; ++k) {
     v[k] = loadVertex(mesh, loadClusterVertex(mesh, cluster.vertexOffset + t[k]));
-    world[k] = transformPoint(inst, v[k].position);
+    world[k] = transformWindPoint(f, inst, mesh, cluster, v[k]);  // (a plant leaned by the wind, as the mesh shader drew it)
     clipPos[k] = mul(float4(world[k], 1.0), f.viewProjection);
   }
   const float2 ndc = (float2(pixel) + 0.5) / f.screenSize * 2.0 - 1.0;
@@ -473,6 +482,7 @@ void CSResolve(uint2 pixel : SV_DispatchThreadID) {
   const float2 materialUv = flipbookUv(uv, m.flags, inst.pad);
   const float2 materialUvDx = flipbookGradient(uvDx, m.flags);
   const float2 materialUvDy = flipbookGradient(uvDy, m.flags);
+  if ((inst.flags & kInstanceWindPainted) != 0) vertexColor.rgb = 1.0;  // (its colours are the wind's values, wind.hlsli: no tint)
   float4 baseColor = m.baseColor * vertexColor;
   if (m.baseColorTexture != kNoTexture)
     baseColor *= gTextures[NonUniformResourceIndex(m.baseColorTexture)].SampleGrad(s, materialUv, materialUvDx, materialUvDy);

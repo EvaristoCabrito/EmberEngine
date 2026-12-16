@@ -187,6 +187,25 @@ float sporePoint(float2 p, float seed, float size, float fill, float wanderAmp) 
   return v;
 }
 
+// Um ponto de fauna (olhos e criaturas do Submundo): quase parado no seu lugar, aparece e some devagar e pisca curto, cada um
+// num ritmo só seu. `fill` = a fração das células com ponto, `rate` = o ritmo geral de piscar.
+float faunaPoint(float2 p, float seed, float size, float fill, float rate) {
+  const float2 cell = floor(p - 0.5);
+  float v = 0.0;
+  [unroll] for (int j = 0; j <= 1; ++j)
+    [unroll] for (int i = 0; i <= 1; ++i) {
+      const float2 c = cell + float2(i, j);
+      if (hash21(c + seed) > fill) continue;
+      const float r = hash21(c * 5.3 + seed + 2.0);
+      const float2 pos = c + 0.5 + (float2(hash21(c * 1.7 + seed), hash21(c * 2.3 + seed + 4.0)) - 0.5) * 0.8;
+      const float shown = smoothstep(0.2, 0.6, 0.5 + 0.5 * sin(push.time * rate * (0.12 + r * 0.25) + r * 40.0));
+      const float blink = 1.0 - smoothstep(0.90, 0.97, frac(push.time * rate * (0.07 + r * 0.19) + r * 9.0));
+      const float sz = size * (0.6 + 0.8 * hash21(c * 3.1 + seed));
+      v += (1.0 - smoothstep(0.0, sz, length(p - pos))) * shown * blink;
+    }
+  return v;
+}
+
 // --- mapa-múndi ------------------------------------------------------------------------------------------------------------
 // A LUT de uma hora: uma faixa de 32 x 32 x 32 cores (1024 x 32: x = r + 32 b, y = g), lida em sRGB, duas fatias de azul misturadas.
 float3 lutAt(uint lut, float3 c) {
@@ -425,9 +444,24 @@ float4 underworldAt(float2 uv, float2 pixel, float2 texel) {
 //  20 waterTint rgb cor do reflexo na floração (teal / violeta), w respiração dos cogumelos de dia (0..1)
 //  21 spores    x escala (células sobre a pintura), y velocidade, z tamanho, w força; a mesma grade serve às criaturas
 //  22 creatures rgb cor das mariposas / vagalumes, w força (0 = sem)
+// O ciclo próprio dos seres vivos (o usuário, 2026-12-08, a "Parte 2: Submundo" colada de novo; WorldMapFx::underworldCycleParams):
+// quatro fases sobre o tempo total da campanha, cada fonte com a sua curva. L (13.y) passa a ser o brilho dos FUNGOS; mais:
+//   4 sporeC    rgb a cor da esporação (âmbar), w quanto os esporos tiram a visibilidade
+//   5 cyc       x o brilho da FLORA (0..1; < 0 = ciclo desligado: o look como era), y quantos pontos de fauna (fração das células),
+//               z o ritmo de piscar da fauna, w a faixa da superfície no topo da pintura (fração da altura: fora do ciclo, sem névoa)
+//   6 meetC     rgb a névoa onde a luz dos fungos e a do fogo se encontram (violeta), w 1 = o ciclo próprio ligado (0 = o look como era)
+//   8 faunaA    rgb os pontos vermelhos, w o brilho da fauna agora (a curva inversa x força)
+//   9 faunaB    rgb os pontos azul-profundo
+//  10 caveColor rgb a névoa de caverna apagada, w densidade
+//  11 caveShape x escala, y velocidade, z quanto a névoa pega a cor da luz mais próxima, w limiar da heurística
+//  13.w         a esporação (0..1)
 float4 underworldLook(float2 uv, float2 pixel, float2 texel) {
   const float4 hourMix = param(13), fungalC = param(14), plantC = param(15), winC = param(16), emberC = param(17), emberS = param(18);
   const float4 water = param(19), waterTint = param(20), spores = param(21), creatures = param(22);
+  const float4 sporeC = param(4), cyc = param(5), meetC = param(6), faunaA = param(8), faunaB = param(9);
+  const float4 caveColor = param(10), caveShape = param(11);
+  const bool cycle = meetC.w > 0.5 && cyc.x >= 0.0;
+  const float S = cycle ? hourMix.w : 0.0;
   const float L = hourMix.y;
   // Tremor de calor sobre as forjas e respiradouros: a pintura lida com um pequeno desvio ondulante, só dentro da máscara.
   float2 suv = uv;
@@ -457,7 +491,9 @@ float4 underworldLook(float2 uv, float2 pixel, float2 texel) {
   // As plantas que se alimentam do brilho: acendem só depois dos cogumelos perto delas, mais fracas e violeta.
   if (hasTex(2) && plantC.w > 0.0) {
     const float pl = texAt(push.tex2, uv).r;
-    const float feed = smoothstep(0.30, 0.70, haloLit);
+    // (no ciclo próprio a flora tem a sua curva e acende ANTES dos fungos, em manchas: cada pedaço no seu ponto da subida)
+    float feed = smoothstep(0.30, 0.70, haloLit);
+    if (cycle) feed = smoothstep(cell * 0.35, cell * 0.35 + 0.65, cyc.x);
     c += plantC.rgb * plantC.w * pl * feed;
   }
   // As janelas das casas dentro dos cogumelos: quentes contra a luz fria, com a floração, tremor leve.
@@ -487,18 +523,63 @@ float4 underworldLook(float2 uv, float2 pixel, float2 texel) {
       c += w * pow(glint, 2.0) * water.y * refl;
     }
   }
+  // A névoa de caverna (o ciclo próprio): úmida e lenta, entre as galerias, nos abismos e sobre a água; névoa de clima, nunca
+  // névoa de guerra (nada fica escondido por ela). Pega a cor da fonte de luz mais próxima: a dos fungos perto deles (apagada
+  // quando dormem), âmbar perto da cidade de fogo (sempre), violeta onde as duas se encontram. Nunca na faixa da superfície.
+  float caveM = 0.0;
+  if (cycle && caveColor.w > 0.0) {
+    if (hasMask()) caveM = maskAt(uv).r;  // if / else, nunca um ternário (ele lê os dois lados)
+    else {
+      const float3 s = src.rgb;
+      const float blueish = saturate((s.b - s.r * 1.05 + 0.02) * 12.0);
+      caveM = saturate((caveShape.w - luma(s)) / max(caveShape.w, 0.01)) * blueish;
+    }
+    if (hasTex(3)) caveM = max(caveM, texAt(push.tex3, uv).r * 0.6);
+    caveM *= smoothstep(cyc.w, cyc.w + 0.03, uv.y);
+    if (caveM > 0.002) {
+      const float2 drift = float2(push.time * caveShape.y, -push.time * caveShape.y * 0.6);
+      const float2 p = uv * caveShape.x + drift;
+      const float2 warp = quality() == 0u ? 0.0 : (noiseAt(p * 0.5 + drift * 0.3).gb - 0.5) * 1.2;
+      const float n = fbmQ(p + warp);
+      const float cave = caveM * saturate((n - 0.32) * 2.2) * caveColor.w;
+      const float3 near = fungalC.rgb * haloLit + emberC.rgb * emberHalo + meetC.rgb * 2.0 * min(haloLit, emberHalo);
+      const float3 caveLit = caveColor.rgb * (0.10 + 0.25 * L) + near * caveShape.z;
+      c = lerp(c, caveLit, saturate(cave));
+    }
+  }
   // Esporos à deriva sobre as Marchas (a máscara), na floração: partículas suaves, uma por célula, subindo devagar.
-  if (hasTex(4) && spores.w > 0.0 && L > 0.001) {
+  // No ciclo próprio: só na Esporação, na cor dela (âmbar), e a visibilidade cai pelos esporos (um véu que deriva), não pela falta
+  // de luz. Média: metade das partículas; baixa: só o véu.
+  if (hasTex(4) && spores.w > 0.0 && (cycle ? S > 0.001 : L > 0.001)) {
     const float m = texAt(push.tex4, uv).r;
     if (m > 0.002) {
       const float2 p = uv * spores.x + float2(push.time * spores.y * 0.3, -push.time * spores.y);
-      const float s = sporePoint(p, 3.0, spores.z, 1.0, 0.8);
-      c += fungalC.rgb * spores.w * m * s * L;
+      if (cycle) {
+        const float veil = m * S * sporeC.w * (0.55 + 0.45 * fbm2(uv * 9.0 + float2(push.time * spores.y, -push.time * spores.y * 0.5)));
+        c = lerp(c, sporeC.rgb * (0.10 + 0.5 * haloLit), saturate(veil));
+        if (quality() != 0u) c += sporeC.rgb * spores.w * m * sporePoint(p, 3.0, spores.z, quality() == 1u ? 0.5 : 1.0, 0.8) * S;
+      } else {
+        const float s = sporePoint(p, 3.0, spores.z, 1.0, 0.8);
+        c += fungalC.rgb * spores.w * m * s * L;
+      }
+    }
+  }
+  // A fauna (o ciclo próprio): pontos pequenos de luz, vermelhos e azul-profundo, dentro das áreas de fungos e de abismo, cada um
+  // piscando no seu ritmo; o inverso da flora e dos fungos (quase somem no Pico, são a única luz viva no Recolhimento). Média:
+  // metade dos pontos; baixa: nenhum.
+  if (cycle && quality() != 0u && faunaA.w > 0.001 && hasTex(0)) {
+    const float where = saturate(texAt(push.tex1, uv).r * 1.5 + caveM * 0.6);
+    if (where > 0.02) {
+      const float fill = cyc.y * (quality() == 1u ? 0.5 : 1.0);
+      const float2 p = uv * spores.x * 1.6;
+      const float a = faunaPoint(p, 7.0, spores.z * 0.45, fill, cyc.z);
+      const float b = faunaPoint(p + 31.7, 11.0, spores.z * 0.45, fill, cyc.z);
+      c += (faunaA.rgb * a + faunaB.rgb * b) * faunaA.w * smoothstep(0.02, 0.2, where);
     }
   }
   // Mariposas e vagalumes: juntam-se nos pontos mais brilhantes à noite (o halo fúngico), dispersam-se ao amanhecer (menos e
-  // mais longe dos focos quando L cai).
-  if (hasTex(0) && creatures.w > 0.0 && L > 0.001) {
+  // mais longe dos focos quando L cai). (O look de antes: com o ciclo próprio, a fauna acima.)
+  if (!cycle && hasTex(0) && creatures.w > 0.0 && L > 0.001) {
     const float gather = smoothstep(0.15, 0.6, haloLit);
     const float scatter = 1.0 - L;
     const float density = lerp(gather, texAt(push.tex1, uv).r * 0.3, scatter);

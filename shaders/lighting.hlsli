@@ -280,12 +280,8 @@ float probeRoom(MeshFrame f, float3 p) {
 
 // The sky's (or the hemisphere's) irradiance facing `n`: what lights every surface outside a room.
 float3 outsideIrradiance(MeshFrame f, float3 n, float3 position) {
-  if(rdr2On(f) && (f.cloudFlags&32u)==0) {
-    const float scale=probesAddress(f)!=0?f.exposure:vk::RawBufferLoad<float4>(loadAtmosphere(f).ambient).w;
-    return rdr2ProbeIrradiance(f,position,n,false)*scale;
-  }
   if (f.atmosphere != 0) {
-    if (probesAddress(f) == 0) return skyIrradiance(f, n);
+    if (!closedRoomMap(f)) return skyIrradiance(f, n);
     // A map with a room (Luz das janelas) sets the passes' ambient to 0 (the probes carry the sky inside): outside the room read the
     // sky's own unscaled irradiance (CSAmbient's second record, as probes.hlsl does) at the frame's exposure.
     const uint64_t sh = loadAtmosphere(f).ambient + 144u;
@@ -300,10 +296,15 @@ float3 outsideIrradiance(MeshFrame f, float3 n, float3 position) {
 float3 outsideIrradiance(MeshFrame f,float3 n){return outsideIrradiance(f,n,f.cameraPosition);}
 // `room` (probeRoom): 1 inside the room (its probes), 0 outside (the sky, as on any map: the yard a muralha rings, the
 // Monastery, 2026-10-29), blended at the mask's edge.
+// On an OPEN map with houses (the Interlude's city, the Farmlands: kLayerClosedRooms cleared) a point the mask calls "inside" but no
+// probe of the room reaches is a house's OUTER face (or the ground by it) caught in a mask texel at the wall's edge: it takes the
+// outside's light. Before, it took nothing and the houses' outer walls showed black steps the size of the mask's texels (the user,
+// 2026-12-12, A cidade 25 anos antes: "glitch estranho na luz e sombra nessas casas"). Closed maps (tower, crypt) as before.
 float3 indirectDiffuse(MeshFrame f, Surface s, float room) {
   if (probesAddress(f) != 0 && room > 0.0) {
     bool found;
     const float3 probe = probeIrradiance(f, s.position, s.normal, found);
+    if (!found && !closedRoomMap(f)) return outsideIrradiance(f, s.normal, s.position);
     return room >= 1.0 ? probe : lerp(outsideIrradiance(f, s.normal, s.position), probe, room);
   }
   return outsideIrradiance(f, s.normal, s.position);
@@ -322,8 +323,7 @@ float2 latLongUv(float3 dir) {
 }
 // (the sample in its own helper, the coordinate finished first: the DXC gotcha of volumeSampleAt)
 float3 skyReflectSample(MeshFrame f, float2 uv, float lod) {
-  const float3 value=gTextures[NonUniformResourceIndex(f.skyReflect)].SampleLevel(gSamplers[f.materialSampler],uv,lod).rgb;
-  return (f.cloudFlags&32u)!=0?value/max(f.exposure,1e-8):value;
+  return gTextures[NonUniformResourceIndex(f.skyReflect)].SampleLevel(gSamplers[f.materialSampler],uv,lod).rgb;
 }
 // Prefiltered sky radiance along `dir` for a surface of `roughness`, on the same scale as the SH ambient (CSAmbient
 // stores its scale in the ambient record's first w).
@@ -338,11 +338,8 @@ float3 skyReflection(MeshFrame f, float3 dir, float roughness) {
 // polished stone, metal see the real sky, clouds and all), else the sky's irradiance there / pi (a rough reflection;
 // the hemisphere's uniform radiance E / pi without the atmosphere).
 float3 outsideReflection(MeshFrame f, Surface s, float3 reflected) {
-  if(rdr2On(f) && (f.cloudFlags&32u)==0 && probesAddress(f)==0 && s.roughness<.18) {
-    return rdr2CubeSample(f,reflected)*vk::RawBufferLoad<float4>(loadAtmosphere(f).ambient).w;
-  }
   if (f.atmosphere != 0) {
-    if (probesAddress(f) != 0) return outsideIrradiance(f, reflected) / kPi;  // the reflection map's scale is 0 on a room map
+    if (closedRoomMap(f)) return outsideIrradiance(f, reflected) / kPi;  // the reflection map's scale is 0 on a room map
     if (f.skyReflect != kNoTexture) return skyReflection(f, reflected, s.roughness);
     return skyIrradiance(f, reflected) / kPi;
   }
@@ -352,6 +349,7 @@ float3 indirectSpecular(MeshFrame f, Surface s, float3 reflected, float room) {
   if (probesAddress(f) != 0 && room > 0.0) {  // inside the room: what the probes see that way (no sky but through the openings)
     bool found;
     const float3 probe = probeIrradiance(f, s.position, reflected, found) / kPi;
+    if (!found && !closedRoomMap(f)) return outsideReflection(f, s, reflected);  // (indirectDiffuse: an outer face on an open map)
     return room >= 1.0 ? probe : lerp(outsideReflection(f, s, reflected), probe, room);
   }
   return outsideReflection(f, s, reflected);
@@ -359,6 +357,142 @@ float3 indirectSpecular(MeshFrame f, Surface s, float3 reflected, float room) {
 float3 indirectSpecular(MeshFrame f, Surface s, float3 reflected) { return indirectSpecular(f, s, reflected, probesAddress(f) != 0 ? probeRoom(f, s.position) : 1.0); }
 
 // --- Tactical visibility (R7) -------------------------------------------------------------------------
+
+// --- The weather and the season on the surfaces ------------------------------------------------------------
+// The user, 2026-12-04: "eu queria weather effects e mudança de estações". What the sky leaves on the ground, the walls and the 3D
+// pieces, from the one set of numbers every weather effect reads (world/TempoConsumers.h ground(), MeshFrame.weatherSurface):
+//   season  what is green turns ochre and rust in autumn, patch by patch, and dull in winter; stone, wood and earth are not touched
+//   snow    settles on what faces up (the ground, the tops of walls and columns, never their sides), in patches that close as the
+//           fall goes on; the surface's own bumps break its edge
+//   wet     a porous surface darkens and shines, more where it faces up; puddles gather on flat ground and mirror the sky, and the
+//           rain falling now draws its rings on them
+// Nothing here knows the hour or paints the sky: the light is the scene's own. All zero = the surface exactly as it was.
+// The cards (the characters, sprites.hlsl) never come through here.
+struct WeatherSurface {
+  float wet, snow, autumn, rain, winter, extent;
+};
+WeatherSurface weatherSurface(uint packed) {
+  WeatherSurface w;
+  w.wet = float(packed & 255u) / 255.0;
+  w.snow = float((packed >> 8) & 255u) / 255.0;
+  w.autumn = float((packed >> 16) & 15u) / 15.0;
+  w.winter = float((packed >> 20) & 15u) / 15.0;
+  w.rain = float((packed >> 24) & 15u) / 15.0;
+  w.extent = float(packed >> 28) / 15.0;
+  return w;
+}
+float wxHash(float2 p) {
+  const float3 q = frac(float3(p.xyx) * 0.1031);
+  const float3 r = q + dot(q, q.yzx + 33.33);
+  return frac((r.x + r.y) * r.z);
+}
+float wxNoise(float2 p) {
+  const float2 i = floor(p), u = frac(p);
+  const float2 w = u * u * (3.0 - 2.0 * u);
+  return lerp(lerp(wxHash(i), wxHash(i + float2(1.0, 0.0)), w.x), lerp(wxHash(i + float2(0.0, 1.0)), wxHash(i + float2(1.0, 1.0)), w.x), w.y);
+}
+float wxFbm(float2 p) { return wxNoise(p) * 0.5 + wxNoise(p * 2.13 + 17.0) * 0.3 + wxNoise(p * 4.7 + 41.0) * 0.2; }
+// The lying snow's own surface: the user's picture of settled snow (2026-12-05, "Snowtexture"; GroundAssets.h kSnowGroundTexture),
+// laid over the world every kSnowTile units, its ripples and grain as they are. The snow keeps the brightness and the cold tint
+// it had as a plain colour: the picture is read against its own mean (kSnowTileMean, measured on the file, linear), a little
+// under the plain colour so its lit crests keep their detail. Read with an explicit mip from the pixel's size on the surface
+// (the same code serves the pixel and the compute shaders). No texture in the ground pak: the plain colour, as before.
+static const float kSnowTile = 4.0;
+static const float3 kSnowTileMean = float3(0.6287, 0.6356, 0.6447);
+float3 snowAlbedo(MeshFrame f, Surface s) {
+  const float3 plain = float3(0.80, 0.84, 0.90);
+  if (f.snowTexture == kNoTexture) return plain;
+  Texture2D tile = gTextures[NonUniformResourceIndex(f.snowTexture)];
+  uint tw, th;
+  tile.GetDimensions(tw, th);
+  const float3 toEye = f.cameraPosition - s.position;
+  const float dist = length(toEye);
+  const float facing = max(abs(dot(s.geometricNormal, toEye / max(dist, 1e-3))), 0.35);
+  const float footprint = dist * 2.0 / max(f.projectionY * f.screenSize.y, 1.0) / facing;  // world units one pixel covers on the surface
+  const float lod = max(log2(footprint * float(tw) / kSnowTile), 0.0);
+  const float3 texel = tile.SampleLevel(gSamplers[f.materialSampler], s.position.xz / kSnowTile, lod).rgb;
+  return min(plain * 0.85 * texel / kSnowTileMean, 1.0);
+}
+// One layer of rain rings on still water: a drop per cell, each a ring that widens and dies; `rain` = how many cells have one.
+float2 wxRings(float2 p, float time, float rain) {
+  const float2 cell = floor(p);
+  const float h = wxHash(cell + 11.3);
+  const float2 centre = cell + 0.5 + (float2(wxHash(cell + 3.1), wxHash(cell + 7.7)) - 0.5) * 0.4;
+  const float t = frac(time * (0.9 + h * 0.6) + wxHash(cell + 5.5));
+  const float2 d = p - centre;
+  const float r = length(d), radius = t * 0.25;
+  const float ring = sin((r - radius) * 60.0) * (1.0 - smoothstep(0.0, 0.045, abs(r - radius))) * (1.0 - t) * step(h, rain);
+  return r > 1e-4 ? d / r * ring : float2(0.0, 0.0);
+}
+// `vegetation`: 1 = what is green on this surface grows (the ground, a leaf material), 0 = it is paint. `flatGround`: 1 = water may
+// stand on it (the board's flat ground), 0 = it runs off (a 3D piece).
+void applyWeather(MeshFrame f, inout Surface s, float vegetation, float flatGround) {
+  if (f.weatherSurface == 0u) return;
+  const WeatherSurface w = weatherSurface(f.weatherSurface);
+  // Under a roof (a room lit through its windows, on an outdoor map) nothing falls.
+  const float open = probesAddress(f) != 0 ? 1.0 - probeRoom(f, s.position) : 1.0;
+  if (open <= 0.0) return;
+  const float3 luma = float3(0.2126, 0.7152, 0.0722);
+  const float up = s.geometricNormal.y;
+  if (vegetation > 0.0 && (w.autumn > 0.0 || w.winter > 0.0)) {
+    const float top = max(s.albedo.r, max(s.albedo.g, s.albedo.b));
+    const float green = smoothstep(0.03, 0.14, (s.albedo.g - max(s.albedo.r, s.albedo.b)) / max(top, 1e-3)) * vegetation;
+    if (green > 0.0) {
+      const float patch = wxFbm(s.position.xz * 0.35);
+      const float light = dot(s.albedo, luma);
+      const float3 turned = lerp(float3(1.50, 0.98, 0.30), float3(1.40, 0.62, 0.22), patch) * light;  // ochre .. rust, the art's own light and dark
+      s.albedo = lerp(s.albedo, turned, green * w.autumn * lerp(0.35, 0.85, patch));
+      const float3 dull = lerp(light.xxx, float3(1.12, 0.96, 0.70) * light, 0.55);                     // winter: dry straw
+      s.albedo = lerp(s.albedo, dull, green * w.winter * 0.65);
+    }
+  }
+  float snow = 0.0;
+  if (w.snow > 0.0) {
+    const float n = wxFbm(s.position.xz * 0.9);
+    const float facing = lerp(up, s.normal.y, 0.5) + (n - 0.5) * 0.3;
+    snow = smoothstep(0.45, 0.78, facing) * saturate((w.snow * 1.5 - (1.0 - n)) / 0.35) * open;
+    if (snow > 0.0) s.albedo = lerp(s.albedo, snowAlbedo(f, s), snow);
+    s.roughness = lerp(s.roughness, 0.78, snow);
+    s.metallic *= 1.0 - snow;
+    s.normal = normalize(lerp(s.normal, s.geometricNormal, snow * 0.6));
+  }
+  if (w.wet > 0.0) {
+    const float wet = w.wet * lerp(0.45, 1.0, smoothstep(0.25, 0.75, up)) * (1.0 - snow) * open;
+    const float porous = saturate(s.roughness * 1.4 - 0.3) * (1.0 - s.metallic);
+    // A weak rain never darkens the soil (the user, 2026-12-07: "nunca escuro", "poças pequenas ou nada"): what it leaves is its
+    // few small pools, below. The soaked colour is a real rain's (the first water's, from 0.4 wet up), by the wettest this spell
+    // has been, so a ground drying after a real rain keeps its look until it is dry.
+    const float soaked = wet * porous * smoothstep(0.27, 0.36, max(w.extent, w.wet));
+    s.albedo = lerp(dot(s.albedo, luma).xxx, s.albedo, 1.0 + 0.15 * soaked) * lerp(1.0, 0.6, soaked);
+    s.albedo = max(s.albedo, 0.0);
+    // Only what is hard and smooth takes a shine from the rain; earth, rough stone, bark soak it up and only darken (the user,
+    // 2026-12-05, of the whole board glaring in the sun after rain: "brilho no chão não faz parte dos planos", "existem superfícies
+    // que não refletem o sol"). The board's ground never does, whatever its material says; standing water has its own shine, below.
+    s.roughness = lerp(s.roughness, min(s.roughness, 0.28), wet * 0.85 * (1.0 - max(porous, flatGround)));
+    if (flatGround > 0.0) {
+      // The puddles are the first version's (made in the small hours of 2026-12-05), exactly as they were: the same field, the same
+      // level, the same darkening and shine, the same rings (the user, 2026-12-05, after a day of changes to them: "as primeiras
+      // estavam ótimas porque está mudando tudo", "isso parece água, todo o resto que veio depois não"). (Measured on the noise:
+      // 6 % of the flat ground at 0.4, 20 % at 0.7, 38 % soaked through.) One thing only is new: without rain the ground dries (in
+      // the first version the wetness was the soil's and never left), and a level following a changing wetness brought the water
+      // in over the ground like a tide ("um lençol escuro que aparece como uma maré"). So the level is set by the wettest this
+      // spell has been (`extent`) and each puddle fills and dries IN ITS PLACE, by how wet the ground is now against that.
+      const float extent = max(w.extent, w.wet);
+      const float fill = saturate(w.wet / max(extent, 0.05));
+      const float level = lerp(0.76, 0.52, extent);
+      const float puddle = smoothstep(level, level + 0.08, wxFbm(s.position.xz * 0.22 + 31.0)) * flatGround * smoothstep(0.93, 0.99, up) * (1.0 - snow) * open *
+                           smoothstep(0.0, 0.7, fill);
+      if (puddle > 0.0) {
+        s.albedo *= lerp(1.0, 0.55, puddle);
+        s.roughness = lerp(s.roughness, 0.04, puddle);
+        s.specular = lerp(s.specular, 1.0, puddle);  // the water is what shines (terrain.hlsl: the soil never does)
+        float2 rings = float2(0.0, 0.0);
+        if (w.rain > 0.0) rings = wxRings(s.position.xz * 2.2, f.time, w.rain) + wxRings(s.position.xz * 3.1 + 13.7, f.time * 1.13, w.rain);
+        s.normal = normalize(lerp(s.normal, float3(0.0, 1.0, 0.0), puddle) + float3(rings.x, 0.0, rings.y) * 0.35 * puddle);
+      }
+    }
+  }
+}
 
 // What the fog of war lets through at a point (world/FogOfWar.h):
 //   color  multiplies the finished colour: 1 in sight, 0.4 remembered (60% dark), 0 never seen
@@ -380,7 +514,7 @@ Sight tacticalSight(MeshFrame f, float3 position) {
 // the old look). The user, 2026-11-06: "mudar a cor dessa fog para cinza porque o preto faz os detalhes dos cortes dos cards
 // aparecerem muito mais".
 float3 fogged(MeshFrame f, float3 lit, Sight sight) {
-  return lit * sight.color + f.fogGrey * (1.0 - sight.color);
+  return lit * sight.color;
 }
 
 // --- The surface's colour --------------------------------------------------------------------------------
@@ -437,29 +571,18 @@ bool aerialOn(MeshFrame f) {
   return a.kmPerUnit > 0.0;
 }
 
-// The volumetric fog between the camera and a surface (volume.hlsl): what reaches the eye.
+// Luminous Engine-style atmospheric light glow (sun shafts, torches, fires, spells) without the flat
+// distance grey veil: adds scattered volumetric light additively without attenuating surfaces by fog.a.
 float3 applyVolume(MeshFrame f, float3 color, float3 position) {
+  if (f.volume == kNoTexture) return color;
   const float4 c = mul(float4(position, 1.0), f.viewProjection);
   if (c.w <= 0.0) return color;
-  if (f.atmosphere != 0 && aerialOn(f)) {
-    // Aerial perspective (the air between the camera and the surface, at the artistic scale), the farther layer. A scale of 0
-    // means no air at all (a room lit through its windows, Tática): at 0 the first slice was still laid at half weight over
-    // every surface, the day sky's blue as a flat veil over the whole room (found 2026-10-21, captures 192 / 193).
-    const AtmosphereFrame a = loadAtmosphere(f);
-    const float w = length(position - f.cameraPosition) * a.kmPerUnit / a.aerialMaxKm;
-    const float3 uvw = float3(c.xy / c.w * 0.5 + 0.5, w - 0.5 / 32.0);
-    float4 air = gTextures3D[NonUniformResourceIndex(a.aerial)].SampleLevel(gSamplers[a.linearSampler], saturate(uvw), 0);
-    air = lerp(float4(0.0, 0.0, 0.0, 1.0), air, saturate(w * 32.0 + 0.5));
-    color = color * air.a + air.rgb * f.exposure;
-  }
-  if (f.volume == kNoTexture) return color;
   const float w = froxelSlice(f, c.w);
-  // Each slice holds the fog up to its far side; in front of the first, it thins to none at the eye.
   const float slices = float(max(f.volumeSlices, 1u));
   const float3 uvw = float3(c.xy / c.w * 0.5 + 0.5, w - 0.5 / slices);
   float4 fog = gTextures3D[NonUniformResourceIndex(f.volume)].SampleLevel(gSamplers[f.volumeSampler], saturate(uvw), 0);
   fog = lerp(float4(0.0, 0.0, 0.0, 1.0), fog, saturate(w * slices + 0.5));
-  return color * fog.a + fog.rgb;
+  return color + fog.rgb;
 }
 
 // Atmosfera volumétrica v1 (volumeFlags bit 1): the fog's transmittance alone between the camera and a point, for

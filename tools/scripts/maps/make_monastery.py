@@ -133,7 +133,7 @@ for x in range(6, 16, 2):
 for y in range(13, 23, 3):
     CL.p('ember-dungeon-pillar-v02', 6, y); CL.p('ember-dungeon-pillar-v02', 15, y)
 CL.p('ember-city-well', 10, 17); CL.p('tree-3d-dead-oak-v02', 8, 14); CL.p('dead-tree', 13, 20)
-CL.p('ember-city-bench', 9, 19); CL.p('ember-city-bench', 13, 16); CL.p('wilds-candle-menhir', 11, 21)
+CL.p('ember-city-bench', 9, 19); CL.p('ember-city-bench', 13, 16); CL.p('ember-fire-candle-menhir-slate-v03', 11, 21)
 CL.p('wilds-mushroom-cluster', 7, 18); CL.p('ember-polyhaven-periwinkle-plant-01', 13, 13)
 # refectory
 RE.p('ember-tavern-stone-hearth', 5, 27); RE.p('ember-interior-cauldron', 7, 27); RE.p('ember-interior-kitchen-cabinet', 9, 27)

@@ -349,6 +349,349 @@ float4 moonDisc(float3 dir, float pixelAngle, float3 moonDirection, uint moonTex
   return float4(art.rgb * glow * air * lit * art.a, art.a);
 }
 
+// Procedural lunar crater micro-relief height (0..1) for crisp terminator shadows and surface normals.
+float moonCraterLayer(float2 p, float scale, float seed) {
+  const float2 q = p * scale + seed;
+  const float2 cell = floor(q), fr = frac(q) - 0.5;
+  float h = 0.0;
+  [unroll] for (int dy = -1; dy <= 1; ++dy) {
+    [unroll] for (int dx = -1; dx <= 1; ++dx) {
+      const float2 n = float2(dx, dy);
+      const float2 c = cell + n;
+      const float2 rnd = frac(sin(float2(dot(c, float2(127.1, 311.7)), dot(c, float2(269.5, 183.3)))) * 43758.5453);
+      const float2 d = (n + (rnd - 0.5) * 0.72) - fr;
+      const float r = length(d);
+      const float rad = lerp(0.18, 0.44, frac(rnd.x * 13.7));
+      if (r < rad * 1.45) {
+        const float u = r / rad;
+        const float bowl = smoothstep(1.0, 0.25, u) * -0.55;
+        const float rim = exp(-pow((u - 1.0) * 4.5, 2.0)) * 0.35;
+        h += (bowl + rim) * (0.4 + 0.6 * frac(rnd.y * 7.3));
+      }
+    }
+  }
+  return h;
+}
+
+float moonReliefHeight(float3 albedoRgb, float2 uv) {
+  const float baseH = dot(albedoRgb, float3(0.299, 0.587, 0.114));
+  const float craters = moonCraterLayer(uv, 9.0, 1.3) * 0.55 + moonCraterLayer(uv, 21.0, 7.7) * 0.30 +
+                        moonCraterLayer(uv, 46.0, 19.1) * 0.15;
+  return baseH * 0.45 + craters * 0.55;
+}
+
+// Physically based Moon in all phases (Lommel-Seeliger + Hapke 2012 + Opposition Surge + NASA LROC/LOLA Terminator relief ray-march + Earthshine).
+float4 moonDiscRealistic(float3 dir, float pixelAngle, float3 moonDirection, uint albedoTexture, uint heightTexture,
+                         uint fallbackTexture, float tanRadius, float glow, uint linearSampler, float3 air, float whole,
+                         float3 sunDirection, float phaseRad, uint moonFlags, float exposure) {
+  const float c = dot(dir, moonDirection);
+  const uint tex = albedoTexture != kNoTexture ? albedoTexture : fallbackTexture;
+  if (tex == kNoTexture || c <= 0.0 || tanRadius <= 0.0) return 0.0;
+
+  const float3 right = normalize(cross(moonDirection, float3(0.0, 1.0, 0.0)));
+  const float3 up = cross(right, moonDirection);
+  float2 p = float2(dot(dir, right), dot(dir, up)) / (c * tanRadius);  // +-1 on the disc's edge
+
+  // Anti-aliased disc edge against pixel angular size.
+  const float r2 = dot(p, p);
+  const float edge = max(pixelAngle / max(atan(tanRadius), 1e-5), 0.015);
+  const float discMask = 1.0 - smoothstep(1.0 - edge, 1.0 + edge, sqrt(r2));
+  if (discMask <= 0.001) return 0.0;
+
+  // 3D normal on the lunar sphere facing the viewer (mu = cos(e)).
+  const float2 pClamped = r2 > 1.0 ? p * rsqrt(r2) : p;
+  const float zSphere = sqrt(max(1.0 - dot(pClamped, pClamped), 0.0));
+  const float3 N = normalize(float3(pClamped.x, pClamped.y, zSphere));
+  const float mu = max(N.z, 1e-4);
+
+  // Subtle lunar libration (~6 deg shift across the synodic cycle).
+  const float libLon = sin(phaseRad) * 0.105;
+  const float libLat = cos(phaseRad) * 0.045;
+  const float cl = cos(libLon), sl = sin(libLon);
+  const float3 Nlib = normalize(float3(N.x * cl + N.z * sl, N.y + libLat * N.z, -N.x * sl + N.z * cl));
+
+  // Exact solar direction in the Moon's local tangent frame (right, up, towards-viewer).
+  // phaseRad = 0 (new) -> sun behind Moon (-Z); pi/2 (first quarter) -> +X; pi (full) -> +Z; 3pi/2 -> -X.
+  float3 L = normalize(float3(sin(phaseRad), 0.0, -cos(phaseRad)));
+  if (whole > 1.5) {
+    // Orient the waxing/waning lit side to face the real Sun across the sky.
+    float2 toSun = float2(dot(sunDirection, right), dot(sunDirection, up));
+    const float len2 = dot(toSun, toSun);
+    const float2 dir2 = len2 > 1e-8 ? toSun * rsqrt(len2) : float2(1.0, 0.0);
+    const float signSide = sin(phaseRad) >= 0.0 ? 1.0 : -1.0;
+    L = normalize(float3(dir2.x * abs(sin(phaseRad)) * signSide, dir2.y * abs(sin(phaseRad)) * signSide, -cos(phaseRad)));
+  }
+
+  const bool hasNasa = (heightTexture != kNoTexture && albedoTexture != kNoTexture);
+  float3 artRgb = 0.0;
+  float3 Np = N;
+  const float mu0Macro = dot(N, L);
+  float shadow = smoothstep(-0.02, 0.05, mu0Macro);
+
+  if (hasNasa) {
+    // NASA CGI Moon Kit equirectangular projection (0 deg longitude centered at +Z toward Earth).
+    const float lon = atan2(Nlib.x, Nlib.z);
+    const float lat = asin(clamp(Nlib.y, -1.0, 1.0));
+    const float2 eqUv = float2(0.5 + lon / (2.0 * kPi), 0.5 - lat / kPi);
+
+    uint width, height;
+    gTextures[NonUniformResourceIndex(albedoTexture)].GetDimensions(width, height);
+    const float lod = max(log2(max(pixelAngle * float(width) / (kPi * max(tanRadius, 1e-5)), 1e-4)), 0.0);
+    artRgb = gTextures[NonUniformResourceIndex(albedoTexture)].SampleLevel(gSamplers[linearSampler], eqUv, lod).rgb;
+
+    // Sample NASA LOLA 16-bit elevation map for real topographic normals & terminator shadows.
+    const float eps = 0.0012;
+    const float h0 = gTextures[NonUniformResourceIndex(heightTexture)].SampleLevel(gSamplers[linearSampler], eqUv, 0.0).r;
+    const float hx = gTextures[NonUniformResourceIndex(heightTexture)].SampleLevel(gSamplers[linearSampler], eqUv + float2(eps, 0.0), 0.0).r;
+    const float hy = gTextures[NonUniformResourceIndex(heightTexture)].SampleLevel(gSamplers[linearSampler], eqUv + float2(0.0, eps), 0.0).r;
+    const float3 tRight = normalize(cross(float3(0.0, 1.0, 0.0), N) + float3(1e-5, 0.0, 0.0));
+    const float3 tUp = cross(N, tRight);
+    Np = normalize(N + (tRight * ((h0 - hx) / eps) + tUp * ((hy - h0) / eps)) * 0.0065);
+
+    // 8-step LOLA relief horizon ray-march toward the Sun along the lunar surface tangent.
+    if (shadow > 0.001 && mu0Macro < 0.62) {
+      const float3 sunTan3 = L - N * dot(L, N);
+      const float2 sunDirUv = float2(dot(sunTan3, tRight) / max(cos(lat), 0.25) / (2.0 * kPi), -dot(sunTan3, tUp) / kPi);
+      const float lenUv = length(sunDirUv);
+      if (lenUv > 1e-6) {
+        const float2 stepUv = (sunDirUv / lenUv) * 0.0018;
+        const float slope = max(mu0Macro, 0.015) * 0.28;
+        float occ = 0.0;
+        [unroll] for (int s = 1; s <= 8; ++s) {
+          const float hs = gTextures[NonUniformResourceIndex(heightTexture)].SampleLevel(gSamplers[linearSampler], eqUv + stepUv * float(s), 0.0).r;
+          const float rayH = h0 + float(s) * slope;
+          occ = max(occ, smoothstep(0.0, 0.035, hs - rayH));
+        }
+        shadow *= 1.0 - occ * 0.92;
+      }
+    }
+  } else {
+    const float2 uvSurf = float2(pClamped.x + libLon * (1.0 - zSphere * 0.4), pClamped.y - libLat);
+    uint width, height;
+    gTextures[NonUniformResourceIndex(tex)].GetDimensions(width, height);
+    const float lod = max(log2(max(pixelAngle * 0.4 * float(width) / tanRadius, 1e-4)), 0.0);
+    artRgb = gTextures[NonUniformResourceIndex(tex)].SampleLevel(gSamplers[linearSampler],
+                                                                 0.5 + float2(uvSurf.x, -uvSurf.y) * 0.4, lod).rgb;
+    const float eps = 0.012;
+    const float h0 = moonReliefHeight(artRgb, uvSurf);
+    const float hx = moonReliefHeight(artRgb, uvSurf + float2(eps, 0.0));
+    const float hy = moonReliefHeight(artRgb, uvSurf + float2(0.0, eps));
+    const float3 grad = float3((h0 - hx) / eps, (h0 - hy) / eps, 0.0) * 0.045;
+    Np = normalize(N + grad);
+
+    if (shadow > 0.001 && mu0Macro < 0.55) {
+      const float2 lStep = normalize(L.xy + 1e-5) * 0.014 * (1.0 - saturate(mu0Macro));
+      float occ = 0.0;
+      [unroll] for (int s = 1; s <= 6; ++s) {
+        const float hs = moonReliefHeight(artRgb, uvSurf + lStep * float(s));
+        const float rayH = h0 + float(s) * 0.042 * max(mu0Macro, 0.02);
+        occ = max(occ, saturate((hs - rayH) * 5.0));
+      }
+      shadow *= 1.0 - occ * 0.88;
+    }
+  }
+
+  const float mu0 = max(dot(Np, L), 0.0);
+
+  // Lommel-Seeliger + Hapke (2012) macroscopic roughness correction (prevents intermediate-phase limb over-brightening).
+  const float ls = mu0 / (mu0 + mu + 1e-4);
+  const float hapkeRough = lerp(1.0, smoothstep(-0.08, 0.35, mu), 0.25 * abs(sin(phaseRad)));
+
+  // Opposition Surge (SHOE + CBOE) peaking sharply near phase angle alpha -> 0 (Full Moon).
+  const float alpha = abs(kPi - phaseRad);
+  const float shoe = 1.0 / (1.0 + alpha / 0.08);
+  const float cboe = exp(-alpha / 0.035);
+  const float opposition = 1.0 + 0.42 * shoe + 0.28 * cboe;
+
+  // Direct solar illumination on porous lunar regolith.
+  float3 surface = artRgb * (ls * hapkeRough * opposition * shadow * 2.15);
+
+  // Earthshine (Luz Cinerea): Earth's complementary Lambert phase fL(beta) = ((pi - |beta|)*cos(beta) + sin(|beta|)) / pi.
+  const float beta = kPi - alpha;
+  const float absBeta = abs(beta);
+  const float earthPhase = saturate(((kPi - absBeta) * cos(beta) + sin(absBeta)) / kPi);
+  const float3 earthshine = artRgb * float3(0.72, 0.82, 1.0) * (earthPhase * 0.042 * (0.65 + 0.35 * mu));
+  surface += earthshine;
+
+  // Blood Moon / Total Lunar Eclipse: coppery-red atmospheric refraction + subtle ozone blue fringe at the limb.
+  if ((moonFlags & 4u) != 0u) {
+    const float limb = 1.0 - smoothstep(0.65, 1.0, length(pClamped));
+    const float3 umbra = float3(0.88, 0.17, 0.04);
+    const float3 ozone = float3(0.28, 0.48, 0.68);
+    surface *= lerp(ozone, umbra, limb);
+  }
+
+  // Night EV exposure compression: prevents bright craters from clipping into a flat white disc.
+  const float luma = dot(surface, float3(0.2126, 0.7152, 0.0722));
+  const float evComp = 1.0 / (1.0 + luma * max(exposure, 0.05) * 0.28);
+  const float3 finalRgb = surface * evComp * glow * air * discMask;
+  return float4(finalRgb, discMask);
+}
+
+// --- Lua estilo Europa (gelo + lineae / double ridges + chaos terrain + Lunar-Lambert + planetshine) ---------------------------
+float europaHash31(float3 p) {
+  p = frac(p * 0.1031);
+  p += dot(p, p.yzx + 33.33);
+  return frac((p.x + p.y) * p.z);
+}
+
+float europaValueNoise3D(float3 p) {
+  const float3 i = floor(p);
+  float3 f = frac(p);
+  f = f * f * (3.0 - 2.0 * f);
+
+  const float n000 = europaHash31(i + float3(0.0, 0.0, 0.0));
+  const float n100 = europaHash31(i + float3(1.0, 0.0, 0.0));
+  const float n010 = europaHash31(i + float3(0.0, 1.0, 0.0));
+  const float n110 = europaHash31(i + float3(1.0, 1.0, 0.0));
+  const float n001 = europaHash31(i + float3(0.0, 0.0, 1.0));
+  const float n101 = europaHash31(i + float3(1.0, 0.0, 1.0));
+  const float n011 = europaHash31(i + float3(0.0, 1.0, 1.0));
+  const float n111 = europaHash31(i + float3(1.0, 1.0, 1.0));
+
+  const float nx00 = lerp(n000, n100, f.x);
+  const float nx10 = lerp(n010, n110, f.x);
+  const float nx01 = lerp(n001, n101, f.x);
+  const float nx11 = lerp(n011, n111, f.x);
+  return lerp(lerp(nx00, nx10, f.y), lerp(nx01, nx11, f.y), f.z);
+}
+
+float europaFbm3D(float3 p, int octaves) {
+  float v = 0.0;
+  float a = 0.5;
+  [loop] for (int i = 0; i < octaves; ++i) {
+    v += a * europaValueNoise3D(p);
+    p = p * 2.03 + float3(13.1, 7.7, 5.3);
+    a *= 0.5;
+  }
+  return v;
+}
+
+float2 evalEuropaLineae(float3 p) {
+  const float3 warp = float3(europaFbm3D(p * 2.5, 3), europaFbm3D(p * 2.5 + 11.3, 3), europaFbm3D(p * 2.5 + 27.1, 3)) * 0.45;
+  const float3 q = p + warp;
+
+  const float d1 = abs(europaFbm3D(q * float3(2.8, 9.5, 2.8), 3) - 0.5);
+  const float d2 = abs(europaFbm3D(q.yzx * float3(3.2, 11.0, 3.2) + 4.1, 3) - 0.5);
+  const float d3 = abs(europaFbm3D(q.zxy * float3(4.5, 14.0, 4.5) + 8.7, 3) - 0.5);
+
+  const float d = min(d1, min(d2 * 1.15, d3 * 1.35));
+  const float trough = 1.0 - smoothstep(0.0, 0.022, d);
+  const float ridge = smoothstep(0.008, 0.022, d) * (1.0 - smoothstep(0.022, 0.045, d));
+
+  const float saltMask = saturate(trough + ridge * 0.35);
+  const float height = ridge * 0.6 - trough * 0.8;
+  return float2(saltMask, height);
+}
+
+void sampleEuropaSurface(float3 localPos, out float3 albedo, out float height) {
+  const float baseVar = europaFbm3D(localPos * 3.5, 4);
+  const float3 iceColor = lerp(float3(0.68, 0.74, 0.80), float3(0.84, 0.87, 0.90), baseVar);
+
+  const float2 lineae = evalEuropaLineae(localPos);
+  const float chaosNoise = europaFbm3D(localPos * 4.2 + 19.4, 3);
+  const float chaosMask = smoothstep(0.58, 0.76, chaosNoise) * europaFbm3D(localPos * 14.0, 2);
+  const float3 saltRust = lerp(float3(0.38, 0.22, 0.14), float3(0.52, 0.34, 0.21), europaFbm3D(localPos * 9.0, 2));
+
+  const float stain = saturate(lineae.x * 0.85 + chaosMask * 0.75);
+  albedo = lerp(iceColor, saltRust, stain);
+  height = lineae.y * 0.7 + chaosMask * 0.25;
+}
+
+float sampleEuropaHeight(float3 localPos) {
+  return evalEuropaLineae(localPos).y * 0.7;
+}
+
+float4 moonDiscEuropa(float3 dir, float pixelAngle, float3 moonDirection, float tanRadius, float glow,
+                      float3 air, float whole, float3 sunDirection, float phaseRad, uint moonFlags, float exposure) {
+  const float c = dot(dir, moonDirection);
+  if (c <= 0.0 || tanRadius <= 0.0) return 0.0;
+
+  const float3 right = normalize(cross(moonDirection, float3(0.0, 1.0, 0.0)));
+  const float3 up = cross(right, moonDirection);
+  const float2 p = float2(dot(dir, right), dot(dir, up)) / (c * tanRadius);
+
+  const float r2 = dot(p, p);
+  const float edge = max(pixelAngle / max(atan(tanRadius), 1e-5), 0.015);
+  const float discMask = 1.0 - smoothstep(1.0 - edge, 1.0 + edge, sqrt(r2));
+  if (discMask <= 0.001) return 0.0;
+
+  const float2 pClamped = r2 > 1.0 ? p * rsqrt(r2) : p;
+  const float zSphere = sqrt(max(1.0 - dot(pClamped, pClamped), 0.0));
+  const float3 N = normalize(float3(pClamped.x, pClamped.y, zSphere));
+
+  // Rotate local coordinates gently by libration/phase so ridges feel 3D across the synodic cycle.
+  const float rot = sin(phaseRad) * 0.12;
+  const float cs = cos(rot), sn = sin(rot);
+  const float3 localP = float3(N.x * cs + N.z * sn, N.y, -N.x * sn + N.z * cs);
+
+  float3 albedo;
+  float h0;
+  sampleEuropaSurface(localP, albedo, h0);
+
+  // Compute bumped normal via finite-difference tangent gradients (compute-shader safe).
+  const float3 tangentT = normalize(cross(float3(0.0, 1.0, 0.0), N) + float3(1e-5, 0.0, 0.0));
+  const float3 tangentB = cross(N, tangentT);
+  const float eps = 0.008;
+  const float hx = sampleEuropaHeight(normalize(localP + tangentT * eps));
+  const float hy = sampleEuropaHeight(normalize(localP + tangentB * eps));
+  const float3 bumpedN = normalize(N - (tangentT * ((hx - h0) / eps) + tangentB * ((hy - h0) / eps)) * 0.035);
+
+  float3 L = normalize(float3(sin(phaseRad), 0.0, -cos(phaseRad)));
+  if (whole > 1.5) {
+    float2 toSun = float2(dot(sunDirection, right), dot(sunDirection, up));
+    const float len2 = dot(toSun, toSun);
+    const float2 dir2 = len2 > 1e-8 ? toSun * rsqrt(len2) : float2(1.0, 0.0);
+    const float signSide = sin(phaseRad) >= 0.0 ? 1.0 : -1.0;
+    L = normalize(float3(dir2.x * abs(sin(phaseRad)) * signSide, dir2.y * abs(sin(phaseRad)) * signSide, -cos(phaseRad)));
+  }
+
+  const float3 V = float3(0.0, 0.0, 1.0);
+  const float ndotl = max(dot(bumpedN, L), 0.0);
+  const float ndotv = max(dot(bumpedN, V), 0.0);
+  const float cosPhase = clamp(dot(V, L), -1.0, 1.0);
+  const float phaseAngle = acos(cosPhase);
+
+  // Lunar-Lambert BRDF tuned for icy Europa crust with multiple scattering.
+  const float lommel = ndotl / max(ndotl + ndotv, 1e-4);
+  const float lambert = ndotl;
+  const float iceMix = lerp(0.45, 0.60, smoothstep(0.0, 1.6, phaseAngle));
+  const float brdf = lerp(lambert, lommel, iceMix);
+
+  const float oppSurge = 1.0 + 0.15 * exp(-phaseAngle * 5.0);
+  float3 surface = albedo * (brdf * oppSurge * 1.85);
+
+  // Planetshine on the unlit hemisphere.
+  const float planetPhase = 0.5 * (1.0 - cosPhase);
+  const float3 planetShine = albedo * float3(0.75, 0.84, 0.98) * (0.09 * planetPhase * (0.35 + 0.65 * ndotv));
+  surface += planetShine;
+
+  if ((moonFlags & 4u) != 0u) {
+    const float limb = 1.0 - smoothstep(0.65, 1.0, length(pClamped));
+    surface *= lerp(float3(0.28, 0.48, 0.68), float3(0.88, 0.17, 0.04), limb);
+  }
+
+  const float luma = dot(surface, float3(0.2126, 0.7152, 0.0722));
+  const float evComp = 1.0 / (1.0 + luma * max(exposure, 0.05) * 0.28);
+  return float4(surface * evComp * glow * air * discMask, discMask);
+}
+
+// Lunar diffraction corona when thin Nuvem 7 clouds cross in front of the Moon.
+float3 moonCorona007(AtmosphereFrame a, float3 dir, float cloudHidden) {
+  if (a.moonTexture == kNoTexture || a.moonDirection.y <= -0.02) return 0.0;
+  const float thinCloud = smoothstep(0.05, 0.35, cloudHidden) * (1.0 - smoothstep(0.55, 0.90, cloudHidden));
+  if (thinCloud <= 0.001) return 0.0;
+  const float angle = acos(clamp(dot(dir, a.moonDirection), -1.0, 1.0));
+  const float r = max(atan(a.moonTanRadius), 0.00465);
+  const float u = angle / r;
+  if (u < 0.9 || u > 6.5) return 0.0;
+  const float innerBlue = exp(-pow((u - 1.55) * 1.4, 2.0));
+  const float outerRed = exp(-pow((u - 2.65) * 0.95, 2.0));
+  const float3 coronaTint = float3(0.70, 0.84, 1.0) * innerBlue + float3(1.0, 0.62, 0.42) * outerRed * 0.75;
+  const float3 air = transmittanceToTop(a, a.viewHeight, dir.y);
+  return coronaTint * air * thinCloud * 0.14 * max(a.skyScale, 0.05);
+}
+
 // Nuvens básicas (clouds.hlsli; the user: "tem que ser boa"): two cloud sheets seen from below along the ray from
 // `origin` towards `dir` (world): a high, thin, fast layer (cirrus: 1.6 x the altitude, finer, 60% of the coverage) behind
 // a lower, thicker one (cumulus). Per sheet:
@@ -475,13 +818,17 @@ float3 sunLook001(AtmosphereFrame a, float3 dir, float pixelAngle, uint sunDisc,
   return radiance;
 }
 
+// Ash rain (the user, 2026-12-08: "preciso de uma nuvem negra para quando for chuva de cinzas"): the cloud's grey above 1 says ash
+// is falling (MapStage); then whichever cloud look is drawn turns black (a faint brown-grey is left of its light) and no night
+// veil lifts it. 1 from a quarter of the ash rain's strength up: any ash rain is a black cloud.
+float cloudAshAmount(MeshFrame f) { return saturate((vk::RawBufferLoad<float>(f.atmosphere + 300u) - 1.0) * 4.0); }
+static const float3 kAshCloudTint = float3(0.075, 0.065, 0.058);
+
 // Nuvens volumétricas (cloudsvol.hlsl CSMarch, once a frame at half resolution): the march at this pixel of the screen,
 // rgb = radiance (raw), a = transmittance. (the sample in its own helper: the DXC gotcha)
 float4 cloudVolAt(MeshFrame f, float2 uv) {
   const uint march = vk::RawBufferLoad<uint>(f.atmosphere + kVolMarchOffset);
   if (march == kNoTexture) return float4(0.0, 0.0, 0.0, 1.0);
-  if((f.cloudFlags&32u)!=0)return cloud008Composite(f,uv,march);
-  if(rdr2On(f))return rdr2Composite(f,uv,march);
   // A 3 x 3 Gaussian over the half-resolution march (the dithered march's grain smoothed away; a cloud has no edge sharper
   // than this).
   const float2 texel = vk::RawBufferLoad<float2>(f.atmosphere + kVolMarchSizeOffset);
@@ -494,7 +841,9 @@ float4 cloudVolAt(MeshFrame f, float2 uv) {
       const float w = (x == 0 ? 2.0 : 1.0) * (y == 0 ? 2.0 : 1.0);
       sum += gTextures[NonUniformResourceIndex(march)].SampleLevel(gSamplers[f.volumeSampler], uv + float2(x, y) * t, 0) * w;
     }
-  return sum / 16.0;
+  float4 cloud = sum / 16.0;
+  cloud.rgb *= lerp(float3(1.0, 1.0, 1.0), kAshCloudTint, cloudAshAmount(f));
+  return cloud;
 }
 
 // What shows where nothing was drawn: the sky (outdoors), the sun's disc by day, stars at night (or once the sun is
@@ -600,7 +949,14 @@ float3 sunDisc002(MeshFrame f, AtmosphereFrame a, float3 dir, float pixelAngle) 
   const float3 heart = float3(1.0, 0.90, 0.58), limb = float3(1.0, 0.60, 0.18);
   float3 radiance = lerp(limb * 2.2, heart * 4.5, mu) * sunTint002(a) * white * disc;
   const float mieDepth = dot(a.mieScattering, 1.0 / 3.0) * a.mieScaleHeight / max(dir.y, 0.08);
-  radiance += a.sunIlluminance * transmittanceToTop(a, a.viewHeight, dir.y) * mieDepth * phaseMie(c, 0.96) * 0.2 * (1.0 - disc);
+  // The aureole is "kept low" by a ceiling against the display's white, like the disc and the glare (2026-12-01; the user: "Good
+  // Looking is Gone", the sun a white ball a quarter of the screen wide with no rays). It was the one physical term of this sun:
+  // on a bright low sun through the weather's haze it came to several times white at the rim and burned out the gold glow and the
+  // rays around it. Below the ceiling it is what it always was.
+  float3 aureole = a.sunIlluminance * transmittanceToTop(a, a.viewHeight, dir.y) * mieDepth * phaseMie(c, 0.96) * 0.2 * (1.0 - disc);
+  const float aureoleLuma = dot(aureole, float3(0.2126, 0.7152, 0.0722)), aureoleCeiling = 0.30 * white;
+  aureole *= aureoleCeiling / (aureoleLuma + aureoleCeiling);
+  radiance += aureole;
   return radiance;
 }
 float3 sunGlare002(MeshFrame f, AtmosphereFrame a, float3 dir) {
@@ -629,11 +985,69 @@ float3 sunGlare002(MeshFrame f, AtmosphereFrame a, float3 dir) {
   const float rays = (pow(abs(cos(phi * 6.0)), 40.0) * 0.6 + pow(abs(cos(phi * 3.0 + 0.5)), 14.0) * 0.4) * 0.16 * exp(-beyond / 3.5) * step(r, angle);
   return gold * (glow + rays) * through * low * a.skyScale / max(f.exposure, 1e-9);
 }
+// The sky round the sun held under the display's white (2026-12-01; the user, a picture of the 09:52 winter sun, a pale disc lost in
+// a sky burned white from edge to edge: "ESSE SOL ESTA UMA BOSTA E VOCE VAI MELHORAR ELE AGORA A TODO CUSTO"). With the sun low the
+// air and the clouds round it come to several times white, and on white the disc, the gold glow and the rays have nothing to show
+// against. So the clear sky round the sun (never the disc, and never the clouds: held too they went grey, and the user allows no dark
+// cloud) is soft-clipped to 0.6 x white, fully at the sun and fading with the angle from it (1 / e at 0.5 rad), its colour kept; far
+// from the sun, and wherever the sky is already darker than that, nothing changes. The disc, the clouds and the glare come after it
+// (skyBackground), so the gold and the rays read again.
+float3 sunVeil002(MeshFrame f, AtmosphereFrame a, float3 dir, float3 radiance) {
+  if (a.sunDisc == 0 || a.sunDirection.y < -0.03) return radiance;
+  const float angle = acos(clamp(dot(dir, a.sunDirection), -1.0, 1.0));
+  const float r = a.sunTanRadius > 0.0 ? atan(a.sunTanRadius) : 0.00465;
+  const float w = exp(-angle / 0.5) * smoothstep(r, r * 1.6, angle) * smoothstep(-0.03, 0.03, a.sunDirection.y);
+  const float ceiling = 0.6 * a.skyScale / max(f.exposure, 1e-9);
+  const float luma = dot(radiance, float3(0.2126, 0.7152, 0.0722));
+  const float held = ceiling * (1.0 - exp(-luma / ceiling));
+  return radiance * lerp(1.0, held / max(luma, 1e-9), w);
+}
 
 // The night sky held under the board (the user, 2026-11-10: "coloca alguma máscara nesse céu, não existe esse brilho", "o céu brilha
 // mais que um estádio e o jogo continua um breu"): the galaxy painting and the clouds over it darkened, the moon's veil and its glow
 // through the clouds a fraction of the measured ones (they washed a third of the sky white).
 static const float kNightSkyMask = 0.5, kNightCloudMask = 0.5, kMoonCloudGlow = 0.3, kMoonGlare = 0.15;
+// Sol 003: physical solar disk (Bennett refraction, Neckel & Labs 1994 normalized quadratic limb darkening,
+// transmittance evaluated above geometric horizon, sub-pixel AA via pixelAngle, and FP16-safe 64000 pre-exposed clamp).
+float3 sunDisc003(MeshFrame f, AtmosphereFrame a, float3 dir, float pixelAngle) {
+  if (a.sunDisc == 0 || a.sunDirection.y < -0.04) return 0.0;
+  // 1. Apparent elevation and Bennett atmospheric refraction (flattens disk ~16.2% at horizon)
+  const float elevAppDeg = degrees(asin(clamp(dir.y, -1.0, 1.0)));
+  float3 refractedViewDir = dir;
+  if (elevAppDeg > -1.0) {
+    const float h = max(elevAppDeg, 0.0);
+    const float argDeg = h + 7.31 / (h + 4.4);
+    const float R_deg = (1.0 / tan(radians(argDeg))) / 60.0;
+    const float horizonFade = smoothstep(-1.0, 0.0, elevAppDeg);
+    const float elevTrueRad = radians(elevAppDeg - R_deg * horizonFade);
+    const float horizLen = length(dir.xz);
+    if (horizLen > 1e-5) {
+      const float2 horizDir = dir.xz / horizLen;
+      refractedViewDir = float3(horizDir.x * cos(elevTrueRad), sin(elevTrueRad), horizDir.y * cos(elevTrueRad));
+    }
+  }
+  // 2. Angular disk mask with compute-safe analytical AA (pixelAngle instead of fwidth)
+  const float sunAngularRadius = a.sunTanRadius > 0.0 ? atan(a.sunTanRadius) : 0.004651;
+  const float cosTheta = dot(refractedViewDir, a.sunDirection);
+  const float cosRadius = cos(sunAngularRadius);
+  const float aaWidth = max(pixelAngle * sin(sunAngularRadius), 1e-7);
+  const float diskMask = smoothstep(cosRadius - aaWidth, cosRadius + aaWidth, cosTheta);
+  if (diskMask <= 0.0) return 0.0;
+  // 3. Photospheric cosine mu = 1 at center, 0 at limb
+  const float sinThetaSq = max(0.0, 1.0 - cosTheta * cosTheta);
+  const float sinRadiusSq = sin(sunAngularRadius) * sin(sunAngularRadius);
+  const float rNormSq = clamp(sinThetaSq / max(sinRadiusSq, 1e-9), 0.0, 1.0);
+  const float mu = sqrt(1.0 - rNormSq);
+  // 4. Normalized quadratic limb darkening (Neckel & Labs 1994 broadband, f_bar = 0.79433, ACES-safe limbFloor = 0.16)
+  float fLimb = 0.294 + 0.884 * mu - 0.178 * (mu * mu);
+  fLimb = max(fLimb, 0.16) / 0.79433;
+  // 5. Physical disk average luminance with transmittance sampled above geometric horizon + FP16 clamp (64000)
+  const float3 trans = transmittanceToTop(a, a.viewHeight, max(dir.y, 0.002));
+  const float omegaSun = max(2.0 * kPi * (1.0 - cosRadius), 1e-9);
+  const float3 diskAvgLuminance = (a.sunIlluminance / omegaSun) * trans;
+  const float maxPreExposed = 64000.0 / max(f.exposure * max(a.skyScale, 1e-6), 1e-9);
+  return min(diskAvgLuminance * fLimb * diskMask, float3(maxPreExposed, maxPreExposed, maxPreExposed));
+}
 float3 skyBackground(MeshFrame f, uint2 pixel) {
   const AtmosphereFrame a = loadAtmosphere(f);
   const float3 dir = skyDirection(f, a, float2(pixel) + 0.5);
@@ -645,11 +1059,14 @@ float3 skyBackground(MeshFrame f, uint2 pixel) {
     // The sun's disc, seen through the air: the real 0.53 degrees across, or the panel's "Sol: cinema" size (sunTanRadius,
     // the moon's small disc: the real one is a dot the player never finds) with a soft corona around it; or look 001.
     const float c = dot(dir, a.sunDirection);
+    if (sunLook > 2u) {
+      radiance += sunDisc003(f, a, dir, pixelAngle) * a.skyScale;
+    } else
     if (sunLook == 2u) {
-      radiance += sunDisc002(f, a, dir, pixelAngle) * a.skyScale;
+      radiance = sunVeil002(f, a, dir, radiance) + sunDisc002(f, a, dir, pixelAngle) * a.skyScale;  // the clear sky alone is held: never the clouds
     } else if (sunLook == 1u) {
       radiance += sunLook001(a, dir, pixelAngle, a.sunDisc, a.sunTanRadius, atmoMoonDirection(f.atmosphere), atmoMoonLight(f.atmosphere)) * a.skyScale;
-    } else if (a.sunDisc != 0 && a.sunDirection.y > -0.02) {
+    } else if (sunLook < 3u && a.sunDisc != 0 && a.sunDirection.y > -0.02) {
       const float angle = acos(clamp(c, -1.0, 1.0));
       const float r = a.sunTanRadius > 0.0 ? atan(a.sunTanRadius) : 0.00465;
       const float3 sunLight = a.sunIlluminance * transmittanceToTop(a, a.viewHeight, dir.y);
@@ -700,9 +1117,24 @@ float3 skyBackground(MeshFrame f, uint2 pixel) {
     // disc (it showed the moon through the clouds, in front of them).
     const float3 behindNoDisc = radiance;
     if (a.moonTexture != kNoTexture) {
-      const float4 disc = moonDisc(dir, pixelAngle, a.moonDirection, a.moonTexture, a.moonTanRadius, a.moonGlow, a.linearSampler,
-                                   transmittanceToTop(a, a.viewHeight, dir.y), vk::RawBufferLoad<float>(f.atmosphere + 444u),  // moonWhole
-                                   a.sunDirection);
+      const uint moonFlags = vk::RawBufferLoad<uint>(f.atmosphere + 332u);
+      const uint moonStyle = moonFlags & 3u;
+      const float moonPhaseRad = vk::RawBufferLoad<float>(f.atmosphere + 348u);
+      const float moonWhole = vk::RawBufferLoad<float>(f.atmosphere + 444u);
+      const float3 air = transmittanceToTop(a, a.viewHeight, dir.y);
+      float4 disc;
+      if (moonStyle == 2u) {
+        disc = moonDiscEuropa(dir, pixelAngle, a.moonDirection, a.moonTanRadius, a.moonGlow, air, moonWhole,
+                              a.sunDirection, moonPhaseRad, moonFlags, f.exposure);
+      } else if (moonStyle == 1u) {
+        const uint moonAlbedo = vk::RawBufferLoad<uint>(f.atmosphere + 328u);
+        const uint moonHeight = vk::RawBufferLoad<uint>(f.atmosphere + 380u);
+        disc = moonDiscRealistic(dir, pixelAngle, a.moonDirection, moonAlbedo, moonHeight, a.moonTexture, a.moonTanRadius, a.moonGlow,
+                                 a.linearSampler, air, moonWhole, a.sunDirection, moonPhaseRad, moonFlags, f.exposure);
+      } else {
+        disc = moonDisc(dir, pixelAngle, a.moonDirection, a.moonTexture, a.moonTanRadius, a.moonGlow, a.linearSampler,
+                        air, moonWhole, a.sunDirection);
+      }
       radiance = inFront + (radiance - inFront) * (1.0 - disc.a) + disc.rgb;
     }
     float cloudHidden = 0.0;  // moonGlare: how much a cloud hides here
@@ -712,13 +1144,18 @@ float3 skyBackground(MeshFrame f, uint2 pixel) {
       const float4 cloud = cloudVolAt(f, (float2(pixel) + 0.5) / f.screenSize);
       // No dark clouds (the user, 2026-11-04: "HOW MANY TIME MUST I SAY NO DARK CLOUDS"): against the Andromeda painting at night the
       // moonlit cloud is near black, so it takes on part of the painted sky's light behind it (a veil, never a black blot).
-      const float3 veil = a.starLook == 5u ? behindNoDisc * (1.0 - cloud.a) * 0.6 * night : 0.0;
+      // The one cloud that is dark: ash (cloudAshAmount; the user, 2026-12-08: "uma nuvem negra para quando for chuva de cinzas"):
+      // no veil lifts it.
+      const float behindLuma = dot(behindNoDisc, float3(0.2126, 0.7152, 0.0722));
+      const float3 nightVeilColor = behindLuma * float3(0.58, 0.76, 1.12);
+      const float3 veil = a.starLook == 5u ? nightVeilColor * (1.0 - cloud.a) * 0.45 * night * (1.0 - cloudAshAmount(f)) : 0.0;
       radiance = radiance * cloud.a + (max(cloud.rgb, veil) + moonThroughCloud(f, a, dir, saturate(cloud.a)) * kMoonCloudGlow) * lerp(1.0, kNightCloudMask, night);
       cloudHidden = 1.0 - saturate(cloud.a);
     } else {
       radiance = cloudsOverSky(f, a, f.cameraPosition, dir, clear * a.skyScale, radiance);
     }
     radiance += moonGlare(f, a, dir, cloudHidden) * kMoonGlare;
+    if ((f.cloudFlags & 32u) != 0u && cloudHidden > 0.05) radiance += moonCorona007(a, dir, cloudHidden);
     if (vk::RawBufferLoad<uint>(f.atmosphere + kSunLookOffset) == 2u) radiance += sunGlare002(f, a, dir);
   } else if (a.starLook == 5u) {
     // Below the horizon at night: the ground out to the horizon lit by the galaxy's sky (Lambert on its irradiance, which

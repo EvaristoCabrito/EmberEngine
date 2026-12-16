@@ -216,6 +216,56 @@ def materials():
     }
 
 
+def melted_candle(material):
+    """One closed wax surface, from the rounded spill ends to the melt pool."""
+    sides, levels = 128, 64
+    streams = ((0.45, .76, .13, .008), (2.08, .815, .17, .006),
+               (3.92, .787, .09, .006), (5.4, .861, .10, .004))
+    vertices = []
+    faces = []
+
+    def rim(a):
+        return .922 + .003 * math.sin(3 * a + .7) + .002 * math.cos(5 * a)
+
+    for level in range(levels + 1):
+        t = level / levels
+        for col in range(sides):
+            a = math.tau * col / sides
+            z = .724 + t * (rim(a) - .724)
+            radius = .039 + .001 * math.sin(3 * a + 2 * t) - .002 * t
+            radius -= .002 * math.exp(-((1 - t) / .036) ** 2)
+            for angle, tip, width, depth in streams:
+                from_tip = max(0., z - tip)
+                blend = min(1., from_tip / .010)
+                bend = .11 * math.sin(11 * (z - .92))
+                delta = math.remainder(a - angle - bend, math.tau)
+                ridge = math.exp(-.5 * (delta / width) ** 2)
+                radius += depth * ridge * blend * blend * (3 - 2 * blend)
+            vertices.append((radius * math.cos(a), radius * math.sin(a), z))
+
+    # The inner lip descends gradually to the dark well around the wick.
+    for fraction, drop in ((.90, .002), (.75, .006), (.52, .010),
+                           (.25, .012), (.08, .012)):
+        for col in range(sides):
+            x, y, z = vertices[levels * sides + col]
+            vertices.append((x * fraction, y * fraction, z - drop))
+    for ring in range(levels + 5):
+        for col in range(sides):
+            next_col = (col + 1) % sides
+            faces.append((ring * sides + col, ring * sides + next_col,
+                          (ring + 1) * sides + next_col, (ring + 1) * sides + col))
+    faces.append(tuple(reversed(range(sides))))
+    faces.append(tuple(range(len(vertices) - sides, len(vertices))))
+    mesh = bpy.data.meshes.new("Wax with fused drips")
+    mesh.from_pydata(vertices, [], faces)
+    mesh.update()
+    obj = bpy.data.objects.new(mesh.name, mesh)
+    bpy.context.collection.objects.link(obj)
+    mesh.materials.append(material)
+    for face in mesh.polygons:
+        face.use_smooth = len(face.vertices) == 4
+
+
 def candle():
     clear()
     m = materials()
@@ -227,12 +277,7 @@ def candle():
         lathe("Stem knop", [(0.022, z - 0.035), (r, z - 0.012), (r, z + 0.012), (0.022, z + 0.035)], m["iron"], 24)
     lathe("Drip pan", [(0.02, 0.655), (0.12, 0.675), (0.15, 0.71), (0.14, 0.715), (0.11, 0.69), (0.02, 0.675)], m["iron"], 40)
     cylinder("Candle cup", (0, 0, 0.705), 0.05, 0.05, m["iron"], 24)
-    cylinder("Wax candle", (0, 0, 0.82), 0.04, 0.21, m["wax"], 24, r_top=0.036, bevel=0.006)
-    for i in range(5):  # runs of wax down the side
-        a = rng.uniform(0, math.tau)
-        top = rng.uniform(0.84, 0.92)
-        rod("Wax run", (math.cos(a) * 0.039, math.sin(a) * 0.039, top), (math.cos(a) * 0.042, math.sin(a) * 0.042, top - rng.uniform(0.05, 0.13)),
-            0.008, m["wax"], 8, r_end=0.004, bevel=0)
+    melted_candle(m["wax"])
     rod("Wick", (0, 0, 0.92), (0.004, 0, 0.945), 0.004, m["pitch"], 6, bevel=0)
     return finish("candle")
 

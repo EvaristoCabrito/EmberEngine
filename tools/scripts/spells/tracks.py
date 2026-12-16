@@ -71,6 +71,7 @@ S = {
     "summonSwampDeer": (None, dict(r=2), [("r", 1, 6)]),  # Cervo Azul do Pântano: the Arcanista's T8 (the user, 2026-10-27)
     "summonTelesm": (None, dict(r=2), [("r", 1, 6)]),  # Telesm: every Conjurador's T3 (at 6), Selene's T2 (at 3)
     "summonHypostasis": (None, dict(r=2), [("r", 1, 6)]),  # Hipóstase: the Arcanista's and the Necromante's T10 (at 23)
+    "summonApostasis": (None, dict(r=2), [("r", 1, 6)]),  # Apostasis: the Arcanista's T10 (at 23; the user, 2026-12-04)
     "empowerSummons": (15, dict(p=25, R=3), [("p", 1, 12), ("R", 1, 2)]),
     # the Necromante's T6 (the user, 2026-10-20: "deixar a magia Lança de Ossos como T6 para necromancer, e adaptar para algo mais forte e mais único")
     "boneLance": (None, dict(l=4, d=2, f=8, m=1.8, t=1, p=50), [("m", 0.1, 4), ("l", 1, 2), ("d", 1, 2), ("f", 2, 2), ("t", 1, 1), ("Z", 1, 1), ("p", 10, 2)]),
@@ -117,6 +118,7 @@ S = {
     "doubleStrike": (1, dict(d=0, f=4, m=1.0), [("d", 1, 2), ("f", 2, 2), ("m", 0.05, 9), ("Z", 1, 1)]),
     "provoke": (3, dict(r=4, a=0, p=0), [("r", 1, 6), ("p", 10, 6), ("Z", 1, 1)]),
     "cleave": (4, dict(d=1, f=8, m=1.0), [("d", 1, 1), ("f", 2, 2), ("m", 0.05, 10), ("Z", 1, 1)]),
+    "swipe": (4, dict(d=1, f=8, m=1.0), [("d", 1, 1), ("f", 2, 2), ("m", 0.05, 10), ("Z", 1, 1)]),  # the Hipóstase's, as Cleave
     "shieldBash": (4, dict(d=1, f=4, m=1.0, t=1), [("f", 2, 4), ("d", 1, 1), ("t", 1, 1), ("m", 0.05, 7), ("Z", 1, 1)]),
     "bullRush": (8, dict(r=4, d=2, f=8, k=1, K=8, m=1.0), [("r", 1, 2), ("d", 1, 1), ("f", 2, 2), ("k", 1, 1), ("K", 2, 2), ("m", 0.05, 5), ("Z", 1, 1)]),
     "executionerStrike": (8, dict(d=1, f=8, p=30, M=1.5, m=1.0), [("M", 0.15, 5), ("d", 1, 1), ("f", 2, 2), ("p", 5, 2), ("m", 0.05, 3), ("Z", 1, 1)]),
@@ -146,6 +148,7 @@ TALENTS = {
     "doubleStrike": ("Terceiro Golpe", "um terceiro golpe com metade do dano, sem contra-ataque", "Third Blow", "a third blow at half damage, no counter"),
     "provoke": ("Fúria Contida", "o guerreiro ganha +10% de ATK por 2 turnos", "Held Fury", "the warrior gains +10% ATK for 2 turns"),
     "cleave": ("Corte Baixo", "os atingidos ficam Paralisados (-25% de MOV) por 1 turno", "Low Cut", "the struck are Crippled (-25% MOV) for 1 turn"),
+    "swipe": ("Corte Baixo", "os atingidos ficam Paralisados (-25% de MOV) por 1 turno", "Low Cut", "the struck are Crippled (-25% MOV) for 1 turn"),
     "shieldBash": ("Empurrão de Escudo", "o alvo é empurrado 1 hex para longe", "Shield Shove", "the target is pushed 1 hex away"),
     "bullRush": ("Contra a Parede", "se o empurrão bate em algo, o alvo fica atordoado 1 turno", "Into the Wall", "if the shove hits something, the target is stunned 1 turn"),
     "executionerStrike": ("Sentença", "se o golpe mata, o uso da habilidade volta", "Sentence", "if the blow kills, the skill's use comes back"),
@@ -263,7 +266,7 @@ OWN = {  # spell: {letter: (pt, en)}: what its numbers mean
     "arcaneReflection": {"t": ("turnos", "turns"), "p": ("devolvido %", "reflected %"), "x": ("cura %", "healing %")},
     "boneLance": {"l": ("comprimento", "length"), "t": ("turnos empalado", "impaled turns"), "p": ("estilhaços %", "shards %")},
 }
-for k in ("doubleStrike", "cleave", "shieldBash", "bullRush", "steelWhirlwind", "guardBreak", "leapingStrike", "shoulderSmash", "stampede", "spearToss", "sweep",
+for k in ("doubleStrike", "cleave", "swipe", "shieldBash", "bullRush", "steelWhirlwind", "guardBreak", "leapingStrike", "shoulderSmash", "stampede", "spearToss", "sweep",
           "hookPull", "trip", "poleVault", "disarm", "swapPost", "impaleDrag"):
     OWN.setdefault(k, {}).setdefault("m", ("peso da arma", "weapon weight"))
 DICE_LABEL = {"bullRush": {"k": ("dano na parede", "wall damage")}, "spearToss": {"k": ("dano da colisão", "collision damage")}}
@@ -482,7 +485,7 @@ NAMES = {
     "summonFamiliar2": "Familiar Maior", "placeSwap": "Troca de Lugar", "boneLance": "Lança de Ossos (Necromante, T6)", "arcaneReflection": "Reflexo Arcano", "summonFamiliar4": "Familiar Radiante",
     "mirrorImage": "Imagem Espelhada", "detonateSummon": "Detonar Invocação", "summonFamiliar3": "Numen (Arcanista e Necromante, T6)",
     "sacrificeBond": "Elo de Sacrifício", "nightmare": "Pesadelo", "summonZombieDog": "Cão Zumbi (Necromante, T8)",
-    "summonSwampDeer": "Cervo Azul do Pântano (Arcanista, T8)", "summonTelesm": "Invocar Telesm (Conjurador, T3; Selene, T2)", "summonHypostasis": "Invocar Hipóstase (Arcanista e Necromante, T10)",
+    "summonSwampDeer": "Cervo Azul do Pântano (Arcanista, T8)", "summonTelesm": "Invocar Telesm (Conjurador, T3; Selene, T2)", "summonHypostasis": "Invocar Hipóstase (Arcanista e Necromante, T10)", "summonApostasis": "Invocar Apostasis (Arcanista, T10)",
     "empowerSummons": "Fortalecer Invocações", "markOfRuin": "Marca da Ruína", "creepingPlague": "Praga Rastejante",
     "lifeDrain": "Dreno de Vida", "shroudOfShadows": "Mortalha de Sombras", "hemorrhage": "Hemorragia", "profaneSilence": "Silêncio Profano",
     "blackPestilence": "Peste Negra", "curseOfDecay": "Maldição da Decadência", "soulHarvest": "Colheita de Almas",

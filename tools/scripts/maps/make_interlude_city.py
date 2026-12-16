@@ -1,245 +1,527 @@
-"""The Interlude's city, 25 years before it became the Ruins (docs/INTERLUDE.md § Step 3): the extra-large walled city the historical
-party (Isolde, Salazar Jovem, Selene) walks, and the same city as the chapter's first mission. Built from the game's own pieces (the
-castle wall kit, the temple wall kit, the house cards, the city / structures / props 3D kits, the 2D decorations); the real art of
-the city (panorama, ground photos) is the user's and comes later.
+"""Hablock, the Interlude's city, 25 years before it became the Ruins (docs/INTERLUDE.md § Step 3): the walled city the historical
+party (Isolde, Salazar Jovem, Selene) walks, and the same city as the chapter's fight.
 
-  python -I tools/scripts/maps/make_interlude_city.py
+The user, 2026-12-11, of the first cut (60 x 45, the base tile everywhere, the houses as photographs standing up): "you should improve
+on those first two hablock maps"; "add proper tiles and expand the city with actuall walls and not 2D houses".
 
-Writes (never overwrites: the next serial of each id; the campaign plays the highest):
-  content/maps/ember/interlude-city<NNN>.json          60 x 45, free roam: the three at the south gate, townsfolk about, no foes;
-                                                      the north gate's passage (floor connector) leads to the mission
-  content/maps/ember/interlude-placeholder<NNN>.json   the same city as a rout mission: the party inside the north gate, the
-                                                      enemies holding the avenue, the plaza and the temple
+  python -I tools/scripts/maps/make_interlude_city.py [--dry] [--fight-only]
+
+Writes (never overwrites: the next serial of each id; the game plays the highest):
+  content/maps/ember/interlude-city<NNN>.json          104 x 78, free roam: the three at the south gate, the townsfolk about, no foes;
+                                                      the passage inside the north gate leads to the fight
+  content/maps/ember/interlude-placeholder<NNN>.json   the same city as a rout mission: the party inside the north gate, the enemies
+                                                      holding the avenue, the plaza and the temple's forecourt
   content/interlude/city-plan.json                     the geography (walls, gates, streets, plaza, districts, landmarks): the
                                                       present-day Ruins are laid over the same plan later
+  build/hablock-city/planta.png                        the plan seen from above, on black (a check, not game art)
 
-The plan (odd-r hexes, x = column, y = row):
-  walls     a battlemented ring (castle-3d-battlement) on column 1 / 58 and row 1 / 43, square towers at the corners and the midpoints,
-            two open gates: south (29-30, 43: the party's entry) and north (29-30, 1: the passage out)
-  streets   "nave" stone: the ring road inside the walls (col 3 / 56, row 3 / 41), the N-S avenue (cols 28-31), the E-W avenue
-            (rows 21-23), side streets at cols 13-14 / 44-45 and rows 11-12 / 32-33
-  plaza     cols 25-34, rows 18-26: the great fountain, benches, lamps, the notice board, two stalls
-  NW        the market: a stone square (cols 15-27, rows 13-20) with stalls, carts, barrels and the well; the forge and storehouses
-  NE        the noble quarter: the Salazar family's house (the biggest card) facing a garden with its fountain, knight statues at its
-            door, trees, benches; the other fine houses
-  SW        the poor quarter: stone huts packed close, firewood, troughs, sacks, a broken wheel
-  SE        the temple: the twin spires inside an enclosure of temple walls (temple-3d-plain) opening west onto the avenue, stone
-            columns at the mouth, penitent statues, ritual braziers, a stone floor
-  lamps     along both avenues every five hexes
-Blocking: only architecture (the walls, the temple's walls) and barricades block a hex (the user, 2026-10-25); houses and props do not.
-Checks: every spawn, every foe and the passage are reachable from the party's spawn; no spawn stands inside a wall or on a prop.
+The city (odd-r hexes, x = column, y = row):
+  wall      the muralha (the Monastery kit's rampart: open air, so the city inside it stays under the sky) on columns 2 / 101 and rows
+            2 / 75, a torch every nine hexes, two four-hex gates on the avenue: south (the party's entry) and north (the passage out)
+  streets   cobbles: the ring road inside the wall, the N-S avenue (cols 49-54), the E-W avenue (rows 37-41), the side streets
+            (cols 25-27 / 76-78, rows 20-22 / 56-58)
+  plaza     worn flagstones where the avenues cross (cols 42-61, rows 30-48): the saint's statue, benches, lamps, four trees
+  NW        the market: the forge, the tavern, the shops and storehouses (the Inn's wall kit), the market square with its stalls
+  NE        the noble quarter (the Watchtower's stone kit): the Salazar family's house facing its garden, the fine houses on grass,
+            the north gate's guardhouse
+  SW        the poor quarter (the Farmlands' plaster kit): small houses packed close on packed earth, the south gate's guardhouse
+  SE        the temple (the Monastery kit): the nave with its pillars, pews, altar and sacristy behind a four-hex gate and a paved
+            forecourt; the priests' houses beside it
+Every house is built: walls, windows, a door that opens, a wall torch, its floor and its furniture, and the game roofs it
+(roofedRooms: lit through its windows). ONLY 3D PIECES: a piece the catalogue does not mark 3D stops the script (the user: only the
+characters are 2D). Ground: the set hablock-city-v01 (engine/world/GroundAssets.h) = cobbles on "nave", flagstones on "ruins", packed
+earth on "plains"; planks (nave 91) in the timber houses, grass (plains 73) in the gardens and outside the wall.
+Nobody of the party's own stands on the map as an NPC; each townsperson has a look of its own (the game shows one NPC per look).
+Checks (monastery_lib): no piece on a wall, a person or another piece; every person and every door reachable on foot from the gate.
 """
-import json, os, random, sys, time
-from collections import deque
+import json
+import os
+import random
+import sys
 
-sys.stdout.reconfigure(encoding='utf-8')
-ROOT = 'C:/EmberEngine'
-COLS, ROWS = 60, 45
-rng = random.Random(20261025)
-catalog = json.load(open(f'{ROOT}/content/data/editor-catalog.json', encoding='utf-8'))['decorations']
-rules = json.load(open(f'{ROOT}/content/data/battle-rules.json', encoding='utf-8'))
-base = json.load(open(f'{ROOT}/content/maps/ember/cruzadotest001.json', encoding='utf-8'))['draft']  # lighting / mist / music settings
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from monastery_lib import CATALOG, MAPS, ROOT, Floor, cells_of, hwall, kit, ring  # noqa: E402
 
-tiles = ['plains'] * (COLS * ROWS)
-def at(c, r): return r * COLS + c
-def put(c, r, t):
-    if 0 <= c < COLS and 0 <= r < ROWS: tiles[at(c, r)] = t
-def rect(c0, r0, c1, r1, t):
-    for r in range(r0, r1 + 1):
-        for c in range(c0, c1 + 1): put(c, r, t)
-def tile(c, r): return tiles[at(c, r)]
+DRY = '--dry' in sys.argv
+FIGHT_ONLY = '--fight-only' in sys.argv   # write only the fight's map (the city's own file of this plan already written)
+COLS, ROWS = 104, 78
+W, E, N, S = 2, 101, 2, 75                       # the muralha
+AV_X, AV_Y = (49, 54), (37, 41)                  # the two avenues
+SIDE_X, SIDE_Y = ((25, 27), (76, 78)), ((20, 22), (56, 58))
+PLAZA = (42, 30, 61, 48)
+MARKET_SQUARE = (28, 23, 41, 36)
+TEMPLE = (80, 44, 96, 70)
+GATE_X = 51                                      # a four-hex gate's own hex: it stands on 50 .. 53
+GRASS, PLANKS = 73, 91
+rng = random.Random(20261211)
+
+INN = {'WALL': 'ember-arch-inn-wall', 'WINDOW': 'ember-arch-inn-window', 'TORCH': 'ember-arch-inn-sconce',
+       'PORTAL': 'ember-arch-inn-doorway', 'DOOR': 'ember-arch-inn-door'}
+KITS = {'market': INN, 'noble': kit('watchtower'), 'poor': kit('fazenda'), 'temple': kit('mosteiro')}
+for name, k in KITS.items():
+    for role in ('WALL', 'WINDOW', 'TORCH', 'PORTAL', 'DOOR'):
+        if k[role] not in CATALOG:
+            raise SystemExit(f'the {name} kit has no {role} ({k[role]})')
+PARTY = set(json.load(open(os.path.join(ROOT, 'content', 'data', 'editor-catalog.json'), encoding='utf-8'))['heroes'])
+
+LAMP, BENCH, STALL, STATUE, TREE = ('ember-city-street-lamp-v02', 'ember-city-bench', 'ember-city-market-stall', 'ember-mosteiro-saint-statue',
+                                    'tree-3d-broadleaf')
+BARREL, CRATE, SACKS, JARS, OPEN_BARREL, BUCKET, WINE = ('ember-props-barrel-v02', 'ember-props-crate-v02', 'ember-props-sacks-v02',
+                                                         'ember-treasure-ceramic-jars', 'ember-treasure-open-barrel',
+                                                         'ember-polyhaven-wooden-bucket', 'ember-polyhaven-wine-barrel-01')
+BED, HEARTH, RUG, STOOL, CHAIR, SMALL_TABLE, LONG_TABLE, TABLE = ('ember-interior-simple-bed-v02', 'ember-tavern-stone-hearth',
+                                                                  'ember-interior-worn-rug', 'ember-interior-stool', 'ember-tavern-chair-v04',
+                                                                  'ember-tavern-table-small', 'ember-tavern-table-messhall', 'ember-tavern-table')
+PANTRY, DRINKS, CABINET, RACK, CAULDRON, CANDELABRA, JUGS, COUNTER = ('ember-interior-pantry-shelf', 'ember-interior-drink-shelf',
+                                                                      'ember-interior-kitchen-cabinet', 'ember-interior-barrel-rack-v02',
+                                                                      'ember-interior-cauldron', 'ember-interior-table-candelabra',
+                                                                      'ember-tavern-bottles-jugs', 'ember-tavern-counter')
+SHOP_COUNTER, FARM_TABLE, LINEN, WASHSTAND, WHEEL, CRADLE = ('ember-farmhouse-shop-counter', 'ember-farmhouse-farm-table', 'ember-farmhouse-linen-chest',
+                                                             'ember-farmhouse-washstand', 'ember-farmhouse-spinning-wheel', 'ember-farmhouse-cradle')
+ANVIL, TUB, TOOLS, GRINDSTONE, FORGE, SMITHY = ('ember-farmhouse-anvil', 'ember-farmhouse-quench-tub', 'ember-farmhouse-tool-rack',
+                                                'ember-farmhouse-grindstone', 'ember-fire-v02-forge', 'ember-fire-v02-smithy')
+WEAPONS, SHIELDS, WORKBENCH, CHEST, FINE_CHEST = ('ember-treasure-weapon-rack-v02', 'ember-treasure-shield-stand-v02', 'ember-treasure-workbench-v02',
+                                                  'ember-treasure-plain-chest', 'ember-polyhaven-treasure-chest')
+GOTHIC_CABINET, BOOKSHELF = 'ember-polyhaven-gothiccabinet-01', 'ember-interior-bookshelf'
+PILLAR, PEW, ALTAR, SHRINE, BRAZIER = ('ember-dungeon-pillar-v02', 'ember-mosteiro-pew', 'ember-dungeon-altar', 'ember-fire-v02-candle-shrine',
+                                       'ember-fire-v02-brazier-tripod')
+SHRUB, NETTLE, DANDELION, PERIWINKLE, HEDGE = ('ember-polyhaven-shrub-sorrel-01-a', 'ember-polyhaven-nettle-plant-medium-a', 'ember-polyhaven-dandelion-01-a',
+                                               'ember-polyhaven-periwinkle-plant-01', 'ember-farmfields-hedge-run-solid')
+
+
+def newest(map_id):
+    serial = max(int(n[len(map_id):-5]) for n in os.listdir(MAPS) if n.startswith(map_id) and len(n) == len(map_id) + 8 and n[len(map_id):-5].isdigit())
+    return json.load(open(os.path.join(MAPS, f'{map_id}{serial:03}.json'), encoding='utf-8'))['draft']
+
+
+class City(Floor):
+    """A Floor whose houses each wear their own wall kit (kit_at: wall hex -> kit); everything else is the Monastery kit's."""
+
+    def __init__(self):
+        super().__init__('interlude-city', COLS, ROWS, 'plains', 'mosteiro')
+        self.kit_at = {}
+        for k in KITS.values():
+            self.arch |= {v for v in k.values() if v in CATALOG}
+            self.open_pieces |= {k[r] for r in ('PORTAL', 'DOOR', 'GATE', 'RAMPART_GATE') if r in k and k[r] in CATALOG}
+
+    def lay_walls(self):
+        taken = set()
+        for piece, x, y in self.openings:
+            cells = cells_of(piece, x, y)
+            for c in cells:
+                if c not in self.walls:
+                    raise SystemExit(f'{piece} at {x},{y}: {c} is not on a wall')
+                if c in taken:
+                    raise SystemExit(f'{piece} at {x},{y}: {c} already holds an opening')
+            taken |= set(cells)
+            self.decorations.append({'id': piece, 'x': x, 'y': y, 'rot': 0, 'wallOrientation': 'horizontal'})
+            for c in cells:
+                self.owner[c] = piece
+        for c in (self.windows | self.torches) - self.walls:
+            raise SystemExit(f'{c} marked as a window / torch is not on a wall')
+        for (x, y) in sorted(self.walls - taken):
+            k = self.kit_at.get((x, y), self.k)
+            if (x, y) in self.ramparts:
+                pid = k['RAMPART_TORCH'] if (x, y) in self.torches else k['RAMPART']
+            else:
+                pid = k['WINDOW'] if (x, y) in self.windows else k['TORCH'] if (x, y) in self.torches else k['WALL']
+            vertical = (x, y - 1) in self.walls or (x, y + 1) in self.walls
+            horizontal = (x - 1, y) in self.walls or (x + 1, y) in self.walls
+            self.decorations.append({'id': pid, 'x': x, 'y': y, 'rot': 0, 'wallOrientation': 'horizontal' if horizontal or not vertical else 'vertical'})
+            self.owner[(x, y)] = pid
+
+    def show(self):   # (the plan's picture is drawn below instead of 78 lines of text)
+        pass
+
+
+f = City()
+variants = [None] * (COLS * ROWS)
+paved = set()      # streets and squares: no house stands on them
+reserved = set()   # hexes kept clear: in front of and behind every door, under every person
+built = []         # the houses' rectangles
+
+
+def ground(x0, y0, x1, y1, tile, variant=None):
+    for y in range(max(0, y0), min(ROWS - 1, y1) + 1):
+        for x in range(max(0, x0), min(COLS - 1, x1) + 1):
+            f.put(x, y, tile)
+            variants[y * COLS + x] = variant
+
+
+def pave(x0, y0, x1, y1, tile='nave'):
+    ground(x0, y0, x1, y1, tile)
+    paved.update((x, y) for y in range(y0, y1 + 1) for x in range(x0, x1 + 1))
+
+
+def prop(ident, x, y, within=None):
+    """A 3D piece on free hexes (not a wall, a person's place, a door's way or another piece); False where it does not fit."""
+    if not CATALOG[ident].get('model3d'):
+        raise SystemExit(f'{ident} is not a 3D piece: only the characters are 2D')
+    for c in cells_of(ident, x, y):
+        if not (0 <= c[0] < COLS and 0 <= c[1] < ROWS) or c in f.owner or c in f.walls or c in reserved:
+            return False
+        if within and not (within[0] <= c[0] <= within[2] and within[1] <= c[1] <= within[3]):
+            return False
+    f.place(ident, x, y)
+    return True
+
+
+# ============================================================================================================ the ground
+ground(0, 0, COLS - 1, ROWS - 1, 'plains', GRASS)                 # outside the wall: grass
+ground(W, N, E, S, 'plains')                                      # inside: packed earth, until a street, a floor or a garden covers it
+pave(W, N, E, N); pave(W, S, E, S); pave(W, N, W, S); pave(E, N, E, S)   # under the muralha
+pave(W + 1, N + 1, E - 1, N + 3); pave(W + 1, S - 3, E - 1, S - 1)       # the ring road
+pave(W + 1, N + 1, W + 3, S - 1); pave(E - 3, N + 1, E - 1, S - 1)
+pave(AV_X[0], 0, AV_X[1], ROWS - 1)                                      # the N-S avenue, out of both gates to the board's edge
+pave(W + 1, AV_Y[0], E - 1, AV_Y[1])                                     # the E-W avenue
+for x0, x1 in SIDE_X:
+    pave(x0, N + 1, x1, S - 1)
+pave(W + 1, SIDE_Y[0][0], E - 1, SIDE_Y[0][1])
+pave(W + 1, SIDE_Y[1][0], SIDE_X[1][1], SIDE_Y[1][1])                    # (the southern side street ends at the temple's flank)
+pave(*PLAZA, tile='ruins')
+pave(*MARKET_SQUARE, tile='ruins')
+pave(TEMPLE[0] - 1, AV_Y[1] + 1, TEMPLE[2] + 1, TEMPLE[1] - 1, tile='ruins')   # the temple's forecourt
+
+# ============================================================================================================ the muralha
+wall_ring = ring(W, N, E, S)
+f.walls |= wall_ring
+f.ramparts |= wall_ring
+for piece_y in (N, S):
+    f.opening(f.k['RAMPART_GATE'], GATE_X, piece_y)
+gate_cells = {c for y in (N, S) for c in cells_of(f.k['RAMPART_GATE'], GATE_X, y)}
+for i, c in enumerate(sorted(wall_ring - gate_cells)):
+    if i % 9 == 4 and all(abs(c[0] - g[0]) > 2 or c[1] != g[1] for g in gate_cells):
+        f.torches.add(c)
+
+
+# ============================================================================================================ the houses
+class House:
+    def __init__(self, kind, x0, y0, w, h, door='S', floor='planks'):
+        self.kind, self.k, self.door = kind, KITS[kind], door
+        self.x0, self.y0, self.x1, self.y1 = x0, y0, x0 + w - 1, y0 + h - 1
+        self.inside = (x0 + 1, y0 + 1, self.x1 - 1, self.y1 - 1)
+        cells = ring(x0, y0, self.x1, self.y1)
+        f.walls |= cells
+        for c in cells:
+            f.kit_at[c] = self.k
+        if floor == 'planks':
+            ground(x0, y0, self.x1, self.y1, 'nave', PLANKS)
+        else:
+            ground(x0, y0, self.x1, self.y1, 'ruins')
+        width = len(cells_of(self.k['DOOR'], 0, 0))
+        dy = self.y1 if door == 'S' else y0
+        dx = x0 + (w - width) // 2
+        f.opening(self.k['DOOR'], dx, dy)
+        doorway = {(dx + i, dy) for i in range(width)}
+        for x, y in doorway:   # the way through the door: one hex outside, two inside, and their neighbours
+            for step in (-1, 1, 2) if door == 'N' else (1, -1, -2):
+                reserved.update({(x - 1, y + step), (x, y + step), (x + 1, y + step)})
+        near = {(x + d, y) for x, y in doorway for d in (-1, 0, 1)}
+        for x in range(x0 + 2, self.x1 - 1):
+            for y in (y0, self.y1):
+                if (x - x0) % 3 == 2 and (x, y) not in near:
+                    f.windows.add((x, y))
+        for y in range(y0 + 2, self.y1 - 1):
+            if (y - y0) % 3 == 2:
+                f.windows |= {(x0, y), (self.x1, y)}
+        back = (x0 + w // 2, y0 if door == 'S' else self.y1)   # the torch on the wall across from the door
+        back = back if back not in f.windows else (back[0] + 1, back[1])
+        f.torches.add(back)
+        built.append((x0, y0, self.x1, self.y1))
+
+    def partition(self, y, portal_x):
+        """A wall across the house on row y with a doorway in it (two hexes wide in the stone kits)."""
+        cells = hwall(y, self.x0 + 1, self.x1 - 1)
+        f.walls |= cells
+        for c in cells:
+            f.kit_at[c] = self.k
+        f.opening(self.k['PORTAL'], portal_x, y)
+        for x, _ in cells_of(self.k['PORTAL'], portal_x, y):
+            reserved.update({(x + d, y + s) for d in (-1, 0, 1) for s in (-1, 1)})
+
+    def put(self, ident, rx, ry):
+        """A piece inside: rx from the west wall (negative: from the east wall), ry from the wall across from the door."""
+        x = self.inside[0] + rx if rx >= 0 else self.inside[2] + 1 + rx
+        y = (self.inside[1] + ry) if self.door == 'S' else (self.inside[3] - ry)
+        return prop(ident, x, y, self.inside)
+
+    def fill(self, *pieces):
+        for ident, rx, ry in pieces:
+            self.put(ident, rx, ry)
+
+
+def clear(x0, y0, x1, y1):
+    if any((x, y) in paved for y in range(y0, y1 + 1) for x in range(x0, x1 + 1)):
+        return False
+    return all(x1 + 1 < bx0 or bx1 + 1 < x0 or y1 + 1 < by0 or by1 + 1 < y0 for bx0, by0, bx1, by1 in built)
+
+
+def poor_house(b):
+    b.fill((BED, 0, 0), (HEARTH, -2, 0), (SMALL_TABLE, 0, 1), (STOOL, 2, 1), (rng.choice([BARREL, SACKS, CRATE]), -1, 2),
+           (rng.choice([WASHSTAND, LINEN, WHEEL, CRADLE]), 0, 2), (CAULDRON, -1, 1))
+
+
+def shop(b):
+    b.fill((PANTRY, 0, 0), (DRINKS, 1, 0), (PANTRY, 2, 0), (RACK, -2, 0), (SHOP_COUNTER, 2, 2), (CRATE, 0, 1), (SACKS, -1, 1), (BARREL, -1, 2),
+           (JARS, 0, 2), (rng.choice([CRATE, BARREL, SACKS, JARS]), 0, 3), (rng.choice([CRATE, WINE, OPEN_BARREL]), -1, 3), (CANDELABRA, 4, 0))
+
+
+def fine_house(b):
+    b.fill((BED, 0, 0), (BOOKSHELF, 2, 0), (HEARTH, 3, 0), (GOTHIC_CABINET, -2, 0), (LONG_TABLE, 2, 2), (CHAIR, 1, 1), (CHAIR, 3, 1), (RUG, -3, 1),
+           (FINE_CHEST, -1, 2), (WASHSTAND, 0, 2), (CANDELABRA, -1, 1), (LINEN, 0, 3), (JARS, -1, 3))
+
+
+def priest_house(b):
+    b.fill((BED, 0, 0), (BED, 3, 0), (BOOKSHELF, 2, 0), (GOTHIC_CABINET, -2, 0), (FARM_TABLE, 2, 2), (STOOL, 1, 2), (SHRINE, -1, 2), (CHEST, 0, 2),
+           (CANDELABRA, -1, 1), (WASHSTAND, 0, 3))
+
+
+def pack(kind, block, widths, h, gap, furnish, floor='planks'):
+    """Two rows of houses in a block: one along its north street (doors north), one along its south street (doors south)."""
+    bx0, by0, bx1, by1 = block
+    made = 0
+    for side in ('N', 'S'):
+        x, i = bx0, 0
+        while bx1 - x + 1 >= 5:
+            w = min(widths[i % len(widths)], bx1 - x + 1)
+            y0 = by0 if side == 'N' else by1 - h + 1
+            if clear(x, y0, x + w - 1, y0 + h - 1):
+                furnish(House(kind, x, y0, w, h, side, floor))
+                made, i, x = made + 1, i + 1, x + w + gap
+            else:
+                x += 1
+    return made
+
+
+BLOCK_X = {'A': (6, 24), 'B': (28, 48), 'C': (55, 75), 'D': (79, 97)}
+BLOCK_Y = {1: (6, 19), 2: (23, 36), 3: (42, 55), 4: (59, 71)}
+
+
+def block(name):
+    (x0, x1), (y0, y1) = BLOCK_X[name[0]], BLOCK_Y[int(name[1])]
+    return x0, y0, x1, y1
+
+
+# --- the market (NW): the forge, the tavern, shops and storehouses, the market square
+forge = House('market', 6, 6, 10, 7, 'N')
+forge.fill((FORGE, 0, 0), (SMITHY, 2, 0), (TOOLS, 4, 0), (GRINDSTONE, -1, 0), (ANVIL, 1, 2), (TUB, 0, 2), (WORKBENCH, -2, 2), (WEAPONS, -1, 3),
+           (BARREL, 0, 4), (CRATE, -1, 4))
+tavern = House('market', 30, 13, 17, 7, 'S')
+tavern.fill((DRINKS, 0, 0), (COUNTER, 1, 1), (DRINKS, 3, 0), (RACK, 5, 0), (WINE, 8, 0), (WINE, 9, 0), (HEARTH, -2, 0), (JUGS, 4, 0),
+            (TABLE, 1, 3), (CHAIR, 0, 3), (CHAIR, 3, 3), (TABLE, 5, 3), (CHAIR, 4, 3), (TABLE, 10, 3), (CHAIR, 12, 3), (CHAIR, 9, 3),
+            (LONG_TABLE, 11, 1), (STOOL, 9, 1), (STOOL, 13, 1), (CAULDRON, -3, 1), (BARREL, 0, 4), (BARREL, -1, 4))
+houses = {'market': 2 + sum(pack('market', block(b), (9, 8, 8), 6, 3, shop) for b in ('A1', 'B1', 'A2', 'B2'))}
+
+# --- the noble quarter (NE): the Salazar family's house and its garden, the north gate's guardhouse, the fine houses on grass
+guard_north = House('noble', 55, 6, 8, 7, 'N', floor='stone')
+manor = House('noble', 80, 6, 17, 9, 'S', floor='stone')
+manor.partition(10, 86)
+MANOR_BACK, MANOR_HALL = (81, 7, 95, 9), (81, 11, 95, 13)
+for ident, x, y in ((BED, 81, 7), (GOTHIC_CABINET, 84, 7), (BED, 90, 7), (BOOKSHELF, 93, 7), (BOOKSHELF, 94, 7), (CRADLE, 83, 9), (WHEEL, 81, 9),
+                    (FINE_CHEST, 95, 9), (WASHSTAND, 92, 9), (RUG, 88, 8)):
+    prop(ident, x, y, MANOR_BACK)
+for ident, x, y in ((HEARTH, 81, 11), (LONG_TABLE, 85, 12), (CHAIR, 84, 11), (CHAIR, 86, 13), (LONG_TABLE, 92, 12), (CHAIR, 91, 11), (CHAIR, 93, 13),
+                    (GOTHIC_CABINET, 94, 11), (CANDELABRA, 83, 13), (WEAPONS, 95, 13), (SHIELDS, 81, 13), (RUG, 88, 12)):
+    prop(ident, x, y, MANOR_HALL)
+for name in ('C1', 'D1', 'C2', 'D2'):                     # the quarter stands on grass
+    x0, y0, x1, y1 = block(name)
+    for y in range(y0, y1 + 1):
+        for x in range(x0, x1 + 1):
+            if (x, y) not in paved and not any(bx0 <= x <= bx1 and by0 <= y <= by1 for bx0, by0, bx1, by1 in built):
+                variants[y * COLS + x] = GRASS
+ground(88, 15, 89, 19, 'nave')                             # the stone path from the family's door to the street
+houses['noble'] = 2 + sum(pack('noble', block(b), (10, 9), 6, 4, fine_house, floor='stone') for b in ('C1', 'C2', 'D2'))
+
+# --- the temple (SE): the nave, the sacristy behind it, the priests' houses
+tx0, ty0, tx1, ty1 = TEMPLE
+temple = House('temple', tx0, ty0, tx1 - tx0 + 1, ty1 - ty0 + 1, 'N', floor='stone')
+f.openings = [o for o in f.openings if not (o[0] == KITS['temple']['DOOR'] and o[2] == ty0)]   # its door is the kit's four-hex gate
+f.opening(KITS['temple']['GATE'], 88, ty0)
+f.windows -= set(cells_of(KITS['temple']['GATE'], 88, ty0)) | {(86, ty0), (91, ty0)}
+for x in range(86, 92):
+    reserved.update({(x, ty0 - 1), (x, ty0 + 1), (x, ty0 + 2)})
+temple.partition(64, 88)
+NAVE, SACRISTY = (tx0 + 1, ty0 + 1, tx1 - 1, 63), (tx0 + 1, 65, tx1 - 1, ty1 - 1)
+for y in (48, 52, 56, 60):
+    prop(PILLAR, 84, y, NAVE); prop(PILLAR, 92, y, NAVE)
+for y in range(49, 60, 2):
+    prop(PEW, 86, y, NAVE); prop(PEW, 90, y, NAVE)
+for ident, x, y in ((ALTAR, 88, 62), (SHRINE, 82, 62), (SHRINE, 94, 62), (BRAZIER, 85, 46), (BRAZIER, 92, 46),
+                    (SHRINE, 82, 54), (SHRINE, 94, 54)):
+    prop(ident, x, y, NAVE)
+for ident, x, y in ((GOTHIC_CABINET, 81, 65), (BOOKSHELF, 84, 65), (BOOKSHELF, 85, 65), (BED, 93, 65), (FARM_TABLE, 86, 68), (STOOL, 85, 68), (CHEST, 95, 69),
+                    (SHRINE, 81, 69), (CANDELABRA, 92, 68), (WASHSTAND, 95, 67)):
+    prop(ident, x, y, SACRISTY)
+houses['temple'] = 1 + sum(pack('temple', block(b), (10, 9), 6, 3, priest_house, floor='stone') for b in ('C3', 'C4'))
+
+# --- the poor quarter (SW): the south gate's guardhouse, the small houses packed close
+guard_south = House('noble', 41, 65, 8, 7, 'S', floor='stone')
+for g in (guard_north, guard_south):
+    g.fill((WEAPONS, 0, 0), (SHIELDS, 1, 0), (BED, -2, 0), (BED, -2, 2), (SMALL_TABLE, 1, 2), (STOOL, 0, 2), (CHEST, 0, 4), (BARREL, -1, 4))
+houses['poor'] = sum(pack('poor', block(b), (6, 7, 6), 5, 2, poor_house) for b in ('A3', 'B3', 'A4', 'B4'))
+
+# ============================================================================================================ the people
+SPAWN = (51, 72)
+party_city = [('Isolde', 'conjurer', 51, 72, 1), ('Salazar Jovem', 'crusader', 50, 73, 5), ('Selene', 'conjurer', 53, 72, 1)]
+party_fight = [('Isolde', 'conjurer', 51, 7, 1), ('Salazar Jovem', 'crusader', 50, 8, 5), ('Selene', 'conjurer', 53, 7, 1)]
+folk = [('Padeira', 'breadLady', 33, 27), ('Mercador', 'travelingMerchant', 37, 31), ('Aldeã', 'villagerF1', 47, 35), ('Mudinho', 'mudinho', 56, 44),
+        ('Camponês', 'peasant1', 26, 48), ('Lenhador', 'woodsman', 14, 57), ('Carvoeiro', 'charcoalBurner', 12, 4), ('Bêbado', 'beberrao', 41, 21),
+        ('Velha da Sopa', 'soupLady', 36, 57), ('Curandeiro Ancião', 'oldHealer', 88, 60), ('Louca da Vela', 'crazyLady', 84, 42),
+        ('Cliente Suspeito', 'shadyPatron', 44, 17), ('Soldado', 'soldier', 48, 73), ('Piqueiro', 'pikeman', 56, 4), ('Capitão', 'captain', 62, 4)]
+foes = [('Besteiro', 'baseCrossbowman', 50, 26), ('Besteiro', 'baseCrossbowman', 53, 26), ('Cultista Ancestral', 'cultistV2', 52, 33),
+        ('Zumbi', 'zombie', 47, 43), ('Zumbi', 'zombie', 56, 43), ('Cão de guerra', 'wardog2', 70, 39), ('Cultista Ancestral', 'cultistV2', 88, 42)]
+PASSAGE = (52, 3)
+if len({c for _, c, _, _ in folk}) != len(folk) or len({n for n, _, _, _ in folk}) != len(folk):
+    raise SystemExit('two townspeople share a name or a look: the game would show only one of them')
+if PARTY & {n for n, _, _, _ in folk}:
+    raise SystemExit('somebody of the party stands on the map as an NPC')
+reserved.update({(x, y) for _, _, x, y, _ in party_city + party_fight} | {(x, y) for _, _, x, y in folk + foes} | {PASSAGE})
+
+# ============================================================================================================ the streets' dressing
+px0, py0, px1, py1 = PLAZA
+# (the plaza's saint statue and the other ten were taken out of the game at the user's word, 2026-12-12)
+for x, y in ((47, 33), (56, 33), (47, 45), (56, 45), (45, 39), (58, 39)):
+    prop(BENCH, x, y)
+for x, y in ((px0, py0), (px1, py0), (px0, py1), (px1, py1), (48, 36), (55, 36), (48, 42), (55, 42)):
+    prop(LAMP, x, y)
+for x, y in ((44, 32), (59, 32), (44, 46), (59, 46)):
+    prop(TREE, x, y)
+for y in range(8, S - 2, 7):                               # lamps down the avenue's two kerbs
+    if not py0 <= y <= py1:
+        prop(LAMP, AV_X[0], y); prop(LAMP, AV_X[1], y)
+for x in range(8, E - 2, 7):
+    if not px0 <= x <= px1:
+        prop(LAMP, x, AV_Y[0]); prop(LAMP, x, AV_Y[1])
+mx0, my0, mx1, my1 = MARKET_SQUARE
+for y in (25, 29, 33):
+    for x in (30, 34, 38):
+        prop(STALL, x, y)
+for _ in range(26):
+    prop(rng.choice([BARREL, CRATE, SACKS, JARS, OPEN_BARREL, WINE]), rng.randint(mx0, mx1), rng.randint(my0, my1), MARKET_SQUARE)
+for x, y in ((mx0, my0), (mx1, my0), (mx0, my1), (mx1, my1)):
+    prop(BRAZIER, x, y)
+for x, y in ((86, 43), (91, 43)):                          # the forecourt
+    prop(BRAZIER, x, y)
+# the Salazar garden: hedges along the street, two trees, benches and flowers either side of the path
+for x in range(80, 97):
+    if x not in (87, 88, 89, 90):
+        prop(HEDGE, x, 19)
+for ident, x, y in ((TREE, 83, 17), (TREE, 94, 17), (BENCH, 86, 16), (BENCH, 91, 16)):
+    prop(ident, x, y)
+
+YARD = {'market': [BARREL, CRATE, SACKS, JARS, WINE, OPEN_BARREL, BUCKET], 'poor': [BARREL, SACKS, CRATE, OPEN_BARREL, BUCKET, SHRUB, NETTLE, DANDELION, NETTLE],
+        'noble': [PERIWINKLE, PERIWINKLE, SHRUB, DANDELION, BENCH, PERIWINKLE], 'temple': [PERIWINKLE, SHRUB, SHRINE, DANDELION, PERIWINKLE]}
+DISTRICT = {'A1': 'market', 'B1': 'market', 'A2': 'market', 'B2': 'market', 'C1': 'noble', 'D1': 'noble', 'C2': 'noble', 'D2': 'noble',
+            'A3': 'poor', 'B3': 'poor', 'A4': 'poor', 'B4': 'poor', 'C3': 'temple', 'C4': 'temple', 'D3': 'temple', 'D4': 'temple'}
+for name, kind in DISTRICT.items():                         # the yards between the houses: never bare
+    x0, y0, x1, y1 = block(name)
+    free = [(x, y) for y in range(y0, y1 + 1) for x in range(x0, x1 + 1)
+            if (x, y) not in paved and not any(bx0 <= x <= bx1 and by0 <= y <= by1 for bx0, by0, bx1, by1 in built)]
+    rng.shuffle(free)
+    for x, y in free[:max(4, len(free) // 9)]:
+        prop(rng.choice(YARD[kind]), x, y)
+for name in ('C1', 'C2', 'D2'):                             # one tree in each fine block's garden
+    x0, y0, x1, y1 = block(name)
+    spots = [(x, y) for y in range(y0 + 6, y1 - 5) for x in range(x0 + 1, x1) if (x, y) not in paved]
+    rng.shuffle(spots)
+    next((s for s in spots if prop(TREE, *s)), None)
+rim = [(x, y) for y in range(ROWS) for x in range(COLS) if (x < W or x > E or y < N or y > S) and (x, y) not in paved]
+rng.shuffle(rim)
+for x, y in rim[:len(rim) // 7]:                            # the grass outside the wall
+    prop(rng.choice([SHRUB, NETTLE, DANDELION, PERIWINKLE]), x, y)
+
+# ============================================================================================================ the checks and the files
+f.lay_walls()
+f.place('floor-connector', *PASSAGE, targetMapId='interlude-castelo-hablock', connectorId='HB-CIDADE-NORTE')
+for name, class_id, x, y, level in party_city:
+    f.person(name, class_id, x, y, level, player=True)
+for name, class_id, x, y in folk:
+    f.person(name, class_id, x, y, 1)
+seen = f.check(SPAWN)
+if PASSAGE not in seen:
+    raise SystemExit('the passage cannot be reached from the south gate')
+for name, _, x, y in foes:   # (before anything is written: a foe on a wall or a piece stops the script)
+    if (x, y) in f.owner or (x, y) not in seen:
+        raise SystemExit(f'the foe {name} at {x},{y} stands on {f.owner.get((x, y), "a hex nobody reaches")}')
+flat = [d for d in f.decorations if d['id'] != 'floor-connector' and not CATALOG[d['id']].get('model3d')]
+if flat:
+    raise SystemExit(f'pieces that are not 3D: {sorted({d["id"] for d in flat})}')
+
+from collections import Counter  # noqa: E402
+count = Counter(d['id'] for d in f.decorations)
+walls = sum(n for i, n in count.items() if i in f.arch)
+print(f'{COLS} x {ROWS}: {sum(houses.values())} houses {houses}, {walls} wall pieces, {len(f.decorations) - walls} other 3D pieces, '
+      f'{len(f.windows)} windows, {len(folk)} townspeople, {len(seen)} hexes reachable from the south gate')
+
+# the plan seen from above, on black
+try:
+    from PIL import Image, ImageDraw
+    C = 9
+    img = Image.new('RGB', (COLS * C + C // 2 + 2, ROWS * C + 2), (0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    KIT_COLOUR = {id(KITS['market']): (190, 120, 60), id(KITS['noble']): (170, 170, 190), id(KITS['poor']): (225, 215, 190), id(KITS['temple']): (150, 150, 150)}
+    for y in range(ROWS):
+        for x in range(COLS):
+            t, v = f.tiles[y * COLS + x], variants[y * COLS + x]
+            colour = ((52, 120, 48) if v == GRASS else (120, 78, 42) if v == PLANKS else (86, 88, 94) if t == 'nave' else (150, 146, 136) if t == 'ruins'
+                      else (112, 96, 76))
+            px, py = x * C + (C // 2 if y & 1 else 0) + 1, y * C + 1
+            draw.rectangle([px, py, px + C - 2, py + C - 2], fill=colour)
+            i = f.owner.get((x, y))
+            if i in f.arch:
+                opening = i in f.open_pieces
+                window = i in {k['WINDOW'] for k in KITS.values()}
+                colour = (255, 220, 0) if opening else (90, 200, 255) if window else KIT_COLOUR.get(id(f.kit_at.get((x, y))), (70, 70, 70))
+                draw.rectangle([px, py, px + C - 2, py + C - 2], fill=colour)
+            elif i and i != 'floor-connector':
+                draw.rectangle([px + 2, py + 2, px + C - 4, py + C - 4], fill=(240, 240, 240) if i != TREE else (0, 70, 0))
+            if (x, y) in f.people:
+                draw.ellipse([px + 1, py + 1, px + C - 3, py + C - 3], fill=(230, 40, 40))
+    os.makedirs(os.path.join(ROOT, 'build', 'hablock-city'), exist_ok=True)
+    img.save(os.path.join(ROOT, 'build', 'hablock-city', 'planta.png'))
+except ImportError:
+    pass
+
+if DRY:
+    raise SystemExit(0)
+
+
+def fields(old, explore):
+    return dict(tileVariants=list(variants), locationId=old.get('locationId', 'ruins'), baseTile='plains', environment='outdoor', roofedRooms=True,
+                emberTiles='hablock-city-v01', win='rout', hub=False, explore=explore, fog=False, timeOfDay=old.get('timeOfDay', 'day'))
+
+
+old_city = newest('interlude-city')
+if not FIGHT_ONLY:
+    f.write(old_city, seen, **fields(old_city, True))
+
+# the fight: the same city, the party inside the north gate, the enemies on the avenue, the plaza and the temple's forecourt
+f.id = 'interlude-placeholder'
+f.decorations = [d for d in f.decorations if d['id'] != 'floor-connector']
+f.people, f.players, f.neutrals, f.enemies = {}, [], [], []
+for name, class_id, x, y, level in party_fight:
+    f.person(name, class_id, x, y, level, player=True)
+reach = f.reach((51, 7), unlock=True)
+for name, class_id, x, y in foes:
+    if not any(n in reach for n in f.neighbours(x, y)):
+        raise SystemExit(f'the party cannot reach {name} at {x},{y}')
+    f.person(name, class_id, x, y, 1, enemy=True)
+for s in f.enemies:
+    s.pop('level', None)   # (the fight's foes take the mission's level, as before)
+old_fight = newest('interlude-placeholder')
+f.write(old_fight, reach, **fields(old_fight, False))
 
 plan = {
-  'format': 'ember-city-plan-1', 'cols': COLS, 'rows': ROWS,
-  'walls': {'west': 1, 'east': 58, 'north': 1, 'south': 43, 'southGate': [[29, 43], [30, 43]], 'northGate': [[29, 1], [30, 1]], 'passage': [29, 2]},
-  'streets': {'ringRoad': {'west': 3, 'east': 56, 'north': 3, 'south': 41}, 'avenueNS': [28, 31], 'avenueEW': [21, 23],
-              'sideStreetsCols': [[13, 14], [44, 45]], 'sideStreetsRows': [[11, 12], [32, 33]]},
-  'plaza': [25, 18, 34, 26],
-  'districts': {'market': [4, 4, 27, 20], 'noble': [32, 4, 55, 20], 'poor': [4, 24, 27, 40], 'temple': [32, 24, 55, 40]},
-  'landmarks': {'plazaFountain': [29, 22], 'marketSquare': [15, 13, 27, 20], 'well': [20, 16], 'forge': [7, 8],
-                'salazarHouse': [46, 7], 'salazarGarden': [45, 9, 51, 12], 'temple': [36, 26, 52, 39], 'templeSpires': [43, 31]},
+    'format': 'ember-city-plan-1', 'cols': COLS, 'rows': ROWS,
+    'walls': {'west': W, 'east': E, 'north': N, 'south': S, 'southGate': sorted(cells_of(f.k['RAMPART_GATE'], GATE_X, S)),
+              'northGate': sorted(cells_of(f.k['RAMPART_GATE'], GATE_X, N)), 'passage': list(PASSAGE)},
+    'streets': {'ringRoad': {'west': W + 1, 'east': E - 1, 'north': N + 1, 'south': S - 1, 'width': 3}, 'avenueNS': list(AV_X), 'avenueEW': list(AV_Y),
+                'sideStreetsCols': [list(s) for s in SIDE_X], 'sideStreetsRows': [list(s) for s in SIDE_Y]},
+    'plaza': list(PLAZA),
+    'districts': {'market': [6, 6, 48, 36], 'noble': [55, 6, 97, 36], 'poor': [6, 42, 48, 71], 'temple': [55, 42, 97, 71]},
+    'landmarks': {'plazaStatue': [51, 34], 'marketSquare': list(MARKET_SQUARE), 'forge': [6, 6, 15, 12], 'tavern': [30, 13, 46, 19],
+                  'salazarHouse': [80, 6, 96, 14], 'salazarGarden': [80, 15, 96, 19], 'temple': list(TEMPLE), 'templeForecourt': [79, 42, 97, 43],
+                  'guardhouseNorth': [55, 6, 62, 12], 'guardhouseSouth': [41, 65, 48, 71]},
 }
-
-# --- streets, plaza, squares ----------------------------------------------------------------------------------------------------
-rect(3, 3, 56, 3, 'nave'); rect(3, 41, 56, 41, 'nave'); rect(3, 3, 3, 41, 'nave'); rect(56, 3, 56, 41, 'nave')
-rect(28, 2, 31, 42, 'nave'); rect(2, 21, 57, 23, 'nave')
-rect(13, 3, 14, 41, 'nave'); rect(44, 3, 45, 41, 'nave'); rect(3, 11, 56, 12, 'nave'); rect(3, 32, 56, 33, 'nave')
-rect(25, 18, 34, 26, 'nave')                     # the plaza
-rect(15, 13, 27, 20, 'nave')                     # the market square
-rect(36, 26, 52, 39, 'nave')                     # the temple's floor
-rect(45, 9, 51, 12, 'woods')                     # the Salazar garden
-# the walls' own cells and the outside ring: void beyond the walls (the map ends there)
-rect(0, 0, 59, 0, 'void'); rect(0, 44, 59, 44, 'void'); rect(0, 0, 0, 44, 'void'); rect(59, 0, 59, 44, 'void')
-
-decorations, used = [], {}
-# hexes kept clear for the people (townsfolk, the party, the foes, the passage): no prop lands on them
-reserved = {(18, 15), (24, 17), (31, 19), (8, 30), (20, 36), (6, 26), (33, 24), (48, 13), (29, 41), (28, 42), (31, 41), (29, 4), (28, 5), (31, 4),
-            (27, 15), (32, 15), (29, 20), (27, 24), (32, 24), (38, 33), (44, 33), (29, 2)}
-def cells_of(id, c, r):
-    fp = catalog[id].get('footprint') or [{'dx': 0, 'dy': 0}]
-    return [(c + f.get('dx', 0), r + f.get('dy', 0)) for f in fp]
-def free(id, c, r, margin=0):
-    for x, y in cells_of(id, c, r):
-        if not (1 <= x <= 58 and 1 <= y <= 43) or (x, y) in used or (x, y) in reserved: return False
-        if margin:
-            for dx in range(-margin, margin + 1):
-                for dy in range(-margin, margin + 1):
-                    if (x + dx, y + dy) in used: return False
-    return True
-def place(id, c, r, rot=None, margin=0, **extra):
-    if id not in catalog: raise SystemExit('unknown decoration ' + id)
-    if not free(id, c, r, margin): return False
-    d = {'id': id, 'x': c, 'y': r}
-    if rot is not None: d['rot'] = rot
-    d.update(extra)
-    decorations.append(d)
-    for x in cells_of(id, c, r): used[x] = id
-    return True
-def on_street(c, r): return tile(c, r) == 'nave' or tile(c, r) == 'void'
-def house_fits(id, c, r, margin=1):
-    cells = cells_of(id, c, r)
-    for x, y in cells:
-        if not (2 <= x <= 57 and 2 <= y <= 42) or on_street(x, y) or tile(x, y) == 'woods': return False
-    return free(id, c, r, margin)
-
-# --- the walls ------------------------------------------------------------------------------------------------------------------
-GATES = {(29, 43), (30, 43), (29, 1), (30, 1)}
-TOWERS = {(1, 1), (58, 1), (1, 43), (58, 43), (1, 22), (58, 22), (15, 1), (44, 1), (15, 43), (44, 43)}
-for c in range(1, 59):
-    for r in (1, 43):
-        if (c, r) in GATES: place('castle-3d-gate-open', c, r)
-        elif (c, r) in TOWERS: place('castle-3d-thick-tower', c, r)
-        else: place('castle-3d-battlement', c, r)
-for r in range(2, 43):
-    for c in (1, 58):
-        place('castle-3d-thick-tower' if (c, r) in TOWERS else 'castle-3d-battlement', c, r)
-gate_def = rules['decorations'].get('castle-3d-gate-open', {})
-assert gate_def.get('model3d') not in ('wall', 'door', 'secretDoor'), 'the open gate must not block'
-
-# --- the plaza ------------------------------------------------------------------------------------------------------------------
-place('wilds-fountain', 29, 22)
-for c, r in ((26, 19), (33, 19), (26, 25), (33, 25)): place('ember-city-bench', c, r)
-for c, r in ((25, 18), (34, 18), (25, 26), (34, 26)): place('ember-city-street-lamp', c, r)
-place('city-notice-board-2', 27, 18); place('city-market-stall-2', 32, 25); place('ember-structures-vendor-cart', 26, 23)
-
-# --- the market (NW) --------------------------------------------------------------------------------------------------------------
-place('ember-city-well', 20, 16)
-for c, r in ((16, 14), (19, 14), (23, 14), (16, 19), (19, 19), (23, 19), (25, 15), (25, 18)): place('ember-city-market-stall', c, r)
-place('ember-structures-vendor-cart', 22, 17); place('city-covered-wagon', 17, 17)
-for c, r in ((15, 13), (26, 13), (15, 20), (26, 20)): place('ember-structures-street-brazier', c, r)
-for i in range(10):
-    c, r = rng.randrange(16, 27), rng.randrange(14, 20)
-    place(rng.choice(['ember-props-barrel', 'ember-props-crate', 'ember-props-sacks', 'ember-treasure-wicker-baskets', 'ember-treasure-ceramic-jars']), c, r)
-place('city-forge', 7, 8); place('ember-treasure-weapon-rack', 9, 9); place('ember-props-barrel', 6, 9)
-for c, r in ((6, 5), (10, 5), (17, 6), (21, 6), (25, 6), (6, 16), (9, 17)):
-    place(rng.choice(['farmland-photographic-014-store-house', 'small-house']), c, r) if house_fits('farmland-photographic-014-store-house', c, r) else place('small-house', c, r) if house_fits('small-house', c, r) else None
-
-# --- the noble quarter (NE) -------------------------------------------------------------------------------------------------------
-place('farmland-photographic-013-inn-house', 46, 7)        # the Salazar family's house (the biggest card today; the user's art later)
-place('stone-fountain', 48, 11)
-place('wilds-knight-statue', 45, 8); place('wilds-knight-statue', 50, 8)
-for c, r in ((45, 10), (51, 10), (47, 12), (50, 12)): place('tree-3d-broadleaf', c, r)
-place('ember-city-bench', 46, 11); place('ember-city-bench', 50, 11)
-for c, r in ((46, 13), (51, 13), (45, 6), (51, 6)): place('ember-city-street-lamp', c, r)
-for c, r in ((34, 6), (38, 6), (34, 15), (38, 15), (47, 16), (52, 16), (53, 5), (41, 9)):
-    for id in ('farmland-photographic-013-tavern-house', 'farmland-photographic-014-villagers-house', 'small-house'):
-        if house_fits(id, c, r): place(id, c, r); break
-place('wilds-ivy-statue', 36, 10); place('ember-structures-hanging-sign-post', 35, 14)
-
-# --- the poor quarter (SW) --------------------------------------------------------------------------------------------------------
-for r in range(26, 41, 4):
-    for c in range(5, 27, 4):
-        if house_fits('stone-hut', c, r, margin=0): place('stone-hut', c, r)
-for i in range(14):
-    c, r = rng.randrange(4, 27), rng.randrange(24, 41)
-    if not on_street(c, r): place(rng.choice(['ember-extra-firewood-stack', 'ember-structures-animal-trough', 'ember-props-sacks', 'ember-extra-wooden-bucket', 'ember-props-handcart']), c, r)
-place('city-stone-trough-fountain', 9, 37)
-
-# --- the temple (SE) --------------------------------------------------------------------------------------------------------------
-for c in range(36, 53):
-    place('temple-3d-plain', c, 26); place('temple-3d-plain', c, 39)
-for r in range(27, 39):
-    place('temple-3d-plain', 52, r)
-    if r not in (32, 33): place('temple-3d-plain', 36, r)   # the west mouth, onto the side street (cols 44-45 run inside; the avenue is west)
-place('twin-spires', 43, 31)
-for c, r in ((37, 31), (37, 34)): put(c, r, 'column')          # stone columns at the mouth (impassable, a line of sight break)
-place('dungeon-penitent-statue', 40, 29); place('dungeon-penitent-statue', 40, 36); place('dungeon-penitent-statue', 48, 29); place('dungeon-penitent-statue', 48, 36)
-for c, r in ((39, 32), (39, 33), (47, 32), (47, 33)): place('ember-crypt-ritual-brazier', c, r)
-for c, r in ((42, 28), (46, 28), (42, 37), (46, 37)): place('ember-dungeon-pillar', c, r)
-for c, r in ((33, 27), (33, 37), (54, 27), (54, 37)):
-    for id in ('small-house', 'farmland-photographic-013-apothecary-house'):
-        if house_fits(id, c, r): place(id, c, r); break
-
-# --- lamps along the avenues -------------------------------------------------------------------------------------------------------
-for r in range(5, 41, 5):
-    place('ember-city-street-lamp', 27, r); place('ember-city-street-lamp', 32, r)
-for c in range(5, 56, 5):
-    place('ember-city-street-lamp', c, 20); place('ember-city-street-lamp', c, 24)
-
-# --- the passage out (the north gate) and the party ---------------------------------------------------------------------------------
-PASSAGE = (29, 2)
-decorations.append({'id': 'floor-connector', 'x': PASSAGE[0], 'y': PASSAGE[1], 'targetMapId': 'interlude-placeholder'})
-party_city = [{'name': 'Isolde', 'classId': 'conjurer', 'x': 29, 'y': 41, 'level': 1}, {'name': 'Salazar Jovem', 'classId': 'crusader', 'x': 28, 'y': 42, 'level': 5},
-              {'name': 'Selene', 'classId': 'conjurer', 'x': 31, 'y': 41, 'level': 1}]
-# townsfolk: neutrals about the city (no conversation yet: they stand; the user's people come later)
-folk = [('Padeira', 'breadLady', 18, 15), ('Mercador', 'travelingMerchant', 24, 17), ('Aldeã', 'villagerF1', 31, 19), ('Camponês', 'peasant1', 8, 30),
-        ('Lenhador', 'woodsman', 20, 35), ('Carvoeiro', 'charcoalBurner', 6, 26), ('Bêbado', 'beberrao', 33, 24), ('Aldeã', 'villagerF1', 48, 13)]
-neutrals = [{'name': n, 'classId': c, 'x': x, 'y': y} for n, c, x, y in folk]
-
-# --- checks ---------------------------------------------------------------------------------------------------------------------------
-PASSABLE = {'plains', 'woods', 'ruins', 'nave', 'hill', 'snow'}
-ARCH_BLOCK = {(x, y) for (x, y), id in used.items() if rules['decorations'].get(id, {}).get('model3d') in ('wall', 'door', 'secretDoor')}
-def neighbors(c, r):
-    for dc, dr in ([(1, 0), (-1, 0), (1, -1), (0, -1), (1, 1), (0, 1)] if r & 1 else [(1, 0), (-1, 0), (0, -1), (-1, -1), (0, 1), (-1, 1)]):
-        n = (c + dc, r + dr)
-        if 0 <= n[0] < COLS and 0 <= n[1] < ROWS: yield n
-def reach(start):
-    seen = {start}; q = deque([start])
-    while q:
-        c, r = q.popleft()
-        for n in neighbors(c, r):
-            if n not in seen and tile(*n) in PASSABLE and n not in ARCH_BLOCK: seen.add(n); q.append(n)
-    return seen
-r0 = reach((29, 41))
-for p in party_city + neutrals + [{'name': 'passage', 'x': PASSAGE[0], 'y': PASSAGE[1]}]:
-    assert (p['x'], p['y']) in r0, ('unreachable', p['name'], p['x'], p['y'])
-    assert (p['x'], p['y']) not in used, ('standing on a prop', p['name'])
-assert (43, 32) in r0, 'the temple floor must be reachable through its mouth'
-
-def draft(id, title, explore, players, enemies, neutral, briefing, objective, serial):
-    d = dict(base)
-    d.update({'id': id, 'title': title, 'place': 'A cidade, 25 anos antes', 'briefing': briefing, 'objective': objective,
-              'win': 'rout', 'hub': False, 'explore': explore, 'fog': False, 'locationId': 'ruins', 'cols': COLS, 'rows': ROWS, 'timeOfDay': 'day',
-              'tiles': list(tiles), 'tileVariants': [0] * (COLS * ROWS), 'terrainElevations': [0] * (COLS * ROWS), 'waterLevels': [None] * (COLS * ROWS), 'tileRots': [0] * (COLS * ROWS),
-              'decorations': [dict(x) for x in decorations if explore or x['id'] != 'floor-connector'], 'elementalFx': [],
-              'playerSpawns': players, 'enemySpawns': enemies, 'neutralSpawns': neutral})
-    return {'serial': serial, 'savedAt': int(time.time() * 1000), 'draft': d}
-
-def next_serial(id):
-    n = 0
-    for f in os.listdir(f'{ROOT}/content/maps/ember'):
-        if f.startswith(id) and len(f) == len(id) + 8 and f[len(id):-5].isdigit(): n = max(n, int(f[len(id):-5]))
-    return n + 1
-
-s1 = next_serial('interlude-city')
-out1 = f'{ROOT}/content/maps/ember/interlude-city{s1:03}.json'
-json.dump(draft('interlude-city', 'A cidade, 25 anos antes', True, party_city, [], neutrals,
-                'A cidade ainda de pé: muralhas, o mercado, o bairro nobre com a casa dos Salazar, o bairro pobre e o templo. Os três entram pelo portão sul; a passagem no portão norte leva adiante.',
-                'Atravesse a cidade até o portão norte', s1), open(out1, 'w', encoding='utf-8'), ensure_ascii=False)
-# the mission: the party inside the north gate; the enemies hold the avenue, the plaza and the temple
-party_fight = [dict(p, x=x, y=y) for p, (x, y) in zip(party_city, ((29, 4), (28, 5), (31, 4)))]
-foes = [{'name': 'Besteiro', 'classId': 'baseCrossbowman', 'x': 27, 'y': 15}, {'name': 'Besteiro', 'classId': 'baseCrossbowman', 'x': 32, 'y': 15},
-        {'name': 'Cultista Ancestral', 'classId': 'cultistV2', 'x': 29, 'y': 20}, {'name': 'Zumbi', 'classId': 'zombie', 'x': 27, 'y': 24},
-        {'name': 'Zumbi', 'classId': 'zombie', 'x': 32, 'y': 24}, {'name': 'Cão de guerra', 'classId': 'wardog2', 'x': 38, 'y': 33},
-        {'name': 'Cultista Ancestral', 'classId': 'cultistV2', 'x': 44, 'y': 33}]
-rf = reach((29, 4))
-for f in foes + party_fight:
-    assert (f['x'], f['y']) in rf and (f['x'], f['y']) not in used, ('fight spawn', f['name'], f['x'], f['y'])
-s2 = next_serial('interlude-placeholder')
-out2 = f'{ROOT}/content/maps/ember/interlude-placeholder{s2:03}.json'
-json.dump(draft('interlude-placeholder', 'A cidade tomada', False, party_fight, foes, [],
-                'A mesma cidade: cultistas, mortos-vivos e besteiros tomaram a avenida, a praça e o templo. Limpe as ruas.',
-                'Derrote todos os inimigos', s2), open(out2, 'w', encoding='utf-8'), ensure_ascii=False)
-os.makedirs(f'{ROOT}/content/interlude', exist_ok=True)
-json.dump(plan, open(f'{ROOT}/content/interlude/city-plan.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
-print(f'wrote {out1}\n      {out2}\n      {len(decorations)} decorations, {len(neutrals)} townsfolk, {len(r0)} hexes reachable from the south gate')
+json.dump(plan, open(os.path.join(ROOT, 'content', 'interlude', 'city-plan.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+print('wrote content/interlude/city-plan.json')

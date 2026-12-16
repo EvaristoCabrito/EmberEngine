@@ -84,7 +84,7 @@ bool checkBattle(const std::filesystem::path& battleJson) {
     const bool ported = std::all_of(r.casts.begin(), r.casts.end(), [](const ember::AiReference::Cast& c) {
       return c.kind == "lightning" || c.kind == "magicMissile" || c.kind == "shock" || c.kind == "fantomForce" || c.kind == "frost" || c.kind == "longShot" ||
              c.kind == "piercing" || c.kind == "bloodyShot" || c.kind == "multiShot" || c.kind == "causticVenom" || c.kind == "minorVenom" ||
-             c.kind == "burningHands" || c.kind == "poisonBreath" || c.kind == "tendrilSwipe";
+             c.kind == "burningHands" || c.kind == "poisonBreath" || c.kind == "tendrilSwipe" || c.kind == "areaStrike" || c.kind == "emberAreaStrike";
     });
     if (!ported || (r.spell && r.casts.empty())) {
       ++aiSkipped;

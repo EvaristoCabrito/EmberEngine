@@ -21,7 +21,15 @@ float3 cloud006Source(MeshFrame f,AtmosphereFrame a,float3 p,float3 dir,float de
  const float3 moon=atmoMoonDirection(f.atmosphere),moonLight=atmoMoonLight(f.atmosphere);
  if(dot(moonLight,1)>0 && a.sunDisc!=0)
   direct+=moonLight*transmittanceToTop(a,a.viewHeight,moon.y)*cloud006Phase(dot(dir,moon),cloud006OpticalDepth(f,p,moon,s.settings.w),density*.035,.8);
- const float3 sky=float3(vk::RawBufferLoad<float4>(a.ambient+16).w,vk::RawBufferLoad<float4>(a.ambient+32).w,vk::RawBufferLoad<float4>(a.ambient+48).w);
+ float3 sky=float3(vk::RawBufferLoad<float4>(a.ambient+16).w,vk::RawBufferLoad<float4>(a.ambient+32).w,vk::RawBufferLoad<float4>(a.ambient+48).w);
+ // The night's own colour on the cloud (the user, 2026-12-15: "essas cores de nuvens não fazem sentido", rust-brown clouds over the
+ // whole sky at the new moon; "arrume a nuvem 006"): at night CSAmbient's sky light is the Andromeda painting's (gold and brown).
+ // Its share (records 4..6, the galaxy's own up irradiance) keeps its strength and takes the colour of the night's light, a blue
+ // grey: linear (0.62, 0.80, 1.00) over its own luminance 0.7762. Only this look; the painting and the shared sky are untouched.
+ if(a.starLook==5u){
+  const float3 galaxy=float3(vk::RawBufferLoad<float4>(a.ambient+64).w,vk::RawBufferLoad<float4>(a.ambient+80).w,vk::RawBufferLoad<float4>(a.ambient+96).w);
+  sky+=andromedaNight(a.stars,a.sunDisc,a.sunDirection.y)*(dot(galaxy,float3(.2126,.7152,.0722))*float3(.7988,1.0307,1.2883)-galaxy);
+ }
  const float h=saturate((p.y-s.low.x)/max(s.low.y,1));
  const float3 fill=sky*lerp(.12,.8,h)*lerp(.35,1,exp(-optical*.15))/3.14159265;
  // The Map Editor's "Tom cinzento" (AtmosphereFrame.cloudGray, byte 300; 2026-11-04): 0 white .. 1 dark grey, as every look.

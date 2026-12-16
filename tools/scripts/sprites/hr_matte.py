@@ -64,7 +64,10 @@ def main():
     ap.add_argument("--threads", type=int, default=12)
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
-    torch.set_num_threads(a.threads)
+    # build/video-cut/matte-threads.txt, the one number every matte reads, over --threads (the user, 2026-12-07: "baixar para 10")
+    t = open(os.path.join(ROOT, "build", "video-cut", "matte-threads.txt")).read().strip() \
+        if os.path.exists(os.path.join(ROOT, "build", "video-cut", "matte-threads.txt")) else ""
+    torch.set_num_threads(int(t) if t.isdigit() and int(t) > 0 else a.threads)
     from transformers import AutoModelForImageSegmentation
     model = AutoModelForImageSegmentation.from_pretrained(MODEL, trust_remote_code=True)
     model.float()  # its weights ship in half precision; the CPU runs full precision
@@ -96,4 +99,9 @@ def main():
 
 
 if __name__ == "__main__":
+    # one heavy job at a time on the PC (the user, 2026-12-05, after the PC shut itself down: "stop doing all heavy processes at once")
+    import sys
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import heavy_turn
+    heavy_turn.enter(os.path.basename(__file__) + " " + " ".join(sys.argv[1:2]))
     main()

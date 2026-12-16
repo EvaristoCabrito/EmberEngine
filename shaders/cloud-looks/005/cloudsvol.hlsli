@@ -134,7 +134,9 @@ CloudVolHit cloudVolMarch(MeshFrame f, AtmosphereFrame a, CloudVolume v, float3 
       const float powder = lerp(1.0, 1.0 - exp(-sunDepth * 2.0), 0.6);
       // Fill: the sky from above through the cloud over it (brighter at the top), the ground from below (at the base).
       // (a cumulus base is mid-grey, not black: the cloud's own multiple scattering carries the sky's light down through it)
-      const float3 fill = skyUp * lerp(0.7, 1.0, h) * lerp(0.55, 1.0, exp(-sunDepth * 0.25)) + groundUp * lerp(0.2, 0.05, h);
+      // (look 005, 2026-12-07, "parece um desenho": the fill fell only 30 % from top to base, one flat tone under the moon; now
+      // 45 %, a lit crown over a shaded base, never a dark one)
+      const float3 fill = skyUp * lerp(0.55, 1.0, h) * lerp(0.55, 1.0, exp(-sunDepth * 0.25)) + groundUp * lerp(0.2, 0.05, h);
       const float3 radiance = (direct * powder + fill / kPi) * lerp(0.96, 0.86, v.gray);  // albedo 0.9
       // The slab, energy-conserving (Hillaire's analytic integration).
       const float slab = exp(-ext * dt);
@@ -149,7 +151,9 @@ CloudVolHit cloudVolMarch(MeshFrame f, AtmosphereFrame a, CloudVolume v, float3 
   hit.transmittance = transmittance;
   hit.depth = depthWeight > 0.0 ? depthSum / depthWeight : 0.0;
   // Distance haze: far clouds take the sky's own colour there (the air between), like everything far away.
-  const float haze = depthWeight > 0.0 ? 1.0 - exp(-hit.depth / 9000.0) : 0.0;
+  // (look 005, 2026-12-07, "não tem profundidade alguma": at 9000 a cloud 2200 units away, 10 deg over the horizon, kept 78 % of
+  // its own contrast, as sharp as the one overhead; at 4000 it keeps 58 %, one twice as far 33 %: the far ones pale into the sky)
+  const float haze = depthWeight > 0.0 ? 1.0 - exp(-hit.depth / 4000.0) : 0.0;
   const float covered = 1.0 - transmittance;
   hit.color = lerp(light, clear * covered, haze);
   // Towards the horizon the layer thins into the haze (the slab's far cap).

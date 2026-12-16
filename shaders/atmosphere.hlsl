@@ -188,11 +188,12 @@ void CSAmbient(uint thread : SV_GroupIndex) {
   const float galaxyNight = a.starLook == 5u ? andromedaNight(a.stars, a.sunDisc, a.sunDirection.y) : 0.0;
   static const float kDirectionAngle = 0.055;  // sqrt(4 pi / 4096): one direction's width
   // First the irradiance on the ground from the sky, so the ground below the horizon can be lit by it.
-  float3 up = 0.0, galaxy = 0.0;
+  float3 up = 0.0, galaxy = 0.0, physUpAcc = 0.0;
   for (uint k = thread; k < kAmbientDirections; k += kAmbientThreads) {
     const float3 d = sphereDirection(k, kAmbientDirections);
     if (d.y > 0.0) {
       float3 sky = skyRadiance(a, d);
+      physUpAcc += sky * d.y * weight;
       if (galaxyNight > 0.0) {
         const float3 g = andromedaSkyLight(push.atmosphere, exposure, a.skyScale, d, kDirectionAngle);
         galaxy += g * d.y * weight;
@@ -217,6 +218,15 @@ void CSAmbient(uint thread : SV_GroupIndex) {
     GroupMemoryBarrierWithGroupSync();
   }
   const float3 galaxyUp = gUp[0];
+  // Physical sky irradiance alone (Moon + twilight + Rayleigh/Mie, without the Andromeda painting's brown/gold tint).
+  GroupMemoryBarrierWithGroupSync();
+  gUp[thread] = physUpAcc;
+  GroupMemoryBarrierWithGroupSync();
+  for (uint s = kAmbientThreads / 2; s > 0; s >>= 1) {
+    if (thread < s) gUp[thread] += gUp[thread + s];
+    GroupMemoryBarrierWithGroupSync();
+  }
+  const float3 physUp = gUp[0];
   float3 sunOnGround = a.sunIlluminance * transmittanceToTop(a, a.viewHeight, a.sunDirection.y) * saturate(a.sunDirection.y);
   const float3 moonDir = atmoMoonDirection(push.atmosphere);
   sunOnGround += atmoMoonLight(push.atmosphere) * transmittanceToTop(a, a.viewHeight, moonDir.y) * saturate(moonDir.y);
@@ -255,7 +265,11 @@ void CSAmbient(uint thread : SV_GroupIndex) {
   // The w's carry what else reads the sky: the scale (first), then the raw sky irradiance on an upward face (the cloud
   // sheet's fill light, the reflection map's ground), both read by skyReflection / cloudsOverSky.
   // Then (records 4..6) the galaxy's own irradiance on an upward face, raw: the ground to the horizon (skyBackground) reads it.
-  const float extra[7] = {scale, skyUp.r, skyUp.g, skyUp.b, galaxyUp.r, galaxyUp.g, galaxyUp.b};
+  // Clouds read extra[1..3] as skyUp: use physical sky + cool blue-grey starlight floor at night instead of the painting's brown.
+  const float galaxyLuma = dot(galaxyUp, float3(0.2126, 0.7152, 0.0722));
+  const float3 starlightFill = galaxyLuma * float3(0.55, 0.72, 1.05) * (0.35 * galaxyNight);
+  const float3 cloudSkyUp = physUp + starlightFill;
+  const float extra[7] = {scale, cloudSkyUp.r, cloudSkyUp.g, cloudSkyUp.b, galaxyUp.r, galaxyUp.g, galaxyUp.b};
   [unroll] for (uint c = 0; c < 9; ++c) vk::RawBufferStore<float4>(a.ambient + c * 16, float4(e[c] * scale, c < 7 ? extra[c] : 0.0));
   // After them, the sky's own irradiance, unscaled (no exposure, no map multiplier): the room's light probes (probes.hlsl) light
   // a room from the real sky whatever the ambient above lets the other passes see.
