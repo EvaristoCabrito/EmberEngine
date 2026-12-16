@@ -1,0 +1,41 @@
+{
+ "set": "bandit-horseman-36-media",
+ "version": "media36-v1209w",
+ "figureUnits": 3.6,
+ "figureNote": "a first value, the user's to judge in play: the rider's hood to the hooves",
+ "frameCount": 36,
+ "result": "cut-result-whole-36.json",
+ "about": "temporary spec: the Bandit Horseman's walk up / down whole (bandit-horseman-walks-whole.py)",
+ "clips": [
+  {
+   "clip": "move-up",
+   "pose": "walkUp",
+   "kind": "walk",
+   "src": "build/video-cut/bandit-horseman-og/ud",
+   "video": "Attachments/BanditHorseman_walking_in_placeUPandDown.mp4",
+   "first": 0,
+   "last": 119,
+   "inPlace": true,
+   "mode": "loop",
+   "scaleTo": 610,
+   "edgeKey": false,
+   "flatLight": false,
+   "why": "the user, 2026-12-09: \"the bandit horseman has a very starge walk i think its cut short\": the whole half of the video (was the longest seamless loop only); the video's own colours; OG TEK: new normal matte, plain cut"
+  },
+  {
+   "clip": "move-down",
+   "pose": "walkDown",
+   "kind": "walk",
+   "src": "build/video-cut/bandit-horseman-og/ud",
+   "video": "Attachments/BanditHorseman_walking_in_placeUPandDown.mp4",
+   "first": 120,
+   "last": 239,
+   "inPlace": true,
+   "mode": "loop",
+   "scaleTo": 610,
+   "edgeKey": false,
+   "flatLight": false,
+   "why": "the user, 2026-12-09: \"the bandit horseman has a very starge walk i think its cut short\": the whole half of the video (was the longest seamless loop only); the video's own colours; OG TEK: new normal matte, plain cut"
+  }
+ ]
+}

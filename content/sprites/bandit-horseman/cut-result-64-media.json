@@ -166,7 +166,7 @@
    "video": "Attachments/BanditHorseman_walking_in_placeUPandDown.mp4",
    "first": 0,
    "last": 119,
-   "colorMatch": "C:\\EmberEngineB\\build/video-cut/bandit-horseman/idle-walk 0:96",
+   "sizeAtSeams": true,
    "loopFirst": 0,
    "loopLast": 119,
    "seamSteps": NaN,
@@ -176,32 +176,32 @@
     0
    ],
    "frameCountFrom": 120,
-   "figurePx": 638.0,
-   "scaledTo": 609.6,
+   "figurePx": 645.1,
+   "scaledTo": 609.8,
    "frames": 64,
    "frameMs": 78.125,
    "nat": [
-    272,
-    645
+    269,
+    639
    ],
    "crop": [
     5,
-    4,
-    263,
-    636
+    5,
+    260,
+    629
    ],
    "box": {
-    "w": 1.60815,
-    "h": 3.81345,
-    "foot": 0.06201
+    "w": 1.59045,
+    "h": 3.77806,
+    "foot": 0.0669
    },
-   "pattern": "content/sprites/bandit-horseman/move-up-media64-v01/move-up-{}.png"
+   "pattern": "content/sprites/bandit-horseman/move-up-media64-v1209w/move-up-{}.png"
   },
   "move-down": {
    "video": "Attachments/BanditHorseman_walking_in_placeUPandDown.mp4",
    "first": 120,
    "last": 239,
-   "colorMatch": "C:\\EmberEngineB\\build/video-cut/bandit-horseman/idle-walk 0:96",
+   "sizeAtSeams": true,
    "loopFirst": 120,
    "loopLast": 239,
    "seamSteps": NaN,
@@ -211,26 +211,26 @@
     0
    ],
    "frameCountFrom": 120,
-   "figurePx": 641.0,
-   "scaledTo": 610.0,
+   "figurePx": 649.0,
+   "scaledTo": 609.9,
    "frames": 64,
    "frameMs": 78.125,
    "nat": [
-    266,
-    649
+    264,
+    639
    ],
    "crop": [
-    5,
     4,
-    257,
-    636
+    4,
+    255,
+    631
    ],
    "box": {
-    "w": 1.57254,
-    "h": 3.83677,
-    "foot": 0.06737
+    "w": 1.55871,
+    "h": 3.77278,
+    "foot": 0.0553
    },
-   "pattern": "content/sprites/bandit-horseman/move-down-media64-v01/move-down-{}.png"
+   "pattern": "content/sprites/bandit-horseman/move-down-media64-v1209w/move-down-{}.png"
   }
  }
 }
