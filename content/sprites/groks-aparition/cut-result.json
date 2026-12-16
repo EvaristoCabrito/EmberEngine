@@ -1,0 +1,277 @@
+{
+ "clips": {
+  "base": {
+   "video": "C:/Users/evari/Desktop/Aparition/AparitionIdleGrok.mp4",
+   "first": 0,
+   "last": 144,
+   "bootRow": 703,
+   "bootRows": [
+    703,
+    703
+   ],
+   "figurePx": 687.0,
+   "frames": 145,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    352,
+    710
+   ],
+   "crop": [
+    4,
+    5,
+    343,
+    701
+   ],
+   "box": {
+    "w": 1.36291,
+    "h": 2.74905,
+    "foot": 0.0271
+   },
+   "pattern": "content/sprites/groks-aparition/base-b1211/base-{}.png"
+  },
+  "atk": {
+   "video": "C:/Users/evari/Desktop/Aparition/AparitionEletricalATTGrok.mp4",
+   "first": 0,
+   "last": 144,
+   "bootRow": 719,
+   "bootRows": [
+    703,
+    719
+   ],
+   "figurePx": 693.0,
+   "frames": 145,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    1080,
+    720
+   ],
+   "crop": [
+    15,
+    4,
+    1054,
+    716
+   ],
+   "box": {
+    "w": 4.14545,
+    "h": 2.76364,
+    "foot": 0.0
+   },
+   "pattern": "content/sprites/groks-aparition/atk-b1211/atk-{}.png"
+  },
+  "cast": {
+   "video": "C:/Users/evari/Desktop/Aparition/ApparitionCastingVeo.mp4",
+   "first": 0,
+   "last": 95,
+   "bootRow": 703,
+   "bootRows": [
+    702,
+    703
+   ],
+   "figurePx": 692.0,
+   "frames": 96,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    912,
+    712
+   ],
+   "crop": [
+    65,
+    0,
+    836,
+    707
+   ],
+   "box": {
+    "w": 3.50566,
+    "h": 2.73688,
+    "foot": 0.03075
+   },
+   "pattern": "content/sprites/groks-aparition/cast-b1211/cast-{}.png"
+  },
+  "hit": {
+   "video": "C:/Users/evari/Desktop/Aparition/AparitionPainreact.mp4",
+   "first": 0,
+   "last": 144,
+   "bootRow": 703,
+   "bootRows": [
+    703,
+    703
+   ],
+   "figurePx": 694.0,
+   "frames": 145,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    531,
+    712
+   ],
+   "crop": [
+    8,
+    5,
+    518,
+    702
+   ],
+   "box": {
+    "w": 2.03524,
+    "h": 2.72899,
+    "foot": 0.03066
+   },
+   "pattern": "content/sprites/groks-aparition/hit-b1211/hit-{}.png"
+  },
+  "death": {
+   "video": "C:/Users/evari/Desktop/Aparition/aparitionFallgrok.mp4",
+   "first": 0,
+   "last": 140,
+   "bootRow": 678,
+   "bootRows": [
+    653,
+    707
+   ],
+   "figurePx": 257.0,
+   "frames": 141,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    1047,
+    691
+   ],
+   "crop": [
+    5,
+    0,
+    1030,
+    686
+   ],
+   "box": {
+    "w": 10.83665,
+    "h": 7.15198,
+    "foot": 0.1242
+   },
+   "pattern": "content/sprites/groks-aparition/death-b1211/death-{}.png"
+  },
+  "move": {
+   "video": "C:/Users/evari/Desktop/Aparition/AparitionLeftandRightGrok.mp4",
+   "first": 90,
+   "last": 125,
+   "loopFirst": 90,
+   "loopLast": 125,
+   "seamSteps": NaN,
+   "bootRow": 692,
+   "bodyDrift": [
+    -34,
+    0
+   ],
+   "figurePx": 675.0,
+   "frames": 36,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    571,
+    701
+   ],
+   "crop": [
+    5,
+    6,
+    562,
+    691
+   ],
+   "box": {
+    "w": 2.25016,
+    "h": 2.76246,
+    "foot": 0.04335
+   },
+   "pattern": "content/sprites/groks-aparition/move-b1211/move-{}.png"
+  },
+  "move-left": {
+   "video": "C:/Users/evari/Desktop/Aparition/AparitionLeftandRightGrok.mp4",
+   "first": 189,
+   "last": 224,
+   "loopFirst": 189,
+   "loopLast": 224,
+   "seamSteps": NaN,
+   "bootRow": 685,
+   "bodyDrift": [
+    0,
+    63
+   ],
+   "figurePx": 673.0,
+   "frames": 36,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    573,
+    701
+   ],
+   "crop": [
+    5,
+    0,
+    561,
+    697
+   ],
+   "box": {
+    "w": 2.26475,
+    "h": 2.77067,
+    "foot": 0.05929
+   },
+   "pattern": "content/sprites/groks-aparition/move-left-b1211/move-left-{}.png"
+  },
+  "move-up": {
+   "video": "C:/Users/evari/Desktop/Aparition/AparitionUpDownGrok.mp4",
+   "first": 37,
+   "last": 98,
+   "loopFirst": 37,
+   "loopLast": 98,
+   "seamSteps": NaN,
+   "bootRow": 695,
+   "bodyDrift": [
+    -15,
+    1
+   ],
+   "figurePx": 682.5,
+   "frames": 62,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    286,
+    714
+   ],
+   "crop": [
+    5,
+    4,
+    276,
+    704
+   ],
+   "box": {
+    "w": 1.11467,
+    "h": 2.78277,
+    "foot": 0.07015
+   },
+   "pattern": "content/sprites/groks-aparition/move-up-b1211/move-up-{}.png"
+  },
+  "move-down": {
+   "video": "C:/Users/evari/Desktop/Aparition/AparitionUpDownGrok.mp4",
+   "first": 139,
+   "last": 211,
+   "loopFirst": 139,
+   "loopLast": 211,
+   "seamSteps": NaN,
+   "bootRow": 698,
+   "bodyDrift": [
+    -15,
+    7
+   ],
+   "figurePx": 686.0,
+   "frames": 73,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    295,
+    708
+   ],
+   "crop": [
+    5,
+    0,
+    284,
+    703
+   ],
+   "box": {
+    "w": 1.14388,
+    "h": 2.74531,
+    "foot": 0.0349
+   },
+   "pattern": "content/sprites/groks-aparition/move-down-b1211/move-down-{}.png"
+  }
+ }
+}

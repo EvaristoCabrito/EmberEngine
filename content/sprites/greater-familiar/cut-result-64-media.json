@@ -1,0 +1,137 @@
+{
+ "clips": {
+  "hit": {
+   "video": "C:/Users/evari/Desktop/All Summons/Greater Familiar/GreaterFamiliarReact.mp4",
+   "first": 7,
+   "last": 93,
+   "bootRow": 997,
+   "bootRows": [
+    996,
+    998
+   ],
+   "sizeAtSeams": true,
+   "frameCountFrom": 87,
+   "figurePx": 898.0,
+   "scaledTo": 610.1,
+   "frames": 64,
+   "frameMs": 56.640625,
+   "nat": [
+    664,
+    638
+   ],
+   "crop": [
+    3,
+    3,
+    654,
+    632
+   ],
+   "box": {
+    "w": 2.65465,
+    "h": 2.55071,
+    "foot": 0.02381
+   },
+   "pattern": "content/sprites/greater-familiar/hit-media64-r01/hit-{}.png"
+  },
+  "death": {
+   "video": "C:/Users/evari/Desktop/All Summons/Greater Familiar/GreaterFamiliarFall.mp4",
+   "first": 4,
+   "last": 136,
+   "bootRow": 996,
+   "bootRows": [
+    996,
+    996
+   ],
+   "frameCountFrom": 133,
+   "figurePx": 899.0,
+   "scaledTo": 609.7,
+   "frames": 64,
+   "frameMs": 86.58854166666666,
+   "nat": [
+    930,
+    649
+   ],
+   "crop": [
+    3,
+    3,
+    924,
+    641
+   ],
+   "box": {
+    "w": 3.71835,
+    "h": 2.59485,
+    "foot": 0.14577
+   },
+   "pattern": "content/sprites/greater-familiar/death-media64-r01/death-{}.png"
+  },
+  "move-down": {
+   "video": "C:/Users/evari/Desktop/All Summons/Greater Familiar/GreaterFamiliarWalkDown.mp4",
+   "first": 0,
+   "last": 142,
+   "sizeAtSeams": true,
+   "loopFirst": 0,
+   "loopLast": 142,
+   "seamSteps": NaN,
+   "bootRow": 1003,
+   "bodyDrift": [
+    0,
+    0
+   ],
+   "frameCountFrom": 143,
+   "figurePx": 899.0,
+   "scaledTo": 610.0,
+   "frames": 64,
+   "frameMs": 93.09895833333333,
+   "nat": [
+    672,
+    646
+   ],
+   "crop": [
+    4,
+    3,
+    663,
+    635
+   ],
+   "box": {
+    "w": 2.68699,
+    "h": 2.58302,
+    "foot": 0.07262
+   },
+   "pattern": "content/sprites/greater-familiar/move-down-media64-r01/move-down-{}.png"
+  },
+  "move-up": {
+   "video": "C:/Users/evari/Desktop/All Summons/Greater Familiar/GreaterFamiliarWalkUP.mp4",
+   "first": 0,
+   "last": 142,
+   "sizeAtSeams": true,
+   "loopFirst": 0,
+   "loopLast": 142,
+   "seamSteps": NaN,
+   "bootRow": 1054,
+   "bodyDrift": [
+    0,
+    0
+   ],
+   "frameCountFrom": 143,
+   "figurePx": 875.0,
+   "scaledTo": 609.8,
+   "frames": 64,
+   "frameMs": 93.09895833333333,
+   "nat": [
+    600,
+    660
+   ],
+   "crop": [
+    3,
+    5,
+    594,
+    650
+   ],
+   "box": {
+    "w": 2.39817,
+    "h": 2.63799,
+    "foot": 0.06346
+   },
+   "pattern": "content/sprites/greater-familiar/move-up-media64-r01/move-up-{}.png"
+  }
+ }
+}

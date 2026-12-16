@@ -1,0 +1,117 @@
+{
+ "about": "Groks Aparition (the user, 2026-12-11: its own unit beside the Veo Apparition), BiRefNet pre-Sonnet mattes + the pre-Sonnet plain cut, no light, no colour.",
+ "set": "groks-aparition-cine-media",
+ "version": "cine-b1211",
+ "figureUnits": 2.66,
+ "result": "cut-result-cine-media.json",
+ "clips": [
+  {
+   "clip": "base",
+   "pose": "idle",
+   "kind": "stand",
+   "src": "build/video-cut/grok-modelo-novo-20261211/aparition-parado/birefnet",
+   "video": "C:/Users/evari/Desktop/Aparition/AparitionIdleGrok.mp4",
+   "first": 0,
+   "last": 144,
+   "mode": "loop",
+   "why": "AparitionIdleGrok: the whole video, it closes on itself",
+   "scaleTo": 610
+  },
+  {
+   "clip": "atk",
+   "pose": "attack",
+   "kind": "stand",
+   "src": "build/video-cut/grok-modelo-novo-20261211/aparition-ataque/birefnet",
+   "video": "C:/Users/evari/Desktop/Aparition/AparitionEletricalATTGrok.mp4",
+   "first": 0,
+   "last": 144,
+   "mode": "once",
+   "why": "AparitionEletricalATTGrok: the whole video",
+   "scaleTo": 610
+  },
+  {
+   "clip": "cast",
+   "pose": "cast",
+   "kind": "stand",
+   "src": "build/video-cut/grok-modelo-novo-20261211/aparition-magia/birefnet",
+   "video": "C:/Users/evari/Desktop/Aparition/ApparitionCastingVeo.mp4",
+   "first": 0,
+   "last": 95,
+   "mode": "once",
+   "why": "ApparitionCastingVeo (Veo): the whole video",
+   "scaleTo": 610
+  },
+  {
+   "clip": "hit",
+   "pose": "hit",
+   "kind": "stand",
+   "src": "build/video-cut/grok-modelo-novo-20261211/aparition-dor/birefnet",
+   "video": "C:/Users/evari/Desktop/Aparition/AparitionPainreact.mp4",
+   "first": 0,
+   "last": 144,
+   "mode": "once",
+   "why": "AparitionPainreact: the whole video",
+   "scaleTo": 610
+  },
+  {
+   "clip": "death",
+   "pose": "death",
+   "kind": "stand",
+   "src": "build/video-cut/grok-modelo-novo-20261211/aparition-queda/birefnet",
+   "video": "C:/Users/evari/Desktop/Aparition/aparitionFallgrok.mp4",
+   "first": 0,
+   "last": 140,
+   "mode": "once",
+   "why": "aparitionFallgrok: 0-140, cut before the jump back to standing (his 11-30 'bug')",
+   "scaleTo": 610
+  },
+  {
+   "clip": "move",
+   "pose": "walk",
+   "kind": "walk",
+   "src": "build/video-cut/grok-modelo-novo-20261211/aparition-esquerda-direita/birefnet",
+   "video": "C:/Users/evari/Desktop/Aparition/AparitionLeftandRightGrok.mp4",
+   "first": 90,
+   "last": 125,
+   "mode": "loop",
+   "why": "AparitionLeftandRightGrok: the biggest loop of that stretch, 90-125",
+   "scaleTo": 610
+  },
+  {
+   "clip": "move-left",
+   "pose": "walkLeft",
+   "kind": "walk",
+   "src": "build/video-cut/grok-modelo-novo-20261211/aparition-esquerda-direita/birefnet",
+   "video": "C:/Users/evari/Desktop/Aparition/AparitionLeftandRightGrok.mp4",
+   "first": 189,
+   "last": 224,
+   "mode": "loop",
+   "why": "AparitionLeftandRightGrok: the biggest loop of that stretch, 189-224",
+   "scaleTo": 610
+  },
+  {
+   "clip": "move-up",
+   "pose": "walkUp",
+   "kind": "walk",
+   "src": "build/video-cut/grok-modelo-novo-20261211/aparition-cima-baixo/birefnet",
+   "video": "C:/Users/evari/Desktop/Aparition/AparitionUpDownGrok.mp4",
+   "first": 37,
+   "last": 98,
+   "mode": "loop",
+   "why": "AparitionUpDownGrok: the biggest loop of that stretch, 37-98",
+   "scaleTo": 610
+  },
+  {
+   "clip": "move-down",
+   "pose": "walkDown",
+   "kind": "walk",
+   "src": "build/video-cut/grok-modelo-novo-20261211/aparition-cima-baixo/birefnet",
+   "video": "C:/Users/evari/Desktop/Aparition/AparitionUpDownGrok.mp4",
+   "first": 139,
+   "last": 211,
+   "mode": "loop",
+   "why": "AparitionUpDownGrok: the biggest loop of that stretch, 139-211",
+   "scaleTo": 610
+  }
+ ]
+}
