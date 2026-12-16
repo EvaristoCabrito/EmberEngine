@@ -1,0 +1,81 @@
+{
+ "about": "Neera remade from the user's videos of 2026-11-24 / 26 (Attachments/NeeraVeo, her proper side): idle, the bow shot, her special (the glowing arrow, every skill), the walks in four directions, hit, fall, the turn to her back. docs/SPRITE_STANDARD.md (Kael's): each clip its whole video, every loop the whole stretch, the cut measures each clip's height, her head where the idle has it in every standing pose, one light. Alta = every frame at the video's own size; Média / Leve / Cinemática at ~610 px. The old art is the hero OldNeera.",
+ "set": "neera-veo",
+ "version": "v02",
+ "figureUnits": 2.66,
+ "figureNote": "Isolde's height (2.66 units), hair top to boots",
+ "edgeKey": true,
+ "bodyAtWhy": "docs/SPRITE_STANDARD.md: every standing pose has her head where the idle has it, or she jumps sideways as a pose starts",
+ "light": {
+  "why": "the user, 2026-11-26, showing her reference picture: \"essa é a cor dela\": every video, the idle too, matched to her StartFrames picture (build/video-cut/neera/ref, cut out with still_matte.py); no grade on top",
+  "reference": "build/video-cut/neera/ref 0:0",
+  "grade": {
+   "gain": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "a": 1.0,
+   "toe": 1e-09,
+   "toePower": 0.8,
+   "shoulder": 0.999
+  },
+  "videos": {
+   "build/video-cut/neera/attp": "0:10",
+   "build/video-cut/neera/glow": "0:10",
+   "build/video-cut/neera/turnv2": "0:4",
+   "build/video-cut/neera/right": "0:239",
+   "build/video-cut/neera/down": "120:239",
+   "build/video-cut/neera/back": "0:142",
+   "build/video-cut/neera/idle2": "0:10",
+   "build/video-cut/neera/hitfall2": "0:10",
+   "build/video-cut/neera/dagger": "0:10",
+   "build/video-cut/neera/idle6": "0:10",
+   "build/video-cut/neera/leftv4": "23:80",
+   "build/video-cut/neera/iso": "2:141"
+  }
+ },
+ "clips": [
+  {
+   "clip": "base",
+   "solidParts": {
+    "regions": [
+     [
+      700,
+      70,
+      855,
+      235
+     ],
+     [
+      1080,
+      320,
+      1290,
+      640
+     ]
+    ],
+    "lo": 0.08,
+    "hi": 0.35,
+    "why": "the user, 2026-11-29: \"o arco e as flechas de Neera no idle está um pouco apagados, eu gostaria de um carinho especial nessas areas para ficarem mais nitidas como era na OldNeera\": the quiver's arrows and the bow (limb and string) solid in these boxes"
+   },
+   "pose": "idle",
+   "src": "build/video-cut/neera/idle6",
+   "video": "Attachments/NeeraVeo/NeeraIdle6Secs.mp4",
+   "first": 0,
+   "last": 143,
+   "mode": "pingpong",
+   "why": "her idle from NeeraIdle6Secs, its first 6 s (the user: \"use until 6, dont want any arrows on the idle\"), played back and forth as Kael's",
+   "kind": "stand",
+   "bodyAt": -0.3484,
+   "flatLight": true,
+   "edgeDefringe": {
+    "reach": 3,
+    "inside": 3,
+    "minsep": 30,
+    "why": "the user, 2026-12-08: \"ta mas e o halo bonanza?\": the light wall fringe round the figure (faint edge 109 -> 18 brightness on the test)"
+   },
+   "version": "v1208c",
+   "videoColourWhy": "the user, 2026-12-08: \"as cores do video sem tratamento\", \"aljava solida\", \"sem pixels\": no colorMatch, flatLight only, edgeDefringe, solidParts lo 0.08 hi 0.35 (test B)"
+  }
+ ],
+ "result": "cut-result-idle-video.json"
+}

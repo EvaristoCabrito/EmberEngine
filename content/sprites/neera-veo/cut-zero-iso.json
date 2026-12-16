@@ -1,0 +1,64 @@
+{
+ "about": "Neera V2 from zero, the same process as Isolde V1's idle and nothing more or less (the user, 2026-12-08: \"eu quero igual a Isolde V1 idle é isso que eu quero o mesmo processo sem mais sem menos\"): Isolde V1's idle (content/sprites/isolde-veo/cut.json, base r01) = the normal matte (video_matte.py) + the plain cut: no edgeKey, no flatLight, no colorMatch, no light, no exposure, no HR, no defringe, no solidParts. Mattes: build/video-cut/neera-v2z. 2026-12-08 5:40 PM, the user: \"Sim, deixa sólidas\": the quiver's arrows made solid (solidParts, his 2026-11-29 settings lo .2 hi .6), one box per video (the attack video has her smaller and elsewhere); v1208i = the same without it. Then (\"você chama isso de pronto?\", \"azul ou branco\"): solidParts left blue in the gaps and white rims on the shafts (the matte had the dark shafts as holes and the bright rims as figure); darkParts instead: in the arrow box, what the matte does not have solid is figure as much as it is darker than the video's wall (video_sprite.py dark_parts); v1208j = solidParts. Then (\"serrilhadas e transparentes\"): darkParts measured 4x enlarged (soft edge), low 6 high 40; v1208k = the first darkParts.",
+ "set": "neera-veo",
+ "version": "v1208m",
+ "result": "cut-result-zero-iso.json",
+ "figureUnits": 2.66,
+ "clips": [
+  {
+   "clip": "base",
+   "pose": "idle",
+   "kind": "stand",
+   "src": "build/video-cut/neera-v2z/idle",
+   "video": "Attachments/NeeraVeo/NeeraIdle6Secs.mp4",
+   "first": 0,
+   "last": 189,
+   "mode": "pingpong",
+   "flatLight": false,
+   "darkParts": {
+    "regions": [
+     [
+      690,
+      60,
+      870,
+      240
+     ]
+    ],
+    "low": 6,
+    "high": 40,
+    "supersample": 4
+   }
+  },
+  {
+   "clip": "atk",
+   "pose": "attack",
+   "kind": "stand",
+   "src": "build/video-cut/neera-v2z/atk",
+   "video": "Attachments/NeeraVeo/NeeraATTProper.mp4",
+   "first": 0,
+   "last": 142,
+   "impactFrame": 103,
+   "releaseFrame": 103,
+   "dropLoose": {
+    "from": 103,
+    "gap": 6
+   },
+   "mode": "once",
+   "bodyAt": -0.3484,
+   "flatLight": false,
+   "darkParts": {
+    "regions": [
+     [
+      780,
+      290,
+      910,
+      440
+     ]
+    ],
+    "low": 6,
+    "high": 40,
+    "supersample": 4
+   }
+  }
+ ]
+}

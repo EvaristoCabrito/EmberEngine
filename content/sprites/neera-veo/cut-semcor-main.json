@@ -1,0 +1,103 @@
+{
+ "set": "neera-veo",
+ "figureUnits": 2.66,
+ "figureNote": "Isolde's height (2.66 units), hair top to boots",
+ "edgeKey": true,
+ "bodyAtWhy": "docs/SPRITE_STANDARD.md: every standing pose has her head where the idle has it, or she jumps sideways as a pose starts",
+ "version": "v1211n",
+ "result": "cut-result-semcor-main.json",
+ "clips": [
+  {
+   "clip": "atk2",
+   "pose": "attack2",
+   "kind": "stand",
+   "src": "build/video-cut/neera/glow",
+   "video": "Attachments/NeeraVeo/Neera_drawing_glowing_arrow_5a1be7dc_1080p.mp4",
+   "first": 0,
+   "last": 142,
+   "impactFrame": 88,
+   "releaseFrame": 81,
+   "dropLoose": {
+    "from": 81,
+    "gap": 6
+   },
+   "mode": "once",
+   "bodyAt": -0.3484,
+   "why": "her special (every skill): the arrowhead lit blue-white, loosed to the right; the streak cleared from its release | the user, 2026-12-11: \"eu quero ela com zero tratamento de cores\" / \"left color fucked, right normal\": the old colorMatch taken out, nothing else changed",
+   "wallKey": {
+    "region": [
+     1014,
+     210,
+     1860,
+     510
+    ],
+    "low": 10,
+    "high": 40,
+    "feather": 56,
+    "frames": [
+     53,
+     94
+    ],
+    "why": "2026-12-03, fxkey.fx_key step 1 (the wolves' 10/40): the glow, the bow and the released arrow the old 18/60 key lost"
+   }
+  },
+  {
+   "clip": "move-up",
+   "pose": "walkUp",
+   "kind": "walk",
+   "src": "build/video-cut/neera/back",
+   "video": "Attachments/NeeraVeo/NeeraProperBack.mp4",
+   "first": 27,
+   "last": 140,
+   "inPlace": true,
+   "mode": "loop",
+   "why": "walking away, seen from behind (NeeraProperBack, the whole video) | the user, 2026-12-11: \"eu quero ela com zero tratamento de cores\" / \"left color fucked, right normal\": the old colorMatch taken out, nothing else changed",
+   "maxLoop": "REGRA MÁXIMA (AGENTS.md; the user, 2026-11-27: \"não é inteiro é o maior loop possível\"): the biggest loop of the take, the longest stretch that joins without a jump (seamless-loops.py's measure, 2026-11-27)"
+  },
+  {
+   "clip": "hit",
+   "pose": "hit",
+   "kind": "stand",
+   "src": "build/video-cut/neera/hitfall2",
+   "video": "Attachments/NeeraVeo/NeeraHitReact1.mp4",
+   "first": 0,
+   "last": 79,
+   "mode": "once",
+   "bodyAt": -0.3484,
+   "dropLoose": {
+    "from": 0,
+    "gap": 6
+   },
+   "why": "struck, staggers, recovers; nothing loose kept (no projectiles) | the user, 2026-12-11: \"eu quero ela com zero tratamento de cores\" / \"left color fucked, right normal\": the old colorMatch taken out, nothing else changed",
+   "lastNote": "the user, 2026-11-27: \"é a última frame do react que precisa ser removida\", \"remover o último frame\" (video frame 80 out)"
+  },
+  {
+   "clip": "emote01",
+   "pose": "emote01",
+   "kind": "stand",
+   "src": "build/video-cut/neera/idle2",
+   "video": "Attachments/NeeraVeo/NeeraIdleCertoCutbeforethearrow.mp4",
+   "first": 0,
+   "last": 150,
+   "zeroFrame": 30,
+   "mode": "loop",
+   "bodyAt": -0.3484,
+   "why": "her idle until 2026-11-27 (NeeraIdleCertoCutbeforethearrow 0-150 from her zero point 30), kept as an emote (the user: \"keep the current idle as emote\") | the user, 2026-12-11: \"eu quero ela com zero tratamento de cores\" / \"left color fucked, right normal\": the old colorMatch taken out, nothing else changed"
+  },
+  {
+   "clip": "move-down-left",
+   "src": "build/video-cut/neera/iso",
+   "video": "C:/Users/evari/Desktop/Characters/Neera/NeeraVeo/NeeraIsometric.mp4",
+   "first": 2,
+   "last": 141,
+   "inPlace": true,
+   "mode": "loop",
+   "maxLoop": "NeeraIsometric, the whole walk on 0-142",
+   "why": "her three-quarter walk down-left from NeeraIsometric (the user, 2026-12-01: \"for her new 3/4 walk\"); was the dark corridor (NeeraWalkLeftFinal, kept as the version \"corredor\") | the user, 2026-12-11: \"eu quero ela com zero tratamento de cores\" / \"left color fucked, right normal\": the old colorMatch taken out, nothing else changed",
+   "kind": "walk",
+   "pose": "walkDownLeft",
+   "maiorLoop": "o maior loop seamless (tools/scripts/sprites/maior_loop.py, o procedimento de 2026-11-29)"
+  }
+ ],
+ "about": "temporary spec: Neera's clips without the old colorMatch (build/video-cut/neera-sem-cor-20261211.py)"
+}

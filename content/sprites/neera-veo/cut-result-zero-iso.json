@@ -1,0 +1,67 @@
+{
+ "clips": {
+  "base": {
+   "video": "Attachments/NeeraVeo/NeeraIdle6Secs.mp4",
+   "first": 0,
+   "last": 189,
+   "bootRow": 1070,
+   "bootRows": [
+    1069,
+    1070
+   ],
+   "sizeAtSeams": true,
+   "figurePx": 1045.0,
+   "frames": 190,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    613,
+    1066
+   ],
+   "crop": [
+    4,
+    5,
+    604,
+    1057
+   ],
+   "box": {
+    "w": 1.56036,
+    "h": 2.71345,
+    "foot": 0.01527
+   },
+   "pattern": "content/sprites/neera-veo/base-v1208m/base-{}.png"
+  },
+  "atk": {
+   "video": "Attachments/NeeraVeo/NeeraATTProper.mp4",
+   "first": 0,
+   "last": 142,
+   "bootRow": 1017,
+   "bootRows": [
+    1017,
+    1017
+   ],
+   "sizeAtSeams": true,
+   "figurePx": 744.0,
+   "bodyAt": -0.3486,
+   "frames": 143,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    1250,
+    941
+   ],
+   "crop": [
+    367,
+    5,
+    877,
+    931
+   ],
+   "box": {
+    "w": 4.46909,
+    "h": 3.36433,
+    "foot": 0.02145
+   },
+   "pattern": "content/sprites/neera-veo/atk-v1208m/atk-{}.png",
+   "impact": 0.7203,
+   "release": 0.7203
+  }
+ }
+}

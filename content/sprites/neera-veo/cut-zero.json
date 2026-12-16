@@ -1,0 +1,14 @@
+{
+  "about": "Neera V2 remade from zero (the user, 2026-12-08: \"recomeçar do zero\", \"nao sei o que mudou no pipeline de sprites mas vai voltar a ser como era\", \"porque ainda esta mudando as cores\"): new mattes of every video whole (build/video-cut/neera-v2z), cut as the first pipeline did (the matte + edgeKey), the video's own colours: no colorMatch, no light reference, no exposure, no grade; only flatLight, the frame-to-frame light evened (CLAUDE.md).",
+  "set": "neera-veo",
+  "version": "v1208z",
+  "result": "cut-result-zero.json",
+  "figureUnits": 2.66,
+  "edgeKey": true,
+  "clips": [
+    {"clip": "base", "pose": "idle", "kind": "stand", "src": "build/video-cut/neera-v2z/idle", "video": "Attachments/NeeraVeo/NeeraIdle6Secs.mp4",
+     "first": 0, "last": 189, "mode": "pingpong", "bodyAt": -0.3484, "flatLight": true},
+    {"clip": "atk", "pose": "attack", "kind": "stand", "src": "build/video-cut/neera-v2z/atk", "video": "Attachments/NeeraVeo/NeeraATTProper.mp4",
+     "first": 0, "last": 142, "impactFrame": 103, "releaseFrame": 103, "dropLoose": {"from": 103, "gap": 6}, "mode": "once", "bodyAt": -0.3484, "flatLight": true}
+  ]
+}

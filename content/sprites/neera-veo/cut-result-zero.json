@@ -1,0 +1,92 @@
+{
+ "clips": {
+  "base": {
+   "video": "Attachments/NeeraVeo/NeeraIdle6Secs.mp4",
+   "first": 0,
+   "last": 189,
+   "bootRow": 1070,
+   "bootRows": [
+    1069,
+    1070
+   ],
+   "sizeAtSeams": true,
+   "flatLight": {
+    "before": [
+     0.02124,
+     0.0251
+    ],
+    "after": [
+     0.02344,
+     0.02345
+    ],
+    "seamAfter": 1.4e-05,
+    "neighbourMaxAfter": 4e-06
+   },
+   "figurePx": 1045.0,
+   "bodyAt": -0.3487,
+   "frames": 190,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    736,
+    1065
+   ],
+   "crop": [
+    4,
+    4,
+    603,
+    1057
+   ],
+   "box": {
+    "w": 1.87345,
+    "h": 2.71091,
+    "foot": 0.01527
+   },
+   "pattern": "content/sprites/neera-veo/base-v1208z/base-{}.png"
+  },
+  "atk": {
+   "video": "Attachments/NeeraVeo/NeeraATTProper.mp4",
+   "first": 0,
+   "last": 142,
+   "bootRow": 1017,
+   "bootRows": [
+    1017,
+    1017
+   ],
+   "sizeAtSeams": true,
+   "flatLight": {
+    "before": [
+     0.01625,
+     0.02274
+    ],
+    "after": [
+     0.01894,
+     0.01895
+    ],
+    "seamAfter": 1e-06,
+    "neighbourMaxAfter": 7e-06
+   },
+   "figurePx": 744.0,
+   "bodyAt": -0.3486,
+   "frames": 143,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    1249,
+    940
+   ],
+   "crop": [
+    366,
+    5,
+    877,
+    931
+   ],
+   "box": {
+    "w": 4.46551,
+    "h": 3.36075,
+    "foot": 0.01788
+   },
+   "pattern": "content/sprites/neera-veo/atk-v1208z/atk-{}.png",
+   "impact": 0.7203,
+   "release": 0.7203
+  }
+ }
+}

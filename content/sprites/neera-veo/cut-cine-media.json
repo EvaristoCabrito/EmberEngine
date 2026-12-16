@@ -1,0 +1,352 @@
+{
+ "about": "neera-veo's Personagens Cinemática (tools/scripts/sprites/quality_copies.py, the rule of 2026-10-25): every clip of cut.json from the same matted frames, every frame (the clip's own timing), the figure ~610 px tall (a clip already shorter keeps its own size).",
+ "set": "neera-veo-cine-media",
+ "version": "cine-v02",
+ "figureUnits": 2.66,
+ "figureNote": "Isolde's height (2.66 units), hair top to boots",
+ "edgeKey": true,
+ "bodyAtWhy": "docs/SPRITE_STANDARD.md: every standing pose has her head where the idle has it, or she jumps sideways as a pose starts",
+ "light": {
+  "why": "the user, 2026-11-26, showing her reference picture: \"essa é a cor dela\": every video, the idle too, matched to her StartFrames picture (build/video-cut/neera/ref, cut out with still_matte.py); no grade on top",
+  "reference": "build/video-cut/neera/ref 0:0",
+  "grade": {
+   "gain": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "a": 1.0,
+   "toe": 1e-09,
+   "toePower": 0.8,
+   "shoulder": 0.999
+  },
+  "videos": {
+   "build/video-cut/neera/attp": "0:10",
+   "build/video-cut/neera/glow": "0:10",
+   "build/video-cut/neera/turnv2": "0:4",
+   "build/video-cut/neera/right": "0:239",
+   "build/video-cut/neera/down": "120:239",
+   "build/video-cut/neera/back": "0:142",
+   "build/video-cut/neera/idle2": "0:10",
+   "build/video-cut/neera/hitfall2": "0:10",
+   "build/video-cut/neera/dagger": "0:10",
+   "build/video-cut/neera/idle6": "0:10",
+   "build/video-cut/neera/leftv4": "23:80",
+   "build/video-cut/neera/iso": "2:141"
+  }
+ },
+ "clips": [
+  {
+   "clip": "base",
+   "pose": "idle",
+   "kind": "stand",
+   "src": "build/video-cut/neera-v2z/idle",
+   "video": "Attachments/NeeraVeo/NeeraIdle6Secs.mp4",
+   "first": 0,
+   "last": 189,
+   "mode": "pingpong",
+   "flatLight": false,
+   "darkParts": {
+    "regions": [
+     [
+      690,
+      60,
+      870,
+      240
+     ]
+    ],
+    "low": 6,
+    "high": 40,
+    "supersample": 4
+   },
+   "edgeKey": false,
+   "bodyAt": -0.3484,
+   "why": "the user, 2026-12-08: remake from zero with Isolde V1 idle's process (\"o mesmo processo sem mais sem menos\"): normal matte (neera-v2z), plain cut, the video's own colours; arrows solid by darkParts (\"Sim, deixa sólidas\")",
+   "scaleTo": 610
+  },
+  {
+   "clip": "atk",
+   "pose": "attack",
+   "kind": "stand",
+   "src": "build/video-cut/neera-v2z/atk",
+   "video": "Attachments/NeeraVeo/NeeraATTProper.mp4",
+   "first": 0,
+   "last": 142,
+   "impactFrame": 103,
+   "releaseFrame": 103,
+   "dropLoose": {
+    "from": 103,
+    "gap": 6
+   },
+   "mode": "once",
+   "bodyAt": -0.3484,
+   "flatLight": false,
+   "darkParts": {
+    "regions": [
+     [
+      780,
+      290,
+      910,
+      440
+     ]
+    ],
+    "low": 6,
+    "high": 40,
+    "supersample": 4
+   },
+   "edgeKey": false,
+   "why": "the user, 2026-12-08: remake from zero with Isolde V1 idle's process (\"o mesmo processo sem mais sem menos\"): normal matte (neera-v2z), plain cut, the video's own colours; arrows solid by darkParts (\"Sim, deixa sólidas\")",
+   "scaleTo": 610
+  },
+  {
+   "clip": "atk2",
+   "pose": "attack2",
+   "kind": "stand",
+   "src": "build/video-cut/neera/glow",
+   "video": "Attachments/NeeraVeo/Neera_drawing_glowing_arrow_5a1be7dc_1080p.mp4",
+   "first": 0,
+   "last": 142,
+   "impactFrame": 88,
+   "releaseFrame": 81,
+   "dropLoose": {
+    "from": 81,
+    "gap": 6
+   },
+   "mode": "once",
+   "bodyAt": -0.3484,
+   "wallKey": {
+    "region": [
+     1014,
+     210,
+     1860,
+     510
+    ],
+    "low": 10,
+    "high": 40,
+    "feather": 56,
+    "frames": [
+     53,
+     94
+    ],
+    "why": "2026-12-03, fxkey.fx_key step 1 (the wolves' 10/40): the glow, the bow and the released arrow the old 18/60 key lost"
+   },
+   "scaleTo": 610,
+   "why": "the user, 2026-12-11: \"eu quero ela com zero tratamento de cores\" / \"left color fucked, right normal\": the old colorMatch taken out, nothing else changed"
+  },
+  {
+   "clip": "move",
+   "pose": "walk",
+   "kind": "walk",
+   "src": "build/video-cut/neera/right12",
+   "video": "C:/Users/evari/Desktop/Characters/Neera/NeeraVeo/NeeraWalkright12.mp4",
+   "first": 0,
+   "last": 142,
+   "inPlace": true,
+   "mode": "loop",
+   "flatLight": true,
+   "hairMatte": {
+    "root": "build/video-cut/neera-hr",
+    "rows": 5000
+   },
+   "scaleTo": 610,
+   "version": "cine-v1207w"
+  },
+  {
+   "clip": "move-left",
+   "inPlace": true,
+   "pose": "walkLeft",
+   "src": "build/video-cut/neera/left12",
+   "video": "C:/Users/evari/Desktop/Characters/Neera/NeeraVeo/NeeraWalkLeft12.mp4",
+   "first": 0,
+   "last": 142,
+   "mode": "loop",
+   "kind": "walk",
+   "flatLight": true,
+   "hairMatte": {
+    "root": "build/video-cut/neera-hr",
+    "rows": 5000
+   },
+   "scaleTo": 610,
+   "version": "cine-v1207w"
+  },
+  {
+   "clip": "move-down",
+   "pose": "walkDown",
+   "kind": "walk",
+   "src": "build/video-cut/neera/down",
+   "video": "Attachments/NeeraVeo/NeeraWalkDownAt5.mp4",
+   "first": 152,
+   "last": 239,
+   "inPlace": true,
+   "mode": "loop",
+   "maxLoop": "REGRA MÁXIMA (AGENTS.md; the user, 2026-11-27: \"não é inteiro é o maior loop possível\"): the biggest loop of the take, the longest stretch that joins without a jump (seamless-loops.py's measure, 2026-11-27)",
+   "flatLight": true,
+   "scaleTo": 610,
+   "version": "cine-v1207h"
+  },
+  {
+   "clip": "move-up",
+   "pose": "walkUp",
+   "kind": "walk",
+   "src": "build/video-cut/neera/back",
+   "video": "Attachments/NeeraVeo/NeeraProperBack.mp4",
+   "first": 27,
+   "last": 140,
+   "inPlace": true,
+   "mode": "loop",
+   "maxLoop": "REGRA MÁXIMA (AGENTS.md; the user, 2026-11-27: \"não é inteiro é o maior loop possível\"): the biggest loop of the take, the longest stretch that joins without a jump (seamless-loops.py's measure, 2026-11-27)",
+   "scaleTo": 610,
+   "why": "the user, 2026-12-11: \"eu quero ela com zero tratamento de cores\" / \"left color fucked, right normal\": the old colorMatch taken out, nothing else changed"
+  },
+  {
+   "clip": "hit",
+   "pose": "hit",
+   "kind": "stand",
+   "src": "build/video-cut/neera/hitfall2",
+   "video": "Attachments/NeeraVeo/NeeraHitReact1.mp4",
+   "first": 0,
+   "last": 79,
+   "mode": "once",
+   "bodyAt": -0.3484,
+   "dropLoose": {
+    "from": 0,
+    "gap": 6
+   },
+   "lastNote": "the user, 2026-11-27: \"é a última frame do react que precisa ser removida\", \"remover o último frame\" (video frame 80 out)",
+   "flatLight": true,
+   "scaleTo": 610,
+   "version": "cine-v1207h"
+  },
+  {
+   "clip": "death",
+   "pose": "death",
+   "kind": "stand",
+   "src": "build/video-cut/neera/hitfall2",
+   "video": "Attachments/NeeraVeo/NeeraHitReact1.mp4",
+   "first": 128,
+   "last": 239,
+   "standUntil": 134,
+   "mode": "once",
+   "bodyAt": -0.3484,
+   "dropLoose": {
+    "from": 128,
+    "gap": 6
+   },
+   "flatLight": true,
+   "scaleTo": 610,
+   "version": "cine-v1207h"
+  },
+  {
+   "clip": "turn-back",
+   "pose": "turnBack",
+   "kind": "stand",
+   "src": "build/video-cut/neera/turnv2",
+   "video": "Attachments/NeeraVeo/NeeraTurnAroundV2.mp4",
+   "first": 0,
+   "last": 142,
+   "mode": "once",
+   "bodyAt": -0.3484,
+   "flatLight": true,
+   "scaleTo": 610,
+   "version": "cine-v1207h"
+  },
+  {
+   "clip": "atk-short",
+   "src": "build/video-cut/neera/dagger2",
+   "video": "C:/Users/evari/Desktop/Characters/Neera/NeeraVeo/DaggerAttV2.mp4",
+   "first": 0,
+   "last": 142,
+   "impactFrame": 72,
+   "mode": "once",
+   "flatLight": true,
+   "pose": "attackShort",
+   "kind": "stand",
+   "bodyAt": -0.3484,
+   "solidParts": {
+    "regions": [
+     [
+      725,
+      30,
+      905,
+      320
+     ]
+    ],
+    "lo": 0.2,
+    "hi": 0.6,
+    "why": "the user, 2026-12-08: \"totalmente merda e essas flechas ai sempre bugando\": the quiver's arrows solid in the box where they travel in this video (as her idle's solidParts)"
+   },
+   "edgeDefringe": {
+    "reach": 3,
+    "inside": 3,
+    "minsep": 30,
+    "why": "the user, 2026-12-08: \"ta mas e o halo bonanza?\": the light wall fringe round the figure (faint edge 109 -> 18 brightness on the test)"
+   },
+   "scaleTo": 610,
+   "version": "cine-v1207"
+  },
+  {
+   "clip": "emote01",
+   "pose": "emote01",
+   "kind": "stand",
+   "src": "build/video-cut/neera/idle2",
+   "video": "Attachments/NeeraVeo/NeeraIdleCertoCutbeforethearrow.mp4",
+   "first": 0,
+   "last": 150,
+   "zeroFrame": 30,
+   "mode": "loop",
+   "bodyAt": -0.3484,
+   "scaleTo": 610,
+   "why": "the user, 2026-12-11: \"eu quero ela com zero tratamento de cores\" / \"left color fucked, right normal\": the old colorMatch taken out, nothing else changed"
+  },
+  {
+   "clip": "move-down-left",
+   "src": "build/video-cut/neera/iso",
+   "video": "C:/Users/evari/Desktop/Characters/Neera/NeeraVeo/NeeraIsometric.mp4",
+   "first": 2,
+   "last": 141,
+   "inPlace": true,
+   "mode": "loop",
+   "maxLoop": "NeeraIsometric, the whole walk on 0-142",
+   "kind": "walk",
+   "pose": "walkDownLeft",
+   "maiorLoop": "o maior loop seamless (tools/scripts/sprites/maior_loop.py, o procedimento de 2026-11-29)",
+   "scaleTo": 610,
+   "why": "the user, 2026-12-11: \"eu quero ela com zero tratamento de cores\" / \"left color fucked, right normal\": the old colorMatch taken out, nothing else changed"
+  },
+  {
+   "clip": "back-stab",
+   "pose": "backStab",
+   "kind": "stand",
+   "src": "build/video-cut/neera/backstab",
+   "video": "C:/Users/evari/Desktop/Characters/Neera/NeeraVeo/NeeraBackStab.mp4",
+   "first": 0,
+   "last": 93,
+   "impactFrame": 30,
+   "mode": "once",
+   "flatLight": true,
+   "bodyAt": -0.3484,
+   "solidParts": {
+    "regions": [
+     [
+      725,
+      30,
+      905,
+      300
+     ]
+    ],
+    "lo": 0.2,
+    "hi": 0.6,
+    "why": "the user, 2026-12-08: \"totalmente merda e essas flechas ai sempre bugando\": the quiver's arrows solid in the box where they travel in this video (as her idle's solidParts)"
+   },
+   "edgeDefringe": {
+    "reach": 3,
+    "inside": 3,
+    "minsep": 30,
+    "why": "the user, 2026-12-08: \"ta mas e o halo bonanza?\": the light wall fringe round the figure (faint edge 109 -> 18 brightness on the test)"
+   },
+   "scaleTo": 610,
+   "version": "cine-v1207"
+  }
+ ],
+ "result": "cut-result-cine-media.json"
+}

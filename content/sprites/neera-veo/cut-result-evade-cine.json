@@ -1,0 +1,36 @@
+{
+ "clips": {
+  "evade": {
+   "video": "C:/Users/evari/Desktop/Characters/New Moves/NeeraEvades.mp4",
+   "first": 0,
+   "last": 93,
+   "bootRow": 1072,
+   "bootRows": [
+    1070,
+    1079
+   ],
+   "sizeAtSeams": true,
+   "figurePx": 1045.0,
+   "bodyAt": -0.3487,
+   "scaledTo": 609.6,
+   "frames": 94,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    449,
+    623
+   ],
+   "crop": [
+    3,
+    2,
+    360,
+    618
+   ],
+   "box": {
+    "w": 1.96,
+    "h": 2.71955,
+    "foot": 0.01692
+   },
+   "pattern": "content/sprites/neera-veo/evade-cine-v1209e/evade-{}.png"
+  }
+ }
+}

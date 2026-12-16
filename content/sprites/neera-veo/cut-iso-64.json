@@ -1,0 +1,74 @@
+{
+ "set": "neera-veo-64-media",
+ "version": "media64-v1209a",
+ "figureUnits": 2.66,
+ "figureNote": "Isolde's height (2.66 units), hair top to boots",
+ "bodyAtWhy": "docs/SPRITE_STANDARD.md: every standing pose has her head where the idle has it, or she jumps sideways as a pose starts",
+ "frameCount": 64,
+ "result": "cut-result-iso-64.json",
+ "about": "temporary spec: Neera V2's new idle and bow attack, this tier (build/video-cut/neera-v2-iso-into-game.py)",
+ "clips": [
+  {
+   "clip": "base",
+   "pose": "idle",
+   "kind": "stand",
+   "src": "build/video-cut/neera-v2z/idle",
+   "video": "Attachments/NeeraVeo/NeeraIdle6Secs.mp4",
+   "first": 0,
+   "last": 189,
+   "mode": "pingpong",
+   "flatLight": false,
+   "darkParts": {
+    "regions": [
+     [
+      690,
+      60,
+      870,
+      240
+     ]
+    ],
+    "low": 6,
+    "high": 40,
+    "supersample": 4
+   },
+   "edgeKey": false,
+   "bodyAt": -0.3484,
+   "why": "the user, 2026-12-08: remake from zero with Isolde V1 idle's process (\"o mesmo processo sem mais sem menos\"): normal matte (neera-v2z), plain cut, the video's own colours; arrows solid by darkParts (\"Sim, deixa sólidas\")",
+   "scaleTo": 610
+  },
+  {
+   "clip": "atk",
+   "pose": "attack",
+   "kind": "stand",
+   "src": "build/video-cut/neera-v2z/atk",
+   "video": "Attachments/NeeraVeo/NeeraATTProper.mp4",
+   "first": 0,
+   "last": 142,
+   "impactFrame": 103,
+   "releaseFrame": 103,
+   "dropLoose": {
+    "from": 103,
+    "gap": 6
+   },
+   "mode": "once",
+   "bodyAt": -0.3484,
+   "flatLight": false,
+   "darkParts": {
+    "regions": [
+     [
+      780,
+      290,
+      910,
+      440
+     ]
+    ],
+    "low": 6,
+    "high": 40,
+    "supersample": 4
+   },
+   "edgeKey": false,
+   "why": "the user, 2026-12-08: remake from zero with Isolde V1 idle's process (\"o mesmo processo sem mais sem menos\"): normal matte (neera-v2z), plain cut, the video's own colours; arrows solid by darkParts (\"Sim, deixa sólidas\")",
+   "scaleTo": 610
+  }
+ ]
+}
