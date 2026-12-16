@@ -1,0 +1,635 @@
+{
+ "clips": {
+  "turn-back": {
+   "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossTurnAroundES.mp4",
+   "first": 0,
+   "last": 93,
+   "frameZeroIn": true,
+   "frameZeroOut": false,
+   "bootRow": 1024,
+   "bootRows": [
+    1024,
+    1024
+   ],
+   "figurePx": 869.0,
+   "bodyAtFrame": 0,
+   "bodyAt": -0.2427,
+   "frames": 94,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    766,
+    966
+   ],
+   "crop": [
+    5,
+    5,
+    723,
+    956
+   ],
+   "box": {
+    "w": 2.36852,
+    "h": 2.98693,
+    "foot": 0.10822
+   },
+   "pattern": "content/sprites/vossex/turn-back-r01/turn-back-{}.png"
+  },
+  "cast-back": {
+   "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossBackCasting.mp4",
+   "first": 0,
+   "last": 93,
+   "bootRow": 1027,
+   "bootRows": [
+    1026,
+    1028
+   ],
+   "sizeAtSeams": true,
+   "figurePx": 869.0,
+   "bodyAtFrame": 0,
+   "bodyAt": -0.2427,
+   "frames": 94,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    1856,
+    1058
+   ],
+   "crop": [
+    250,
+    8,
+    831,
+    1002
+   ],
+   "box": {
+    "w": 5.73886,
+    "h": 3.2714,
+    "foot": 0.16079
+   },
+   "pattern": "content/sprites/vossex/cast-back-r01/cast-back-{}.png"
+  },
+  "cast-back-loop": {
+   "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossFinalTurnAround.mp4",
+   "first": 96,
+   "last": 142,
+   "colorMatch": "build/video-cut/voss-final/idle 0:142",
+   "bootRow": 1010,
+   "bootRows": [
+    1010,
+    1010
+   ],
+   "sizeAtSeams": true,
+   "figurePx": 812.0,
+   "bodyAt": -0.2416,
+   "frames": 47,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    951,
+    872
+   ],
+   "crop": [
+    5,
+    5,
+    624,
+    862
+   ],
+   "box": {
+    "w": 3.14697,
+    "h": 2.88555,
+    "foot": 0.03971
+   },
+   "pattern": "content/sprites/vossex/cast-back-loop-r01/cast-back-loop-{}.png"
+  },
+  "move-down": {
+   "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossFinalUpandDown.mp4",
+   "first": 120,
+   "last": 239,
+   "colorMatch": "build/video-cut/voss-final/idle 0:142",
+   "sizeAtSeams": true,
+   "loopFirst": 120,
+   "loopLast": 239,
+   "seamSteps": NaN,
+   "bootRow": 1029,
+   "bodyDrift": [
+    -21,
+    29
+   ],
+   "figurePx": 864.0,
+   "bodyAt": -0.2426,
+   "frames": 120,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    556,
+    942
+   ],
+   "crop": [
+    7,
+    6,
+    531,
+    931
+   ],
+   "box": {
+    "w": 1.72913,
+    "h": 2.92958,
+    "foot": 0.04665
+   },
+   "pattern": "content/sprites/vossex/move-down-r02/move-down-{}.png"
+  },
+  "base": {
+   "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossIldeFire.mp4",
+   "first": 0,
+   "last": 142,
+   "sharedFrameZero": true,
+   "bootRow": 1024,
+   "bootRows": [
+    1024,
+    1024
+   ],
+   "figurePx": 869.0,
+   "bodyAtFrame": 0,
+   "bodyAt": -0.2427,
+   "frames": 143,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    1450,
+    1031
+   ],
+   "crop": [
+    464,
+    0,
+    608,
+    1026
+   ],
+   "box": {
+    "w": 4.48349,
+    "h": 3.18791,
+    "foot": 0.01855
+   },
+   "pattern": "content/sprites/vossex/base-r01/base-{}.png"
+  },
+  "atk": {
+   "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossATTpurple.mp4",
+   "first": 0,
+   "last": 93,
+   "frameZeroIn": true,
+   "frameZeroOut": true,
+   "bootRow": 1024,
+   "bootRows": [
+    1024,
+    1024
+   ],
+   "figurePx": 869.0,
+   "bodyAtFrame": 0,
+   "bodyAt": -0.2427,
+   "frames": 94,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    947,
+    981
+   ],
+   "crop": [
+    208,
+    57,
+    610,
+    919
+   ],
+   "box": {
+    "w": 2.92818,
+    "h": 3.03331,
+    "foot": 0.01855
+   },
+   "pattern": "content/sprites/vossex/atk-r01/atk-{}.png",
+   "impact": 0.2021
+  },
+  "cast": {
+   "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\Vosscastoingpurple.mp4",
+   "first": 0,
+   "last": 93,
+   "frameZeroIn": true,
+   "frameZeroOut": true,
+   "bootRow": 1024,
+   "bootRows": [
+    1024,
+    1024
+   ],
+   "figurePx": 869.0,
+   "bodyAtFrame": 0,
+   "bodyAt": -0.2427,
+   "frames": 94,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    1886,
+    1063
+   ],
+   "crop": [
+    414,
+    0,
+    794,
+    1026
+   ],
+   "box": {
+    "w": 5.83162,
+    "h": 3.28686,
+    "foot": 0.1175
+   },
+   "pattern": "content/sprites/vossex/cast-r01/cast-{}.png"
+  },
+  "counter-staff": {
+   "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossCounterStaff.mp4",
+   "first": 0,
+   "last": 93,
+   "frameZeroIn": true,
+   "frameZeroOut": true,
+   "bootRow": 1024,
+   "bootRows": [
+    1024,
+    1024
+   ],
+   "figurePx": 869.0,
+   "bodyAtFrame": 0,
+   "bodyAt": -0.2427,
+   "frames": 94,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    1012,
+    990
+   ],
+   "crop": [
+    4,
+    4,
+    940,
+    981
+   ],
+   "box": {
+    "w": 3.12916,
+    "h": 3.06114,
+    "foot": 0.01855
+   },
+   "pattern": "content/sprites/vossex/counter-staff-r01/counter-staff-{}.png"
+  },
+  "staff-def": {
+   "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossStaffCounterEX.mp4",
+   "first": 0,
+   "last": 93,
+   "frameZeroIn": true,
+   "frameZeroOut": true,
+   "bootRow": 1024,
+   "bootRows": [
+    1024,
+    1024
+   ],
+   "figurePx": 869.0,
+   "bodyAtFrame": 0,
+   "bodyAt": -0.2427,
+   "frames": 94,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    945,
+    998
+   ],
+   "crop": [
+    23,
+    5,
+    918,
+    989
+   ],
+   "box": {
+    "w": 2.922,
+    "h": 3.08588,
+    "foot": 0.10822
+   },
+   "pattern": "content/sprites/vossex/staff-def-r01/staff-def-{}.png"
+  },
+  "hit": {
+   "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VosstReact2.mp4",
+   "first": 0,
+   "last": 93,
+   "frameZeroIn": false,
+   "frameZeroOut": true,
+   "bootRow": 1024,
+   "bootRows": [
+    1024,
+    1024
+   ],
+   "figurePx": 869.0,
+   "bodyAtFrame": 0,
+   "bodyAt": -0.2427,
+   "frames": 94,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    603,
+    929
+   ],
+   "crop": [
+    6,
+    5,
+    591,
+    919
+   ],
+   "box": {
+    "w": 1.86451,
+    "h": 2.87252,
+    "foot": 0.01855
+   },
+   "pattern": "content/sprites/vossex/hit-r01/hit-{}.png"
+  },
+  "buff": {
+   "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossIten.mp4",
+   "first": 0,
+   "last": 93,
+   "frameZeroIn": true,
+   "frameZeroOut": true,
+   "bootRow": 1024,
+   "bootRows": [
+    1024,
+    1024
+   ],
+   "figurePx": 869.0,
+   "bodyAtFrame": 0,
+   "bodyAt": -0.2427,
+   "frames": 94,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    1657,
+    1080
+   ],
+   "crop": [
+    283,
+    0,
+    1152,
+    1055
+   ],
+   "box": {
+    "w": 5.12354,
+    "h": 3.33942,
+    "foot": 0.17006
+   },
+   "pattern": "content/sprites/vossex/buff-r01/buff-{}.png"
+  },
+  "potion": {
+   "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossItenUse.mp4",
+   "first": 0,
+   "last": 93,
+   "frameZeroIn": true,
+   "frameZeroOut": false,
+   "bootRow": 1024,
+   "bootRows": [
+    1024,
+    1024
+   ],
+   "figurePx": 869.0,
+   "bodyAtFrame": 0,
+   "bodyAt": -0.2427,
+   "frames": 94,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    559,
+    925
+   ],
+   "crop": [
+    5,
+    5,
+    542,
+    915
+   ],
+   "box": {
+    "w": 1.72846,
+    "h": 2.86016,
+    "foot": 0.01855
+   },
+   "pattern": "content/sprites/vossex/potion-r01/potion-{}.png"
+  },
+  "barrier": {
+   "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossBarrier.mp4",
+   "first": 0,
+   "last": 93,
+   "frameZeroIn": true,
+   "frameZeroOut": true,
+   "bootRow": 1024,
+   "bootRows": [
+    1024,
+    1024
+   ],
+   "figurePx": 869.0,
+   "bodyAtFrame": 0,
+   "bodyAt": -0.2427,
+   "frames": 94,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    1183,
+    1080
+   ],
+   "crop": [
+    26,
+    0,
+    1146,
+    1076
+   ],
+   "box": {
+    "w": 3.65791,
+    "h": 3.33942,
+    "foot": 0.17006
+   },
+   "pattern": "content/sprites/vossex/barrier-r01/barrier-{}.png"
+  },
+  "special": {
+   "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossEspecilMagic.mp4",
+   "first": 0,
+   "last": 142,
+   "frameZeroIn": true,
+   "frameZeroOut": true,
+   "bootRow": 1024,
+   "bootRows": [
+    1024,
+    1024
+   ],
+   "figurePx": 869.0,
+   "bodyAtFrame": 0,
+   "bodyAt": -0.2427,
+   "frames": 143,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    1954,
+    1080
+   ],
+   "crop": [
+    34,
+    0,
+    1920,
+    1080
+   ],
+   "box": {
+    "w": 6.04188,
+    "h": 3.33942,
+    "foot": 0.17006
+   },
+   "pattern": "content/sprites/vossex/special-r01/special-{}.png",
+   "impact": 0.6014
+  },
+  "death": {
+   "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossFall,cutduring the lastframedown.mp4",
+   "first": 0,
+   "last": 93,
+   "frameZeroIn": false,
+   "frameZeroOut": false,
+   "bootRow": 1024,
+   "bootRows": [
+    1024,
+    1024
+   ],
+   "figurePx": 869.0,
+   "bodyAtFrame": 0,
+   "bodyAt": -0.2427,
+   "frames": 94,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    1115,
+    1039
+   ],
+   "crop": [
+    4,
+    5,
+    1051,
+    1029
+   ],
+   "box": {
+    "w": 3.44765,
+    "h": 3.21265,
+    "foot": 0.12677
+   },
+   "pattern": "content/sprites/vossex/death-r01/death-{}.png"
+  },
+  "hit-react1": {
+   "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossRecoil.mp4",
+   "first": 0,
+   "last": 93,
+   "frameZeroIn": false,
+   "frameZeroOut": true,
+   "bootRow": 1024,
+   "bootRows": [
+    1024,
+    1024
+   ],
+   "figurePx": 869.0,
+   "bodyAtFrame": 0,
+   "bodyAt": -0.2427,
+   "frames": 94,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    772,
+    982
+   ],
+   "crop": [
+    48,
+    5,
+    717,
+    972
+   ],
+   "box": {
+    "w": 2.38707,
+    "h": 3.0364,
+    "foot": 0.0773
+   },
+   "pattern": "content/sprites/vossex/hit-react1-r01/hit-react1-{}.png"
+  },
+  "move-up": {
+   "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossEXwalkUP.mp4",
+   "first": 0,
+   "last": 142,
+   "sizeAtSeams": true,
+   "loopFirst": 0,
+   "loopLast": 142,
+   "seamSteps": NaN,
+   "bootRow": 1024,
+   "bodyDrift": [
+    -19,
+    25
+   ],
+   "figurePx": 886.0,
+   "bodyAt": -0.2426,
+   "frames": 143,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    1100,
+    948
+   ],
+   "crop": [
+    5,
+    5,
+    722,
+    937
+   ],
+   "box": {
+    "w": 3.336,
+    "h": 2.87503,
+    "foot": 0.04549
+   },
+   "pattern": "content/sprites/vossex/move-up-r01/move-up-{}.png"
+  },
+  "move": {
+   "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossEXwalkright.mp4",
+   "first": 0,
+   "last": 142,
+   "sizeAtSeams": true,
+   "loopFirst": 0,
+   "loopLast": 142,
+   "seamSteps": NaN,
+   "bootRow": 1023,
+   "bodyDrift": [
+    -12,
+    13
+   ],
+   "figurePx": 893.0,
+   "bodyAt": -0.2422,
+   "frames": 143,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    991,
+    944
+   ],
+   "crop": [
+    6,
+    5,
+    588,
+    935
+   ],
+   "box": {
+    "w": 2.98188,
+    "h": 2.84046,
+    "foot": 0.0331
+   },
+   "pattern": "content/sprites/vossex/move-r01/move-{}.png"
+  },
+  "move-left": {
+   "video": "C:\\Users\\evari\\Desktop\\Characters\\Voss\\Final\\VossEX\\VossEXleft.mp4",
+   "first": 0,
+   "last": 142,
+   "sizeAtSeams": true,
+   "loopFirst": 0,
+   "loopLast": 142,
+   "seamSteps": NaN,
+   "bootRow": 1038,
+   "bodyDrift": [
+    -6,
+    26
+   ],
+   "figurePx": 909.0,
+   "bodyAt": -0.2424,
+   "frames": 143,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    732,
+    962
+   ],
+   "crop": [
+    99,
+    5,
+    628,
+    952
+   ],
+   "box": {
+    "w": 2.16379,
+    "h": 2.84367,
+    "foot": 0.02365
+   },
+   "pattern": "content/sprites/vossex/move-left-r01/move-left-{}.png"
+  }
+ }
+}
