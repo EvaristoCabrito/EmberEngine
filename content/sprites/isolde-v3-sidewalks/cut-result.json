@@ -1,0 +1,185 @@
+{
+ "clips": {
+  "move": {
+   "video": "C:/Users/evari/Desktop/Characters/Isolde/V3/IsoldeV3WalkRight.mp4",
+   "first": 0,
+   "last": 142,
+   "sizeAtSeams": true,
+   "loopFirst": 0,
+   "loopLast": 142,
+   "seamSteps": NaN,
+   "bootRow": 1035,
+   "bodyDrift": [
+    0,
+    0
+   ],
+   "flatLight": {
+    "before": [
+     0.01935,
+     0.03361
+    ],
+    "after": [
+     0.02503,
+     0.02517
+    ],
+    "seamAfter": 9e-05,
+    "neighbourMaxAfter": 9.8e-05
+   },
+   "figurePx": 996.8,
+   "bodyAt": -0.2255,
+   "frames": 143,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    723,
+    1053
+   ],
+   "crop": [
+    8,
+    5,
+    645,
+    1042
+   ],
+   "box": {
+    "w": 1.92935,
+    "h": 2.80997,
+    "foot": 0.07739
+   },
+   "pattern": "content/sprites/isolde-v3-sidewalks/move-r04/move-{}.png",
+   "loopCheck": {
+    "ok": true,
+    "failed": [],
+    "frames": 143,
+    "seam": 0.684,
+    "light": 0.739,
+    "position": [
+     0.25,
+     5.57
+    ]
+   }
+  },
+  "move-left": {
+   "video": "C:/Users/evari/Desktop/Characters/Isolde/V3/IsoldV3WalkLeft.mp4",
+   "first": 0,
+   "last": 142,
+   "sizeAtSeams": true,
+   "loopFirst": 0,
+   "loopLast": 142,
+   "seamSteps": NaN,
+   "bootRow": 1054,
+   "bodyDrift": [
+    0,
+    0
+   ],
+   "flatLight": {
+    "before": [
+     0.01567,
+     0.02935
+    ],
+    "after": [
+     0.02287,
+     0.02301
+    ],
+    "seamAfter": 1.1e-05,
+    "neighbourMaxAfter": 0.000132
+   },
+   "figurePx": 1027.0,
+   "bodyAt": -0.2266,
+   "frames": 143,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    791,
+    1063
+   ],
+   "crop": [
+    74,
+    5,
+    713,
+    1054
+   ],
+   "box": {
+    "w": 2.04874,
+    "h": 2.75324,
+    "foot": 0.0518
+   },
+   "pattern": "content/sprites/isolde-v3-sidewalks/move-left-r04/move-left-{}.png",
+   "loopCheck": {
+    "ok": true,
+    "failed": [],
+    "frames": 143,
+    "seam": 0.828,
+    "light": 0.08,
+    "position": [
+     1.16,
+     18.68
+    ]
+   }
+  },
+  "move-iso": {
+   "video": "C:/Users/evari/Desktop/Characters/Isolde/IsoldeIsometric.mp4",
+   "first": 0,
+   "last": 142,
+   "sizeAtSeams": true,
+   "loopFirst": 0,
+   "loopLast": 142,
+   "seamSteps": NaN,
+   "bootRow": 939,
+   "bodyDrift": [
+    0,
+    0
+   ],
+   "flatLight": {
+    "before": [
+     0.02495,
+     0.02924
+    ],
+    "after": [
+     0.02725,
+     0.02726
+    ],
+    "seamAfter": 8e-06,
+    "neighbourMaxAfter": 5e-06
+   },
+   "flatHair": {
+    "before": [
+     0.12556,
+     0.15079
+    ],
+    "after": 0.13971
+   },
+   "hairMatch": {
+    "reference": "build/video-cut/redo-sonnet/isolde-1080__idlecast",
+    "frames": "0:109"
+   },
+   "figurePx": 850.0,
+   "frames": 143,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    763,
+    920
+   ],
+   "crop": [
+    5,
+    6,
+    751,
+    910
+   ],
+   "box": {
+    "w": 2.38774,
+    "h": 2.87906,
+    "foot": 0.13144
+   },
+   "pattern": "content/sprites/isolde-v3-sidewalks/move-iso-r01/move-iso-{}.png",
+   "loopCheck": {
+    "ok": true,
+    "failed": [],
+    "frames": 143,
+    "seam": 0.811,
+    "light": 0.214,
+    "position": [
+     0.66,
+     3.88
+    ]
+   }
+  }
+ }
+}
