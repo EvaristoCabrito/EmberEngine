@@ -1,0 +1,154 @@
+14:25:28 voss-magia-v3: comeca
+14:25:35 voss-magia-v3: 143 quadros 1920x1080 lidos
+14:25:41 voss-magia-v3: fundo: volta 1 ok, livres medios 0.816
+14:25:44 voss-magia-v3: fundo: volta 2 ok, livres medios 0.802, ganho min 1.000 max 1.092
+14:25:46 voss-magia-v3: fundo: volta 3 ok, livres medios 0.802, ganho min 1.000 max 1.089
+14:25:46 voss-magia-v3: fundo: ruido mediano 1.50/255
+14:25:50 voss-magia-v3: passada 1: quadro 1/143
+14:26:28 voss-magia-v3: passada 1: quadro 11/143
+14:27:02 voss-magia-v3: passada 1: quadro 21/143
+14:27:37 voss-magia-v3: passada 1: quadro 31/143
+14:28:12 voss-magia-v3: passada 1: quadro 41/143
+14:28:46 voss-magia-v3: passada 1: quadro 51/143
+14:29:21 voss-magia-v3: passada 1: quadro 61/143
+14:29:56 voss-magia-v3: passada 1: quadro 71/143
+14:30:30 voss-magia-v3: passada 1: quadro 81/143
+14:31:04 voss-magia-v3: passada 1: quadro 91/143
+14:31:38 voss-magia-v3: passada 1: quadro 101/143
+14:32:13 voss-magia-v3: passada 1: quadro 111/143
+14:32:47 voss-magia-v3: passada 1: quadro 121/143
+14:33:21 voss-magia-v3: passada 1: quadro 131/143
+14:33:56 voss-magia-v3: passada 1: quadro 141/143
+14:34:03 voss-magia-v3: passada 1: quadro 143/143
+14:34:20 voss-magia-v3: passada 2: quadro 1/143 (0000): vizinhos 15, tempo mudou 39093 px, sumico 27 resto 0 buraco 24 transp 0
+14:38:32 voss-magia-v3: passada 2: quadro 11/143 (0010): vizinhos 20, tempo mudou 38044 px, sumico 9 resto 0 buraco 25 transp 0
+14:39:14 lobo-garam-a-garras: comeca
+14:39:37 lobo-garam-a-garras: 94 quadros 1920x1080 lidos
+14:39:52 lobo-garam-a-garras: fundo: volta 1 ok, livres medios 0.798
+14:40:02 lobo-garam-a-garras: fundo: volta 2 ok, livres medios 0.779, ganho min 1.000 max 1.000
+14:40:05 lobo-garam-a-garras: fundo: volta 3 ok, livres medios 0.776, ganho min 1.000 max 1.000
+14:40:07 lobo-garam-a-garras: fundo: ruido mediano 1.50/255
+14:40:17 lobo-garam-a-garras: passada 1: quadro 1/94
+14:41:54 lobo-garam-a-garras: passada 1: quadro 11/94
+14:43:29 lobo-garam-a-garras: passada 1: quadro 21/94
+14:45:04 lobo-garam-a-garras: passada 1: quadro 31/94
+14:47:13 lobo-garam-a-garras: passada 1: quadro 41/94
+14:49:22 lobo-garam-a-garras: passada 1: quadro 51/94
+14:50:14 voss-magia-v3: passada 2: quadro 21/143 (0020): vizinhos 23, tempo mudou 38269 px, sumico 45 resto 0 buraco 26 transp 0
+14:51:33 lobo-garam-a-garras: passada 1: quadro 61/94
+14:53:27 lobo-garam-a-garras: passada 1: quadro 71/94
+14:55:20 lobo-garam-a-garras: passada 1: quadro 81/94
+14:57:06 lobo-garam-a-garras: passada 1: quadro 91/94
+14:57:34 lobo-garam-a-garras: passada 1: quadro 94/94
+15:00:46 lobo-garam-a-garras: passada 2: quadro 1/94 (0000): vizinhos 8, tempo mudou 57055 px, sumico 0 resto 0 buraco 0 transp 0
+15:22:30 esperando a vez do matte (heavy_turn)
+15:23:15 vez do matte recebida
+15:23:26 kael-idle: comeca
+15:23:33 kael-idle: 143 quadros 1920x1080 lidos
+15:23:39 kael-idle: fundo: volta 1 ok, livres medios 0.806
+15:23:45 kael-idle: fundo: volta 2 ok, livres medios 0.813, ganho min 0.995 max 1.000
+15:23:47 kael-idle: fundo: volta 3 ok, livres medios 0.817, ganho min 0.995 max 1.000
+15:23:48 kael-idle: fundo: ruido mediano 1.50/255
+15:23:51 kael-idle: passada 1: quadro 1/143
+15:24:25 kael-idle: passada 1: quadro 11/143
+15:25:00 kael-idle: passada 1: quadro 21/143
+15:25:35 kael-idle: passada 1: quadro 31/143
+15:26:09 kael-idle: passada 1: quadro 41/143
+15:26:44 kael-idle: passada 1: quadro 51/143
+15:27:17 kael-idle: passada 1: quadro 61/143
+15:27:51 kael-idle: passada 1: quadro 71/143
+15:28:25 kael-idle: passada 1: quadro 81/143
+15:28:58 kael-idle: passada 1: quadro 91/143
+15:29:32 kael-idle: passada 1: quadro 101/143
+15:30:05 kael-idle: passada 1: quadro 111/143
+15:30:39 kael-idle: passada 1: quadro 121/143
+15:31:14 kael-idle: passada 1: quadro 131/143
+15:31:49 kael-idle: passada 1: quadro 141/143
+15:31:56 kael-idle: passada 1: quadro 143/143
+15:32:23 kael-idle: passada 2: quadro 1/143 (0000): vizinhos 13, tempo mudou 46106 px, sumico 0 resto 0 buraco 0 transp 0
+15:36:18 kael-idle: passada 2: quadro 11/143 (0010): vizinhos 16, tempo mudou 44495 px, sumico 0 resto 0 buraco 0 transp 0
+15:39:35 kael-idle: passada 2: quadro 21/143 (0020): vizinhos 8, tempo mudou 44605 px, sumico 0 resto 0 buraco 0 transp 0
+15:41:19 kael-idle: passada 2: quadro 31/143 (0030): vizinhos 6, tempo mudou 44757 px, sumico 9 resto 0 buraco 0 transp 0
+15:43:58 kael-idle: passada 2: quadro 41/143 (0040): vizinhos 9, tempo mudou 36990 px, sumico 24 resto 12 buraco 0 transp 0
+15:45:54 kael-idle: passada 2: quadro 51/143 (0050): vizinhos 5, tempo mudou 39214 px, sumico 0 resto 0 buraco 0 transp 0
+15:47:43 kael-idle: passada 2: quadro 61/143 (0060): vizinhos 5, tempo mudou 36830 px, sumico 0 resto 0 buraco 0 transp 0
+15:50:22 kael-idle: passada 2: quadro 71/143 (0070): vizinhos 9, tempo mudou 36247 px, sumico 9 resto 0 buraco 0 transp 0
+15:52:28 kael-idle: passada 2: quadro 81/143 (0080): vizinhos 4, tempo mudou 34970 px, sumico 0 resto 0 buraco 0 transp 0
+15:54:05 kael-idle: passada 2: quadro 91/143 (0090): vizinhos 7, tempo mudou 32808 px, sumico 0 resto 0 buraco 0 transp 0
+15:56:58 kael-idle: passada 2: quadro 101/143 (0100): vizinhos 6, tempo mudou 33020 px, sumico 0 resto 0 buraco 0 transp 0
+16:00:34 kael-idle: passada 2: quadro 111/143 (0110): vizinhos 11, tempo mudou 36967 px, sumico 0 resto 0 buraco 0 transp 0
+16:08:34 kael-idle: passada 2: quadro 121/143 (0120): vizinhos 17, tempo mudou 34811 px, sumico 0 resto 0 buraco 0 transp 0
+16:13:45 kael-idle: passada 2: quadro 131/143 (0130): vizinhos 14, tempo mudou 38487 px, sumico 24 resto 0 buraco 0 transp 0
+16:18:57 kael-idle: passada 2: quadro 141/143 (0140): vizinhos 14, tempo mudou 38888 px, sumico 0 resto 0 buraco 0 transp 0
+16:19:17 kael-idle: passada 2: quadro 143/143 (0142): vizinhos 14, tempo mudou 38933 px, sumico 0 resto 0 buraco 0 transp 0
+16:19:19 kael-idle: fim: 140/143 quadros aprovados, clipe revisar, 3353.7 s
+16:19:19 lobo-garam-a-garras: continua de onde parou
+16:19:21 lobo-garam-a-garras: 94 quadros 1920x1080 lidos
+16:19:26 lobo-garam-a-garras: fundo: volta 1 ok, livres medios 0.798
+16:19:39 lobo-garam-a-garras: fundo: volta 2 ok, livres medios 0.779, ganho min 1.000 max 1.000
+16:20:02 lobo-garam-a-garras: fundo: volta 3 ok, livres medios 0.776, ganho min 1.000 max 1.000
+16:20:04 lobo-garam-a-garras: fundo: ruido mediano 1.50/255
+16:20:08 lobo-garam-a-garras: retomando: passada 2 continua do quadro 5/94
+16:24:51 lobo-garam-a-garras: passada 2: quadro 11/94 (0010): vizinhos 2, tempo mudou 55467 px, sumico 0 resto 37 buraco 0 transp 0
+16:26:32 lobo-garam-a-garras: passada 2: quadro 21/94 (0020): vizinhos 2, tempo mudou 42497 px, sumico 0 resto 0 buraco 0 transp 0
+16:27:54 lobo-garam-a-garras: passada 2: quadro 31/94 (0030): vizinhos 0, tempo mudou 40415 px, sumico 9 resto 0 buraco 0 transp 0
+16:29:00 lobo-garam-a-garras: passada 2: quadro 41/94 (0040): vizinhos 1, tempo mudou 38075 px, sumico 9 resto 0 buraco 0 transp 0
+16:33:44 lobo-garam-a-garras: passada 2: quadro 51/94 (0050): vizinhos 9, tempo mudou 44836 px, sumico 17 resto 0 buraco 0 transp 0
+16:36:28 lobo-garam-a-garras: passada 2: quadro 61/94 (0060): vizinhos 0, tempo mudou 36940 px, sumico 0 resto 0 buraco 0 transp 0
+16:39:12 lobo-garam-a-garras: passada 2: quadro 71/94 (0070): vizinhos 2, tempo mudou 49283 px, sumico 0 resto 0 buraco 0 transp 0
+16:41:57 esperando a vez do matte (heavy_turn)
+16:55:46 vez do matte recebida
+16:55:56 kael-idle: ja feito
+16:55:56 lobo-garam-a-garras: continua de onde parou
+16:56:02 lobo-garam-a-garras: 94 quadros 1920x1080 lidos
+16:56:06 lobo-garam-a-garras: fundo: volta 1 ok, livres medios 0.798
+16:56:09 lobo-garam-a-garras: fundo: volta 2 ok, livres medios 0.779, ganho min 1.000 max 1.000
+16:56:11 lobo-garam-a-garras: fundo: volta 3 ok, livres medios 0.776, ganho min 1.000 max 1.000
+16:56:11 lobo-garam-a-garras: fundo: ruido mediano 1.50/255
+16:56:15 lobo-garam-a-garras: retomando: passada 2 continua do quadro 79/94
+16:57:53 lobo-garam-a-garras: FALHOU
+Traceback (most recent call last):
+  File "C:\EmberEngineB\MateforU\rodar_fase1.py", line 59, in main
+    pipeline.processar(src, destino, cpu=cpu, log=lambda m, n=nome: log(f"{n}: {m}"))
+  File "C:\EmberEngineB\MateforU\mateforu\pipeline.py", line 155, in processar
+    a_tempo, conf_t, viz = tempo.candidato(t, pilha, alphas, sigma, janela)
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\EmberEngineB\MateforU\mateforu\tempo.py", line 172, in candidato
+    f_ts = gpu.preencher(f_ts, ok.float()[:, None], sigmas=(2, 6, 18), peso_min=0.05)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\EmberEngineB\MateforU\mateforu\gpu.py", line 65, in preencher
+    num = borrar(valor * peso, s)
+          ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\EmberEngineB\MateforU\mateforu\gpu.py", line 49, in borrar
+    return gauss(x, s)
+           ^^^^^^^^^^^
+  File "C:\EmberEngineB\MateforU\mateforu\gpu.py", line 42, in gauss
+    y = F.conv2d(F.pad(y, (0, 0, r, r), mode="replicate"), k.view(1, 1, -1, 1).expand(c, 1, -1, 1).contiguous(), groups=c)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\EmberEngineB\MateforU\.venv-gpu\Lib\site-packages\torch\nn\functional.py", line 5429, in pad
+    )._replication_pad(input, pad)
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\EmberEngineB\MateforU\.venv-gpu\Lib\site-packages\torch\_decomp\decompositions.py", line 91, in inner
+    r = f(*tree_map(increase_prec, args), **tree_map(increase_prec, kwargs))
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\EmberEngineB\MateforU\.venv-gpu\Lib\site-packages\torch\_prims_common\wrappers.py", line 314, in _fn
+    result = fn(*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^
+  File "C:\EmberEngineB\MateforU\.venv-gpu\Lib\site-packages\torch\_decomp\decompositions.py", line 4938, in _replication_pad
+    return _reflection_or_replication_pad(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\EmberEngineB\MateforU\.venv-gpu\Lib\site-packages\torch\_decomp\decompositions.py", line 4964, in _reflection_or_replication_pad
+    idx[i + nc_dim] = idx_fn(padding_left[i], inp_shape[i], padding_right[i])
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\EmberEngineB\MateforU\.venv-gpu\Lib\site-packages\torch\_decomp\decompositions.py", line 4935, in idx
+    dim_idx = torch.arange(-left, middle + right, device=a.device)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+torch.AcceleratorError: CUDA error: out of memory
+Search for `cudaErrorMemoryAllocation' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging consider passing CUDA_LAUNCH_BLOCKING=1
+Compile with `TORCH_USE_CUDA_DSA` to enable device-side assertions.
+
+
+16:59:03 esperando a vez do matte (heavy_turn)
+17:25:53 Voss tirado: parado depois do lobo, a pedido

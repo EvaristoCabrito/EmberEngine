@@ -55,10 +55,10 @@ inline const std::vector<SpellEntry>& allSpells() {
       {"placeSwap", "Troca de Lugar", "Place Swap", 1, "Arcano", false},
       {"arcaneBlade", "Lâmina Arcana", "Arcane Blade", 1, "Arcano", true},
       {"arcaneBeam", "Feixe de Luz", "Arcane Beam", 2, "Arcano", false},
-      {"anchoredLight", "Luz Ancorada", "Anchored Light", 2, "Arcano", false},
       {"webOfDreams", "Teia dos Sonhos", "Web of Dreams", 2, "Arcano", false},
       {"mirrorImage", "Imagem Espelhada", "Mirror Image", 2, "Arcano", false},
       {"warp", "Portal", "Warp", 3, "Arcano", false},
+      {"anchoredLight", "Luz Ancorada", "Anchored Light", 3, "Arcano", false},
       {"arcaneReflection", "Reflexo Arcano", "Arcane Reflection", 3, "Arcano", false},
       {"dispelMagic", "Dissipar Magia", "Dispel Magic", 3, "Arcano", false},
       {"cloudOfDaggers", "Nuvem de Adagas", "Cloud of Daggers", 4, "Arcano", false},
@@ -76,23 +76,42 @@ inline const std::vector<SpellEntry>& allSpells() {
 
       // --- FOGO ---
       {"burningHands", "Mãos Flamejantes", "Burning Hands", 2, "Fogo", false},
+      {"blaze", "Blaze", "Blaze", 1, "Fogo", false},
       {"ignite", "Incendiar", "Ignite", 2, "Fogo", false},
       {"fireball", "Bola de Fogo", "Fireball", 3, "Fogo", false},
       {"pillarOfFlame", "Coluna de Fogo", "Pillar of Flame", 6, "Fogo", false},
       {"meteor", "Meteoro", "Meteor", 7, "Fogo", false},
+      {"emberRain", "Chuva de Brasas", "Ember Rain", 7, "Fogo", false},
       {"eruption", "Erupção", "Eruption", 9, "Fogo", false},
+      {"emberSpit", "Fagulha", "Ember Spark", 3, "Fogo", false},
+      {"emberBurst", "Estouro de Brasa", "Ember Burst", 6, "Fogo", false},
+      {"emberCataclysm", "Cataclismo de Brasa", "Ember Cataclysm", 9, "Fogo", false},
+      {"emberLance", "Lança de Brasa", "Ember Lance", 9, "Fogo", false},
+      {"bloodEmber", "Brasa de Sangue", "Blood Ember", 9, "Fogo", false},
       {"primordialEmber", "Brasa Primordial", "Primordial Ember", 10, "Fogo", false},
 
       // --- GELO ---
+      {"iceShard", "Estilhaço de Gelo", "Ice Shard", 1, "Gelo", false},
       {"frost", "Gelo / Toque Frio", "Frost", 2, "Gelo", false},
+      {"iceShackle", "Grilhão de Gelo", "Ice Shackle", 3, "Gelo", false},
       {"iceStorm", "Tempestade de Gelo", "Ice Storm", 4, "Gelo", false},
+      {"frostNova", "Explosão Gélida", "Frost Nova", 4, "Gelo", false},
+      {"hail", "Granizo", "Hail", 5, "Gelo", false},
       {"iceLance", "Lança de Gelo", "Ice Lance", 6, "Gelo", false},
+      {"shatter", "Estilhaçar", "Shatter", 7, "Gelo", false},
       {"absoluteZero", "Zero Absoluto", "Absolute Zero", 8, "Gelo", false},
       {"glacialGale", "Vendaval Glacial", "Glacial Gale", 9, "Gelo", false},
+      {"iceAge", "Era do Gelo", "Ice Age", 10, "Gelo", false},
 
       // --- ÁGUA ---
       {"waterJet", "Jato d'Água", "Water Jet", 1, "Água", false},
+      {"geyser", "Gêiser", "Geyser", 2, "Água", false},
+      {"waterPrison", "Prisão d'Água", "Water Prison", 4, "Água", false},
+      {"brineGeysers", "Gêiseres de Salmoura", "Brine Geysers", 5, "Água", false},
       {"tidalWave", "Maremoto", "Tidal Wave", 6, "Água", false},
+      {"deluge", "Dilúvio", "Deluge", 7, "Água", false},
+      {"maelstrom", "Turbilhão", "Maelstrom", 8, "Água", false},
+      {"tsunami", "Tsunami", "Tsunami", 10, "Água", false},
 
       // --- RAIO / ELETRICIDADE ---
       {"shock", "Choque", "Shock", 0, "Raio", false},
@@ -100,6 +119,10 @@ inline const std::vector<SpellEntry>& allSpells() {
       {"lightningTier3", "Relâmpago Maior", "Lightning Bolt III", 5, "Raio", false},
       {"thunderstorm", "Tempestade Elétrica", "Thunderstorm", 7, "Raio", false},
       {"chainLightning", "Cadeia de Raios", "Chain Lightning", 8, "Raio", false},
+      {"cycloneVortex", "Vórtice Ciclônico", "Cyclone Vortex", 6, "Raio", false},
+      {"razorSquall", "Rajada Navalha", "Razor Squall", 8, "Raio", false},
+      {"gustBuffet", "Golpe de Vento", "Gust Buffet", 3, "Raio", false},
+      {"howlingDowndraft", "Vento Uivante", "Howling Downdraft", 6, "Raio", false},
       {"wrathOfTheSkies", "Fúria dos Céus", "Wrath of the Skies", 10, "Raio", false},
 
       // --- SAGRADO & CURA ---
@@ -107,8 +130,8 @@ inline const std::vector<SpellEntry>& allSpells() {
       {"cureMinor", "Cura Menor", "Cure Minor", 1, "Sagrado", false},
       {"holyStrike", "Golpe Consagrado", "Holy Strike", 1, "Sagrado", true},
       {"cureWounds", "Cura Média", "Cure Wounds", 2, "Sagrado", false},
-      {"luminousHalo", "Halo Luminoso", "Luminous Halo", 2, "Sagrado", false},
       {"holyTouch", "Toque Sagrado", "Holy Touch", 2, "Sagrado", false},
+      {"luminousHalo", "Halo Luminoso", "Luminous Halo", 3, "Sagrado", false},
       {"turnUndead", "Expulsar Mortos-Vivos", "Turn Undead", 3, "Sagrado", false},
       {"cureDisease", "Curar Doença", "Cure Disease", 3, "Sagrado", false},
       {"crusaderOath", "Juramento", "Crusader's Oath", 3, "Sagrado", false},
@@ -154,9 +177,12 @@ inline const std::vector<SpellEntry>& allSpells() {
       {"summonZombieDog", "Cão Zumbi", "Zombie Dog", 8, "Invocação", false},
       {"summonSwampDeer", "Cervo Azul do Pântano", "Swamp Deer", 8, "Invocação", false},
       {"summonHypostasis", "Invocar Hipóstase", "Summon Hypostasis", 10, "Invocação", false},
+      {"summonApostasis", "Invocar Apostasis", "Summon Apostasis", 10, "Invocação", false},
 
       // --- HABILIDADES MARCIAIS / ARMAS ---
       {"tendrilSwipe", "Golpe do Tentáculo", "Tendril Swipe", 0, "Marcial", true},
+      {"areaStrike", "Ataque em Área", "Area Strike", 0, "Marcial", true},
+      {"emberAreaStrike", "Golpe de Brasa em Área", "Ember Area Strike", 0, "Marcial", true},
       {"longShot", "Tiro Longo", "Long Shot", 1, "Marcial", true},
       {"doubleStrike", "Golpe Duplo", "Double Strike", 1, "Marcial", true},
       {"bullRush", "Investida", "Bull Rush", 1, "Marcial", true},
@@ -165,6 +191,7 @@ inline const std::vector<SpellEntry>& allSpells() {
       {"venomArrow", "MILF's Magic Arrow (Arqueiro)", "MILF's Magic Arrow", 1, "Marcial", true},
       {"spearToss", "Arremesso de Lança", "Spear Toss", 1, "Marcial", true},
       {"cleave", "Cutilada", "Cleave", 2, "Marcial", true},
+      {"swipe", "Swipe", "Swipe", 2, "Marcial", true},
       {"sweep", "Varredura", "Sweep", 2, "Marcial", true},
       {"shieldBash", "Golpe de Escudo", "Shield Bash", 2, "Marcial", true},
       {"piercing", "Tiro Perfurante", "Piercing Shot", 2, "Marcial", true},
@@ -280,36 +307,37 @@ class SpellsMenu {
   // `open`: shown opened with every list unfolded (captures).
   void draw(const std::function<void(const std::string&, int)>& test, const std::function<void(const std::string&)>& play,
             const std::function<void(VfxElement, int)>& previewElement, bool open = false) {
-    ImGui::SetNextWindowPos({8, open ? 44.0f : 300.0f}, ImGuiCond_FirstUseEver);
+    ImGui::SetNextWindowPos({8, 82.0f}, ImGuiCond_FirstUseEver);
     ImGui::SetNextWindowCollapsed(!open, ImGuiCond_FirstUseEver);
     const ImGuiTreeNodeFlags unfold = open ? ImGuiTreeNodeFlags_DefaultOpen : 0;
-    ImGui::SetNextWindowSizeConstraints({460, 200}, {760, 880});
+    const float maxH = std::max(240.0f, std::min(560.0f, ImGui::GetIO().DisplaySize.y * 0.65f));
+    ImGui::SetNextWindowSizeConstraints({400.0f, 180.0f}, {640.0f, maxH});
     ImGui::SetNextWindowBgAlpha(0.92f);
-    ImGui::Begin("Magias", nullptr, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoFocusOnAppearing);
+    ImGui::Begin(tr("Magias", "Spells").c_str(), nullptr, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoFocusOnAppearing);
     ImGui::PushFont(nullptr, 16.0f);
     {
       // Which side the lists below choose for.
-      static const char* kSides[2] = {"Heróis", "Inimigos"};
+      const std::string sides[2] = {tr("Heróis", "Heroes"), tr("Inimigos", "Enemies")};
       ImGui::SetNextItemWidth(120.0f);
-      if (ImGui::BeginCombo("Para", kSides[side_])) {
+      if (ImGui::BeginCombo(tr("Para", "For").c_str(), sides[side_].c_str())) {
         for (int i = 0; i < 2; ++i)
-          if (ImGui::Selectable(kSides[i], i == side_)) side_ = i;
+          if (ImGui::Selectable(sides[i].c_str(), i == side_)) side_ = i;
         ImGui::EndCombo();
       }
       ImGui::SameLine(0, 14.0f);
-      ImGui::Text("Organizar:");
+      ImGui::Text("%s", tr("Organizar:", "Organize:").c_str());
       ImGui::SameLine();
-      if (ImGui::RadioButton("Por Tier", viewMode_ == 0)) viewMode_ = 0;
+      if (ImGui::RadioButton(tr("Por Tier", "By Tier").c_str(), viewMode_ == 0)) viewMode_ = 0;
       ImGui::SameLine();
-      if (ImGui::RadioButton("Por Tipo / Escola", viewMode_ == 1)) viewMode_ = 1;
+      if (ImGui::RadioButton(tr("Por Tipo / Escola", "By Type / School").c_str(), viewMode_ == 1)) viewMode_ = 1;
     }
 
     // Campo de busca rápida
     ImGui::SetNextItemWidth(320.0f);
-    ImGui::InputTextWithHint("##searchSpells", "Buscar (ex: fogo, cura, cleave, t3)...", searchBuffer_, sizeof(searchBuffer_));
+    ImGui::InputTextWithHint("##searchSpells", tr("Buscar (ex: fogo, cura, cleave, t3)...", "Search (e.g. fire, heal, cleave, t3)...").c_str(), searchBuffer_, sizeof(searchBuffer_));
     if (searchBuffer_[0] != '\0') {
       ImGui::SameLine();
-      if (ImGui::Button("Limpar")) searchBuffer_[0] = '\0';
+      if (ImGui::Button(tr("Limpar", "Clear").c_str())) searchBuffer_[0] = '\0';
     }
 
     const std::string query = searchBuffer_;
@@ -347,15 +375,18 @@ class SpellsMenu {
           return std::string(a->name) < std::string(b->name);
         });
 
-        const std::string header = t == 0 ? std::format("Truques & Especiais (Tier 0) ({})", list.size())
-                                          : std::format("Tier {} ({} magias)", t, list.size());
+        const std::string header = t == 0
+                                       ? std::format("{} ({})", tr("Truques & Especiais (Tier 0)", "Cantrips & Specials (Tier 0)"), list.size())
+                                       : (uiEnglish() ? std::format("Tier {} ({} spells)", t, list.size())
+                                                      : std::format("Tier {} ({} magias)", t, list.size()));
         if (ImGui::CollapsingHeader(header.c_str(), unfold)) {
           std::string lastCat = "";
           for (const SpellEntry* s : list) {
             if (s->category != lastCat) {
               lastCat = s->category;
               ImGui::Spacing();
-              ImGui::TextColored(ImVec4(0.85f, 0.75f, 0.45f, 1.0f), "--- %s ---", lastCat.c_str());
+              const std::string catLabel = lastCat == "Invocação" ? tr(lastCat, "Summoning") : tr(lastCat);
+              ImGui::TextColored(ImVec4(0.85f, 0.75f, 0.45f, 1.0f), "--- %s ---", catLabel.c_str());
             }
             spellRow(*s, test, false, true);
           }
@@ -366,16 +397,18 @@ class SpellsMenu {
       static const struct {
         const char* id;
         const char* label;
+        const char* enLabel;
       } kCategories[] = {
-          {"Fogo", "Fogo"},
-          {"Gelo", "Gelo"},
-          {"Raio", "Raio / Eletricidade"},
-          {"Arcano", "Arcano"},
-          {"Sagrado", "Sagrado & Cura"},
-          {"Trevas", "Trevas & Necromancia"},
-          {"Veneno", "Veneno & Ácido"},
-          {"Invocação", "Invocações"},
-          {"Marcial", "Habilidades Marciais / Armas"},
+          {"Fogo", "Fogo", "Fire"},
+          {"Gelo", "Gelo", "Ice"},
+          {"Água", "Água", "Water"},
+          {"Raio", "Raio / Eletricidade", "Lightning / Electricity"},
+          {"Arcano", "Arcano", "Arcane"},
+          {"Sagrado", "Sagrado & Cura", "Holy & Healing"},
+          {"Trevas", "Trevas & Necromancia", "Darkness & Necromancy"},
+          {"Veneno", "Veneno & Ácido", "Poison & Acid"},
+          {"Invocação", "Invocações", "Summons"},
+          {"Marcial", "Habilidades Marciais / Armas", "Martial Skills / Weapons"},
       };
       for (const auto& cat : kCategories) {
         std::vector<const SpellEntry*> list;
@@ -391,14 +424,15 @@ class SpellsMenu {
           return std::string(a->name) < std::string(b->name);
         });
 
-        const std::string header = std::format("{} ({} magias)", cat.label, list.size());
+        const std::string header = uiEnglish() ? std::format("{} ({} spells)", cat.enLabel, list.size())
+                                               : std::format("{} ({} magias)", cat.label, list.size());
         if (ImGui::CollapsingHeader(header.c_str(), unfold)) {
           int lastTier = -1;
           for (const SpellEntry* s : list) {
             if (s->tier != lastTier) {
               lastTier = s->tier;
               ImGui::Spacing();
-              if (lastTier == 0) ImGui::TextColored(ImVec4(0.7f, 0.7f, 0.7f, 1.0f), "--- Truques / Especial ---");
+              if (lastTier == 0) ImGui::TextColored(ImVec4(0.7f, 0.7f, 0.7f, 1.0f), "%s", tr("--- Truques / Especial ---", "--- Cantrips / Special ---").c_str());
               else ImGui::TextColored(ImVec4(0.85f, 0.75f, 0.45f, 1.0f), "--- Tier %d ---", lastTier);
             }
             spellRow(*s, test, true, false);
@@ -407,9 +441,9 @@ class SpellsMenu {
       }
     }
 
-    if (ImGui::CollapsingHeader("Itens", unfold))
+    if (ImGui::CollapsingHeader(tr("Itens", "Items").c_str(), unfold))
       for (const SpellEntry& s : allItems()) spellRow(s, test, false, false);
-    if (ImGui::CollapsingHeader("Efeitos elementais", unfold)) {
+    if (ImGui::CollapsingHeader(tr("Efeitos elementais", "Elemental effects").c_str(), unfold)) {
       for (int i = 0; i < 8; ++i) {
         const auto element = static_cast<VfxElement>(i);
         int& version = elementVersions_[static_cast<size_t>(i)];
@@ -422,25 +456,26 @@ class SpellsMenu {
           ImGui::EndCombo();
         }
         ImGui::SameLine();
-        if (ImGui::Button("Visualizar")) previewElement(element, version);
+        if (ImGui::Button(tr("Visualizar", "Preview").c_str())) previewElement(element, version);
         ImGui::PopID();
       }
     }
-    if (ImGui::CollapsingHeader("Efeitos soltos", unfold)) {
+    if (ImGui::CollapsingHeader(tr("Efeitos soltos", "Loose effects").c_str(), unfold)) {
       for (const Group& g : groups_) {
         int& pick = loosePick_[g.name];
         ImGui::PushID(g.name.c_str());
         ImGui::SetNextItemWidth(230.0f);
-        if (ImGui::BeginCombo("##loose", std::format("{} {:02}", g.name, pick + 1).c_str())) {
+        const std::string groupName = tr(g.name, looseGroupEnglish(g.name));
+        if (ImGui::BeginCombo("##loose", std::format("{} {:02}", groupName, pick + 1).c_str())) {
           for (int i = 0; i < static_cast<int>(g.clips.size()); ++i) {
-            if (ImGui::Selectable(std::format("{} {:02}", g.name, i + 1).c_str(), i == pick)) pick = i;
+            if (ImGui::Selectable(std::format("{} {:02}", groupName, i + 1).c_str(), i == pick)) pick = i;
             ImGui::SetItemTooltip("%s", g.clips[static_cast<size_t>(i)].c_str());
           }
           ImGui::EndCombo();
         }
         ImGui::SetItemTooltip("%s", g.clips[static_cast<size_t>(pick)].c_str());
         ImGui::SameLine();
-        if (ImGui::Button("Testar")) play(g.clips[static_cast<size_t>(pick)]);
+        if (ImGui::Button(tr("Testar", "Test").c_str())) play(g.clips[static_cast<size_t>(pick)]);
         ImGui::PopID();
       }
     }
@@ -451,6 +486,16 @@ class SpellsMenu {
   const std::vector<Group>& groups() const { return groups_; }
 
  private:
+  static std::string looseGroupEnglish(const std::string& name) {
+    static const std::map<std::string, std::string> names = {
+        {"Arcano", "Arcane"}, {"Brasa", "Ember"}, {"Bola de Fogo", "Fireball"}, {"Fogo", "Fire"}, {"Gelo", "Ice"},
+        {"Sagrado", "Holy"}, {"Raio", "Lightning"}, {"Veneno", "Poison"}, {"Veneno Cáustico", "Caustic Poison"},
+        {"Sombra", "Shadow"}, {"Portal (arte)", "Portal (art)"}, {"Portal", "Portal"}, {"Flecha", "Arrow"},
+        {"Impacto", "Impact"}, {"Nevasca", "Blizzard"}, {"Teia", "Web"}, {"Outros", "Other"}};
+    const auto it = names.find(name);
+    return it == names.end() ? name : it->second;
+  }
+
   // Ember's effect images by element (file name prefixes), in this order.
   void addLoose(const std::string& clip) {
     static const std::pair<const char*, const char*> kGroups[] = {
@@ -480,9 +525,10 @@ class SpellsMenu {
       else prefix += "[T0] ";
     }
     if (showCat) {
-      prefix += std::format("[{}] ", s.category);
+      prefix += std::format("[{}] ", std::string(s.category) == "Invocação" ? tr(s.category, "Summoning") : tr(s.category));
     }
-    const std::string fullName = std::format("{}{} ({})", prefix, s.name, s.enName);
+    const std::string fullName = uiEnglish() ? std::format("{}{}", prefix, s.enName)
+                                             : std::format("{}{} ({})", prefix, s.name, s.enName);
 
     ImGui::SetNextItemWidth(340.0f);
     const auto label = [&](int i) { return i == 0 ? std::format("{}: OFF", fullName) : std::format("{} {:02}", fullName, i); };
@@ -500,7 +546,7 @@ class SpellsMenu {
       ImGui::TextDisabled("%s", tr("sem efeito ainda", "no effect yet").c_str());
     } else {
       ImGui::BeginDisabled(current == 0);
-      if (ImGui::Button("Testar")) test(s.kind, current);
+      if (ImGui::Button(tr("Testar", "Test").c_str())) test(s.kind, current);
       ImGui::EndDisabled();
     }
     ImGui::PopID();

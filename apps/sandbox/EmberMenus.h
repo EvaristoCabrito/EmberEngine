@@ -632,6 +632,141 @@ class HelpModal {
   float previewScroll_ = 0.0f;
 };
 
+// --- CreditsModal -----------------------------------------------------------------------------------------------------------
+
+// The title menu's Créditos (the user, 2026-12-12): content/data/credits.json, in the Como jogar window's frame (veil, panel,
+// title and X, the scrolling area, Fechar); Esc closes it.
+class CreditsModal {
+ public:
+  static const nlohmann::json& data() {
+    static const nlohmann::json j = [] {
+      std::ifstream in("content/data/credits.json", std::ios::binary);
+      nlohmann::json v = in ? nlohmann::json::parse(in, nullptr, false) : nlohmann::json();
+      return v.is_object() ? v : nlohmann::json::object();
+    }();
+    return j;
+  }
+  void open() {
+    if (!open_) openedFrame_ = ImGui::GetCurrentContext() ? ImGui::GetFrameCount() : -1;
+    open_ = true, scrollTop_ = true;
+  }
+  void close() { open_ = false; }
+  bool isOpen() const { return open_; }
+
+  void draw(ImVec2 screen) {
+    if (!open_) return;
+    if (ImGui::IsKeyPressed(ImGuiKey_Escape, false) && ImGui::GetFrameCount() != openedFrame_) {
+      open_ = false;
+      return;
+    }
+    static const nlohmann::json kEmpty = nlohmann::json::object(), kNone = nlohmann::json::array();
+    const nlohmann::json& all = data();
+    const auto lang = all.find(uiEnglish() ? "en" : "pt");
+    const nlohmann::json& d = lang != all.end() && lang->is_object() ? *lang : kEmpty;
+    const auto blocksIt = all.find("blocks");
+    const nlohmann::json& blocks = blocksIt != all.end() && blocksIt->is_array() ? *blocksIt : kNone;
+
+    ImGui::SetNextWindowPos({0, 0});
+    ImGui::SetNextWindowSize(screen);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {0, 0});
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
+    ImGui::PushStyleColor(ImGuiCol_WindowBg, IM_COL32(0, 0, 0, 0));
+    ImGui::Begin("##creditsmodal", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoScrollWithMouse);
+    ImGui::SetWindowFocus();
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    emberVeil(dl, {0, 0}, screen);
+    ImGui::SetCursorScreenPos({0, 0});
+    ImGui::SetNextItemAllowOverlap();
+    ImGui::InvisibleButton("##creditsveil", screen);
+
+    const float pad = 24.0f, w = std::min(640.0f, screen.x - 32.0f), inner = w - 2 * pad;
+    const float headH = 32.0f, buttonH = 44.0f;
+    const float fixed = pad + headH + 16.0f + 20.0f + buttonH + pad;
+    const float scrollW = inner - 4.0f;
+    const float contentH = layout(nullptr, {0, 0}, scrollW - 14.0f, blocks);
+    const float areaH = std::max(80.0f, std::min(contentH, screen.y * 0.85f - fixed));
+    const float h = fixed + areaH;
+    const ImVec2 a{std::round((screen.x - w) * 0.5f), std::round(screen.x >= 640.0f ? (screen.y - h) * 0.5f : screen.y - 16.0f - h)};
+    const ImVec2 b{a.x + w, a.y + h};
+    emberPanel(dl, a, b);
+    emberTitle(dl, {a.x + pad, a.y + pad + 2.0f}, 24.0f, d.value("title", tr("Créditos", "Credits")).c_str());
+    ImGui::SetCursorScreenPos({b.x - pad - 32.0f, a.y + pad});
+    if (iconClose("##creditsx")) open_ = false;
+
+    ImGui::SetCursorScreenPos({a.x + pad, a.y + pad + headH + 16.0f});
+    ImGui::PushStyleColor(ImGuiCol_ChildBg, IM_COL32(0, 0, 0, 0));
+    ImGui::PushStyleColor(ImGuiCol_ScrollbarBg, IM_COL32(14, 14, 14, 255));
+    ImGui::PushStyleColor(ImGuiCol_ScrollbarGrab, IM_COL32(93, 93, 93, 255));
+    ImGui::PushStyleColor(ImGuiCol_ScrollbarGrabHovered, IM_COL32(120, 120, 120, 255));
+    ImGui::PushStyleColor(ImGuiCol_ScrollbarGrabActive, IM_COL32(140, 140, 140, 255));
+    ImGui::PushStyleVar(ImGuiStyleVar_ScrollbarSize, 14.0f);
+    ImGui::PushStyleVar(ImGuiStyleVar_ScrollbarRounding, 0.0f);
+    ImGui::BeginChild("##creditsarea", {scrollW, areaH}, 0, ImGuiWindowFlags_None);
+    if (scrollTop_) ImGui::SetScrollY(0.0f), scrollTop_ = false;
+    const ImVec2 origin = ImGui::GetCursorScreenPos();
+    const float used = layout(ImGui::GetWindowDrawList(), origin, scrollW - 14.0f, blocks);
+    ImGui::Dummy({1.0f, used});
+    ImGui::EndChild();
+    ImGui::PopStyleVar(2);
+    ImGui::PopStyleColor(5);
+
+    ImGui::SetCursorScreenPos({a.x + pad, b.y - pad - buttonH});
+    if (emberButton("##creditsok", d.value("close", tr("Fechar", "Close")), {inner, buttonH}, Btn::Primary, false, 20.0f)) open_ = false;
+    ImGui::End();
+    ImGui::PopStyleColor();
+    ImGui::PopStyleVar(2);
+  }
+
+ private:
+  // The blocks top to bottom (drawn when `dl` is given); returns the height.
+  static float layout(ImDrawList* dl, ImVec2 at, float width, const nlohmann::json& blocks) {
+    constexpr float kText = 16.0f, kLine = kText * 1.5f;
+    float y = 0.0f;
+    bool first = true;
+    for (const nlohmann::json& bl : blocks) {
+      if (!bl.is_object()) continue;
+      const std::string t = bl.value("t", std::string());
+      if (t == "game") {  // the game's name, Pirata One, centred
+        const std::string text = bl.value("text", std::string());
+        const float size = 34.0f, tw = spacedTextWidth(mark(), size, text.c_str(), 0.12f);
+        if (dl) tracked(dl, mark(), size, {std::round(at.x + (width - tw) * 0.5f), at.y + y}, kTitle, text, 0.12f);
+        y += size + 6.0f;
+      } else if (t == "p") {
+        y += first ? 0.0f : 8.0f;
+        const bool strong = bl.value("strong", false);
+        if (strong) {  // centred under the name
+          const std::string text = bl.value("text", std::string());
+          const float tw = textWidth(ui(), kText, text);
+          if (dl) dl->AddText(ui(), kText, {std::round(at.x + std::max(0.0f, width - tw) * 0.5f), at.y + y}, kFg, text.c_str());
+          y += kLine;
+        } else {
+          y += richText(dl, ui(), kText, kLine, {at.x, at.y + y}, width, {{bl.value("text", std::string()), kMuted}});
+        }
+      } else if (t == "h3") {
+        y += first ? 0.0f : 22.0f;
+        if (dl) {
+          emberTitle(dl, {at.x, at.y + y + 4.0f}, 20.0f, bl.value("text", std::string()).c_str());
+          dl->AddLine({at.x, at.y + y + 32.0f}, {at.x + width, at.y + y + 32.0f}, kBorder60);
+        }
+        y += 40.0f;
+      } else if (t == "entry") {
+        y += first ? 0.0f : 14.0f;
+        y += richText(dl, ui(), kText + 1.0f, kLine, {at.x, at.y + y}, width, {{bl.value("name", std::string()), kFg}});
+        for (const nlohmann::json& line : bl.value("lines", nlohmann::json::array()))
+          if (line.is_string()) y += richText(dl, ui(), kText - 1.0f, kLine - 2.0f, {at.x, at.y + y}, width, {{line.get<std::string>(), kMuted}});
+        if (const std::string url = bl.value("url", std::string()); !url.empty())
+          y += richText(dl, ui(), kText - 1.0f, kLine - 2.0f, {at.x, at.y + y}, width, {{url, kAccent}});
+      }
+      first = false;
+    }
+    return y;
+  }
+
+  bool open_ = false;
+  int openedFrame_ = -1;
+  bool scrollTop_ = false;
+};
+
 // --- OptionsDialog ----------------------------------------------------------------------------------------------------------
 
 class OptionsDialog {
@@ -725,7 +860,7 @@ class OptionsDialog {
     };
 
     if (hasGame) {
-      Section s{tr("Jogo"), nullptr, {}};
+      Section s{tr("Jogo", "Game"), nullptr, {}};
       auto button = [&](const char* id, std::string text, std::function<void()> fn, Btn style) {
         return Row{40.0f, [=, this](ImVec2 at, float rw) {
                      ImGui::SetCursorScreenPos(at);
@@ -735,18 +870,18 @@ class OptionsDialog {
                      }
                    }};
       };
-      if (actions.save) s.rows.push_back(button("##optsave", tr("Salvar jogo"), actions.save, Btn::Plain));
-      if (actions.load) s.rows.push_back(button("##optload", tr("Carregar jogo"), actions.load, Btn::Plain));
-      if (actions.title) s.rows.push_back(button("##opttitle", tr("Voltar à tela inicial"), actions.title, Btn::Ghost));
+      if (actions.save) s.rows.push_back(button("##optsave", tr("Salvar jogo", "Save game"), actions.save, Btn::Plain));
+      if (actions.load) s.rows.push_back(button("##optload", tr("Carregar jogo", "Load game"), actions.load, Btn::Plain));
+      if (actions.title) s.rows.push_back(button("##opttitle", tr("Voltar à tela inicial", "Return to title"), actions.title, Btn::Ghost));
       sections.push_back(std::move(s));
     }
     {
-      Section s{tr("Gráficos"), &iconMonitor, {}};
+      Section s{tr("Gráficos", "Graphics"), &iconMonitor, {}};
       static DevGfx fallback;
       DevGfx& g = actions.gfx ? *actions.gfx : fallback;
-      s.rows.push_back(toggle("##gfxshadows", tr("Sombras"), g.realShadows, !actions.gfx, &gfxChanged));
-      s.rows.push_back(toggle("##gfxlights", tr("Luzes locais"), g.localLights, !actions.gfx, &gfxChanged));
-      s.rows.push_back(toggle("##gfxatmo", tr("FX atmosféricos"), g.atmosphericFx, !actions.gfx, &gfxChanged));
+      s.rows.push_back(toggle("##gfxshadows", tr("Sombras", "Shadows"), g.realShadows, !actions.gfx, &gfxChanged));
+      s.rows.push_back(toggle("##gfxlights", tr("Luzes locais", "Local lights"), g.localLights, !actions.gfx, &gfxChanged));
+      s.rows.push_back(toggle("##gfxatmo", tr("FX atmosféricos", "Atmospheric FX"), g.atmosphericFx, !actions.gfx, &gfxChanged));
       // Personagens / Invocações / Inimigos: GamePrefs::kArtChoices in this order (Cinemática Média / Leve, the user 2026-11-21: every
       // frame at ~610 px, Leve that at half).
       const auto artOptions = [&] {
@@ -770,47 +905,50 @@ class OptionsDialog {
                               [&](int v) { prefs.textures3d = v == 1 ? "media" : v == 2 ? "leve" : v == 3 ? "extra" : "alta", prefsChanged = true; }));
       // Luz do grupo (ours, the user 2026-10-28): the world map at night lit around the party; OFF by default.
       s.rows.push_back(toggle("##gfxpartylight", tr("Luz do grupo à noite", "Party light at night"), prefs.partyLight, false, &prefsChanged));
+      // Normal maps (GamePrefs::normalMaps; the user, 2026-11-30): sprites whose art has a normal map lit with it; ON by default.
+      s.rows.push_back(toggle("##gfxnormalmaps", tr("Normal maps", "Normal maps"), prefs.normalMaps, false, &prefsChanged));
+      // (the VRAM chip's switch is in the Choices panel's top, not here: Opções is the player's, 2026-12-11)
+      s.rows.push_back(toggle("##combatcinematiccamera", tr("Câmera cinematográfica do combate", "Cinematic combat camera"),
+                              prefs.combatCinematicCamera, false, &prefsChanged));
       // Câmera: one drop-down with every type, none of them "off" (GamePrefs::cameraType, in kCameraTypes' order).
       s.rows.push_back(select("##camtype", tr("Câmera", "Camera"), GamePrefs::cameraTypeIndex(prefs.cameraType),
                               {{tr("Original", "Original"), true}, {tr("Segue quem anda", "Follows walks"), true},
                                {tr("Profundidade", "Depth"), true}, {tr("Travelling", "Travelling"), true}},
                               [&](int v) { prefs.cameraType = GamePrefs::kCameraTypes[v], prefsChanged = true; }));
-      // Giro em paradas (GamePrefs::cameraTurnStops): for the user to try the 30 degree stops against the free turn.
-      s.rows.push_back(toggle("##camturnstops", tr("Giro da câmera em paradas de 30°", "Camera turn in 30° stops"), prefs.cameraTurnStops, false, &prefsChanged));
       // Tela cheia: ember-btn ember-btn-ghost ember-btn-sm w-full py-1.5 mt-1
       s.rows.push_back(Row{36.0f, [&](ImVec2 at, float rw) {
                              ImGui::SetCursorScreenPos(at);
-                             if (emberButton("##optfull", tr("Tela cheia"), {rw, 36.0f}, Btn::Ghost, true, 16.0f * kOptScale, !actions.fullscreen)) actions.fullscreen();
+                             if (emberButton("##optfull", tr("Tela cheia", "Fullscreen"), {rw, 36.0f}, Btn::Ghost, true, 16.0f * kOptScale, !actions.fullscreen)) actions.fullscreen();
                            }});
       sections.push_back(std::move(s));
     }
     {
-      Section s{tr("Áudio"), &iconVolume, {}};
-      s.rows.push_back(toggle("##mute", tr("Silenciar"), prefs.muted, false, &prefsChanged));
-      s.rows.push_back(toggle("##cutsound", tr("Som das cutscenes"), prefs.cutsceneEnabled, false, &prefsChanged));
-      s.rows.push_back(range("##music", tr("Música"), prefs.music, false, &prefsChanged));
-      s.rows.push_back(range("##sfx", tr("Efeitos sonoros"), prefs.sfx, false, &prefsChanged));
-      s.rows.push_back(range("##cutvol", tr("Volume da cutscene"), prefs.cutscene, !prefs.cutsceneEnabled, &prefsChanged));
+      Section s{tr("Áudio", "Audio"), &iconVolume, {}};
+      s.rows.push_back(toggle("##mute", tr("Silenciar", "Mute"), prefs.muted, false, &prefsChanged));
+      s.rows.push_back(toggle("##cutsound", tr("Som das cutscenes", "Cutscene sound"), prefs.cutsceneEnabled, false, &prefsChanged));
+      s.rows.push_back(range("##music", tr("Música", "Music"), prefs.music, false, &prefsChanged));
+      s.rows.push_back(range("##sfx", tr("Efeitos sonoros", "Sound effects"), prefs.sfx, false, &prefsChanged));
+      s.rows.push_back(range("##cutvol", tr("Volume da cutscene", "Cutscene volume"), prefs.cutscene, !prefs.cutsceneEnabled, &prefsChanged));
       sections.push_back(std::move(s));
     }
     {
-      Section s{tr("Idiomas"), &iconLanguages, {}};
+      Section s{tr("Idiomas", "Languages"), &iconLanguages, {}};
       const std::vector<std::pair<std::string, bool>> languages = {{"Português", true}, {"English", true}};
-      s.rows.push_back(select("##uilang", tr("Interface e nomes"), prefs.uiLanguage == "en" ? 1 : 0, languages, [&](int v) {
+      s.rows.push_back(select("##uilang", tr("Interface e nomes", "UI and names"), prefs.uiLanguage == "en" ? 1 : 0, languages, [&](int v) {
         prefs.uiLanguage = v ? "en" : "pt", prefsChanged = true;
       }));
-      s.rows.push_back(select("##dlglang", tr("Diálogos"), prefs.dialogueLanguage == "en" ? 1 : 0, languages, [&](int v) {
+      s.rows.push_back(select("##dlglang", tr("Diálogos", "Dialogues"), prefs.dialogueLanguage == "en" ? 1 : 0, languages, [&](int v) {
         prefs.dialogueLanguage = v ? "en" : "pt", prefsChanged = true;
       }));
-      s.rows.push_back(select("##sublang", tr("Idioma das legendas"), prefs.subtitleLanguage == "en" ? 1 : 0, {{tr("Português (Brasil)"), true}, {"English", true}},
+      s.rows.push_back(select("##sublang", tr("Idioma das legendas", "Subtitle language"), prefs.subtitleLanguage == "en" ? 1 : 0, {{tr("Português (Brasil)", "Portuguese (Brazil)"), true}, {"English", true}},
                               [&](int v) { prefs.subtitleLanguage = v ? "en" : "pt", prefsChanged = true; }));
       sections.push_back(std::move(s));
     }
     {
-      Section s{tr("Acessibilidade"), nullptr, {}};
-      s.rows.push_back(toggle("##subs", tr("Exibir legendas"), prefs.subtitles, false, &prefsChanged));
+      Section s{tr("Acessibilidade", "Accessibility"), nullptr, {}};
+      s.rows.push_back(toggle("##subs", tr("Exibir legendas", "Show subtitles"), prefs.subtitles, false, &prefsChanged));
       const int size = prefs.dialogueScale > 1.25f ? 2 : prefs.dialogueScale > 1.05f ? 1 : 0;
-      s.rows.push_back(select("##dlgsize", tr("Tamanho do diálogo"), size, {{tr("Normal"), true}, {tr("Grande"), true}, {tr("Muito grande"), true}}, [&](int v) {
+      s.rows.push_back(select("##dlgsize", tr("Tamanho do diálogo", "Dialogue size"), size, {{tr("Normal", "Normal"), true}, {tr("Grande", "Large"), true}, {tr("Muito grande", "Extra large"), true}}, [&](int v) {
         prefs.dialogueScale = v == 2 ? 1.3f : v == 1 ? 1.15f : 1.0f, prefsChanged = true;
       }));
       sections.push_back(std::move(s));
@@ -853,8 +991,8 @@ class OptionsDialog {
     emberPanel(dl, a, {a.x + w, a.y + natural});
     float y = a.y + pad;
     // header: Opções (ember-title text-2xl) and Fechar (ember-btn-ghost ember-btn-sm px-4 py-2)
-    emberTitle(dl, {a.x + pad, y + 3.0f}, 24.0f * kOptScale, tr("Opções").c_str());
-    const std::string closeLabel = tr("Fechar");
+    emberTitle(dl, {a.x + pad, y + 3.0f}, 24.0f * kOptScale, tr("Opções", "Options").c_str());
+    const std::string closeLabel = tr("Fechar", "Close");
     const float closeW = spacedTextWidth(mark(), 16.0f, closeLabel.c_str(), 0.06f) + 32.0f;
     ImGui::SetCursorScreenPos({a.x + w - pad - closeW, y});
     if (emberButton("##optclose", closeLabel, {closeW, 40.0f}, Btn::Ghost, true, 16.0f * kOptScale)) open_ = false;
@@ -891,7 +1029,7 @@ class OptionsDialog {
     // footer: ember-rule mt-3 pt-3, the check and "Alterações salvas automaticamente." centred, text-xs muted
     emberRule(dl, a.x + pad, a.x + w - pad, y);
     y += 12.0f;
-    const std::string saved = prefsOk_ && gfxOk_ ? tr("Alterações salvas automaticamente.") : tr("Não foi possível gravar as alterações.", "The changes could not be saved.");
+    const std::string saved = prefsOk_ && gfxOk_ ? tr("Alterações salvas automaticamente.", "Changes saved automatically.") : tr("Não foi possível gravar as alterações.", "The changes could not be saved.");
     const float footText = 12.0f * kOptScale;
     const float tw = textWidth(ui(), footText, saved), total = 14.0f + 8.0f + tw;
     const float fx = a.x + (w - total) * 0.5f;
@@ -961,7 +1099,7 @@ class BattleMenu {
     dl->AddRect(a, b, kBorder, 12.0f);
 
     float y = a.y + pad;
-    emberTitle(dl, {a.x + pad, y + 4.0f}, 24.0f, tr("Opções").c_str());
+    emberTitle(dl, {a.x + pad, y + 4.0f}, 24.0f, tr("Opções", "Options").c_str());
     ImGui::SetCursorScreenPos({b.x - pad - 32.0f, y});
     if (iconClose("##battleclose")) act = Action::Resume;
     y += headH;
@@ -969,7 +1107,7 @@ class BattleMenu {
     // Velocidade: text-xs ember-kicker mb-2; grid-cols-3 gap-1 of Button sm; mb-4
     emberKicker(dl, {a.x + pad, y}, 12.0f, upperUtf8(tr("Velocidade", "Speed")).c_str());
     y += 12.0f * 1.33f + 8.0f;
-    const std::string speeds[3] = {tr("Lenta", "Slow"), tr("Normal"), tr("Rápida", "Fast")};
+    const std::string speeds[3] = {tr("Lenta", "Slow"), tr("Normal", "Normal"), tr("Rápida", "Fast")};
     const float sw = (inner - 8.0f) / 3.0f;
     for (int i = 0; i < 3; ++i) {
       ImGui::SetCursorScreenPos({a.x + pad + i * (sw + 4.0f), y});
@@ -987,8 +1125,8 @@ class BattleMenu {
     const bool hover = ImGui::IsItemHovered();
     emberSlot(dl, {a.x + pad, y}, {b.x - pad, y + 40.0f}, hover);
     iconSliders(dl, {a.x + pad + 12.0f + 8.0f, y + 20.0f}, 16.0f, kAccent);
-    dl->AddText(ui(), 14.0f, {a.x + pad + 12.0f + 16.0f + 8.0f, y + 12.0f}, kFg, tr("Áudio").c_str());
-    const std::string hint = audioOpen_ ? tr("Fechar") : tr("Volumes", "Volumes");
+    dl->AddText(ui(), 14.0f, {a.x + pad + 12.0f + 16.0f + 8.0f, y + 12.0f}, kFg, tr("Áudio", "Audio").c_str());
+    const std::string hint = audioOpen_ ? tr("Fechar", "Close") : tr("Volumes", "Volumes");
     dl->AddText(ui(), 12.0f, {b.x - pad - 12.0f - textWidth(ui(), 12.0f, hint), y + 14.0f}, kMuted, hint.c_str());
     if (toggled) audioOpen_ = !audioOpen_;
     y += 40.0f;
@@ -1005,7 +1143,7 @@ class BattleMenu {
         std::string name;
         float* value;
         bool disabled;
-      } vols[3] = {{"##bmusic", upperUtf8(tr("Música")), &p.music, false},
+      } vols[3] = {{"##bmusic", upperUtf8(tr("Música", "Music")), &p.music, false},
                      {"##bsfx", upperUtf8(tr("Efeitos", "Effects")), &p.sfx, false},
                      {"##bcut", upperUtf8(tr("Cutscenes", "Cutscenes")), &p.cutscene, false}};
       float vy = y + 12.0f;
@@ -1025,10 +1163,10 @@ class BattleMenu {
 
     // flex-col gap-2: Opções (ghost py-3), Continuar (primary), Desistir / Encerrar teste, Tela inicial
     ImGui::SetCursorScreenPos({a.x + pad, y});
-    if (emberButton("##bopts", tr("Opções"), {inner, 48.0f}, Btn::Ghost, false, 16.0f)) act = Action::Options;
+    if (emberButton("##bopts", tr("Opções", "Options"), {inner, 48.0f}, Btn::Ghost, false, 16.0f)) act = Action::Options;
     y += 48.0f + 8.0f;
     ImGui::SetCursorScreenPos({a.x + pad, y});
-    if (emberButton("##bresume", tr("Continuar"), {inner, 44.0f}, Btn::Primary, false, 14.0f)) act = Action::Resume;
+    if (emberButton("##bresume", tr("Continuar", "Continue"), {inner, 44.0f}, Btn::Primary, false, 14.0f)) act = Action::Resume;
     y += 44.0f + 8.0f;
     // GameApp's own labels for these two ("Save", "Load").
     if (canSave) {

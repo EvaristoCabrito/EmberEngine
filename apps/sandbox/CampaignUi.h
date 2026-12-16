@@ -30,7 +30,12 @@ namespace ember {
 // (TestModeStage freshTestSession, "partyActive"); the Party screen moves heroes between the two.
 // Garam starts on the reserve too, for the user to pick on the Party screen (2026-11-13: "coloca na party para eu escolher").
 // Vespera too (2026-11-20), as Garam: the Party screen puts her in.
-inline constexpr const char* kTestReserve[] = {"Malrec", "Selene", "Garam", "Vespera"};
+// Isolde V1 too (the original Isolde, 2026-12-01): the Party screen puts her in beside Isolde, the chosen six untouched.
+// VossFinal too (2026-12-02, "wire voss final in the party roster for now"): on the reserve, the Party screen puts him in.
+// Voss EX too (2026-12-05, "Save it as Voss EX"): on the reserve, beside VossFinal.
+// Neera V1 too (2026-12-08, the original Neera frozen as she was before 2026-12-07 6:46 PM; the user: "nao tem isso na escolha de
+// personagens"): on the reserve, the Party screen puts her in beside Neera.
+inline constexpr const char* kTestReserve[] = {"Malrec", "Selene", "Garam", "Vespera", "Isolde V1", "VossFinal", "Kael V1", "Voss EX", "Neera V1"};
 
 // Modo teste's party is the player's, as the campaign save's is (the user, 2026-11-13: "the party size is 6 only 6 why each map keeps
 // changing and ignoring the party setup"): what the Party screen chose (the six, the formation, the leader, the class paths) is kept in
@@ -44,6 +49,10 @@ inline void keepTestParty(const Json& save) {
   if (kept.contains("promotions") && kept["promotions"].is_object()) {
     const std::string kp = kept["promotions"].value("Kael", "");
     if (kp == "swordsman" || kp == "paladin" || kp == "heavyKnight") kept["promotions"].erase("Kael");
+    for (const char* v : {"Voss", "VossFinal", "Voss EX"}) {
+      const std::string vp = kept["promotions"].value(v, "");
+      if (vp == "conjurer" || vp == "sorcerer" || vp == "necromancer") kept["promotions"].erase(v);
+    }
   }
   std::error_code ec;
   std::filesystem::create_directories(testPartyPath().parent_path(), ec);
@@ -67,6 +76,8 @@ inline void restoreTestParty(Json& save, const std::vector<std::string>& heroes)
     for (const auto& [hero, cls] : kept["promotions"].items())
       if (cls.is_string()) {
         if (hero == "Kael" && (cls == "swordsman" || cls == "paladin" || cls == "heavyKnight")) continue;
+        if ((hero == "Voss" || hero == "VossFinal" || hero == "Voss EX") &&
+            (cls == "conjurer" || cls == "sorcerer" || cls == "necromancer")) continue;
         save["promotions"][hero] = cls;
       }
   if (kept.contains("heroForms") && kept["heroForms"].is_object())  // Garam's form (world/HeroForms.h)
@@ -203,7 +214,7 @@ inline bool missionFilesStale(const MissionEntry& e, const std::filesystem::path
 inline std::optional<MissionEntry> campaignMission(const ember::Campaign& campaign, const CampaignPaths& paths, const std::string& id, std::string& error) {
   const ember::CampaignMission* m = campaign.data().mission(id);
   if (!m || (m->mapFile.empty() && !m->own)) {
-    error = "A missão " + id + " não tem mapa local no projeto.";
+    error = uiEnglish() ? ("Mission " + id + " has no local map in the project.") : ("A missão " + id + " não tem mapa local no projeto.");
     return std::nullopt;
   }
   const MissionMap map = missionMap(paths, *m);
@@ -233,7 +244,8 @@ inline std::optional<MissionEntry> campaignMission(const ember::Campaign& campai
 inline std::optional<MissionEntry> interludeMission(const CampaignPaths& paths, const std::string& id, std::string& error, bool test = false) {
   const int serial = highestMapSerial(savedMapsDir(), id);
   if (serial <= 0) {
-    error = "O mapa do Interlúdio " + id + " não existe em " + savedMapsDir().generic_string() + ".";
+    error = uiEnglish() ? ("Interlude map " + id + " does not exist in " + savedMapsDir().generic_string() + ".")
+                        : ("O mapa do Interlúdio " + id + " não existe em " + savedMapsDir().generic_string() + ".");
     return std::nullopt;
   }
   const std::string stem = std::format("{}{:03}", id, serial);
@@ -323,18 +335,12 @@ inline bool locationPinHovered(ImVec2 mouse, ImVec2 pin, ImVec2 place) {
   return std::hypot(mouse.x - pin.x, mouse.y - pin.y) <= kLocationPinRadius + 5.0f || std::hypot(mouse.x - place.x, mouse.y - place.y) <= 20.0f;
 }
 inline void drawLocationPin(ImDrawList* dl, ImVec2 c, float s, ImU32 border, const char* icon, ImU32 ink, int count, ImFont* font) {
+  (void)count;
+  (void)font;
   const float r = kLocationPinRadius * s;
   dl->AddCircleFilled(c, r, IM_COL32(17, 17, 17, 255), 32);
   dl->AddCircle(c, r - 0.75f, border, 32, 1.5f);
   uiIcon(dl, icon, c, 10.0f * s, ink);
-  if (count > 1) {
-    const ImVec2 bc{c.x + r, c.y - r};
-    dl->AddCircleFilled(bc, 6, IM_COL32(17, 17, 17, 255));
-    dl->AddCircle(bc, 6, IM_COL32(74, 74, 74, 255));
-    const std::string n = std::to_string(count);
-    const ImVec2 ts = font->CalcTextSizeA(9.0f, 1e9f, 0, n.c_str());
-    dl->AddText(font, 9.0f, {bc.x - ts.x / 2, bc.y - ts.y / 2}, IM_COL32(240, 240, 240, 230), n.c_str());
-  }
 }
 inline void iconBook(ImDrawList* dl, ImVec2 c, float s, ImU32 ink) { uiIcon(dl, "book-open", c, s, ink); }
 inline void iconClock(ImDrawList* dl, ImVec2 c, float s, ImU32 ink) { uiIcon(dl, "clock", c, s, ink); }
@@ -413,7 +419,7 @@ class SlotScreen {
     const ImVec2 a{0, 0}, b = size;
     dl->AddRectFilled(a, b, IM_COL32(8, 10, 13, 255));
     if (const UiImage* board = uiImage(artRoot / "game/ui/old-ember-save-board.png")) imageCover(dl, *board, a, b, 0.5f, 0.5f);
-    dl->AddRectFilled(a, b, IM_COL32(0, 0, 0, 51));
+    // (no wash over the board: no darkening over background art, the user 2026-12-01)
     const float title = std::clamp(size.x * 0.04f, 1.45f * rem, 1.9f * rem);
     const float headerH = 0.75f * rem + 0.65f * rem * 1.2f + 0.25f * rem + title + 0.3f * rem + 0.78f * rem * 1.35f + 0.75f * rem;
     dl->AddRectFilled(a, {b.x, headerH}, IM_COL32(0, 0, 0, 51));
@@ -425,8 +431,8 @@ class SlotScreen {
     float hy = 0.75f * rem;
     spacedText(dl, uiFont(UiFont::Ui), 0.65f * rem, {hx, hy}, IM_COL32(184, 154, 112, 255), upperUtf8(tr("Arquivos", "Archives")).c_str(), 0.18f, false);
     hy += 0.65f * rem * 1.2f + 0.25f * rem;
-    const std::string heading = mode_ == Mode::Load ? (inGame_ ? tr("Carregar jogo") : tr("Carregar campanha", "Load campaign"))
-                                : mode_ == Mode::Save ? tr("Salvar jogo") : tr("Nova campanha", "New campaign");
+    const std::string heading = mode_ == Mode::Load ? (inGame_ ? tr("Carregar jogo", "Load game") : tr("Carregar campanha", "Load campaign"))
+                                : mode_ == Mode::Save ? tr("Salvar jogo", "Save game") : tr("Nova campanha", "New campaign");
     dl->AddText(uiFont(UiFont::Display), title, {hx, hy + 2.0f}, IM_COL32(0, 0, 0, 255), heading.c_str());
     dl->AddText(uiFont(UiFont::Display), title, {hx, hy}, IM_COL32(241, 220, 192, 255), heading.c_str());
     hy += title + 0.3f * rem;
@@ -569,8 +575,7 @@ inline int drawBriefing(ImVec2 size, float rem, const MissionEntry& m, const std
   dl->AddRectFilled(a, b, IM_COL32(28, 28, 28, 255));
   if (const std::filesystem::path art = briefArtFile(m.draftId, artRoot); !art.empty())
     if (const UiImage* image = uiImage(art)) {
-      imageCover(dl, *image, a, b, 0.5f, 0.5f);
-      verticalGradient(dl, a, b, {{0.0f, IM_COL32(17, 17, 17, 0)}, {0.5f, IM_COL32(17, 17, 17, 115)}, {1.0f, IM_COL32(17, 17, 17, 230)}});
+      imageCover(dl, *image, a, b, 0.5f, 0.5f);  // no darkening over it (the user, 2026-12-01)
     }
   const float pad = size.x >= 640.0f ? 1.5f * rem : rem;
   ImGui::SetCursorScreenPos({pad, rem});
@@ -585,7 +590,7 @@ inline int drawBriefing(ImVec2 size, float rem, const MissionEntry& m, const std
   const float inner = width - 2.5f * rem;
   ImFont* ui = uiFont(UiFont::Ui);
   const float body = 1.125f * rem;
-  const std::string briefing = m.briefing.empty() ? "Sem briefing." : m.briefing;
+  const std::string briefing = m.briefing.empty() ? tr("Sem briefing.", "No briefing.") : m.briefing;
   const ImVec2 bodySize = ui->CalcTextSizeA(body, FLT_MAX, inner, briefing.c_str());
   const ImVec2 objSize = ui->CalcTextSizeA(rem, FLT_MAX, inner, m.objective.c_str());
   const float panelH = 1.25f * rem + bodySize.y + 1.25f * rem + rem + 0.75f * rem + 0.25f * rem + objSize.y + 1.25f * rem;
@@ -596,11 +601,12 @@ inline int drawBriefing(ImVec2 size, float rem, const MissionEntry& m, const std
   y += bodySize.y + 1.25f * rem;
   emberRule(dl, p.x + 1.25f * rem, q.x - 1.25f * rem, y);
   y += rem;
-  emberKicker(dl, {p.x + 1.25f * rem, y}, 0.75f * rem, "OBJETIVO");
+  emberKicker(dl, {p.x + 1.25f * rem, y}, 0.75f * rem, tr("OBJETIVO", "OBJECTIVE").c_str());
   y += 0.75f * rem + 0.25f * rem;
   dl->AddText(ui, rem, {p.x + 1.25f * rem, y}, IM_COL32(216, 216, 216, 255), m.objective.c_str(), nullptr, inner);
   const float bh = 3.5f * rem;
-  if (emberBigButton("##enter", m.battle.empty() || m.draftId == "estalagem" ? "ENTRAR" : "ENTRAR EM COMBATE", {pad, size.y - rem - bh}, {width, bh}, true, 1.15f * rem)) result = 1;
+  const std::string enterLabel = m.battle.empty() || m.draftId == "estalagem" ? tr("ENTRAR", "ENTER") : tr("ENTRAR EM COMBATE", "ENTER COMBAT");
+  if (emberBigButton("##enter", enterLabel.c_str(), {pad, size.y - rem - bh}, {width, bh}, true, 1.15f * rem)) result = 1;
   return result;
 }
 

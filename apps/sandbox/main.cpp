@@ -34,7 +34,7 @@
 //        [--cards N]: 0 vertical cards, 1 (default) cards leaning back with the camera's tilt, upright on screen (panel "Cards").
 //        [--water N]: the board's water (panel "Água"): 0 Ember's, 1 (default) look 001 "ember" (looks/water/README.md).
 //        [--sky-reflect N]: 0 OFF, 1 (default) the sky's reflection map on water and specular surfaces (panel "Reflexo do céu").
-//        [--clouds N]: 0 OFF, 1 (default) the RDR2 clouds: sky, reflections, shadows (panel "Nuvens"); [--clouds-quality N] 0 Ultra .. 3 Baixa.
+//        [--clouds N]: 0 OFF, 1 básica, 2 volumétricas (look 001); the default = look 004 (panel "Nuvens").
 //        [--glare N] [--shafts N]: 0 (default) OFF, 1 the sun's lens glare / its crepuscular rays, look 001 (panels "Clarão", "Raios de luz").
 //        [--moonlight N]: light mode real, at night: 0 the physical moon (0.5 lux), 1 (default) the cinema moon (panel "Luar").
 //        [--sun-disc N]: the sun's disc in the sky: 0 the real 0.26 deg radius, 1 (default) the moon's small disc with a corona (panel "Sol").
@@ -56,6 +56,7 @@
 // A capture exits with code 2 if the Vulkan validation layer reported any error.
 
 #include <SDL3/SDL.h>
+#include <stb_image.h>
 #include "world/Atmos2Service.h"
 #include <imgui.h>
 
@@ -72,6 +73,7 @@
 #include <memory>
 #include <string>
 #include <optional>
+#include <random>
 #include <string_view>
 #include <utility>
 #include <vector>
@@ -80,6 +82,7 @@
 #include "core/Jobs.h"
 #include "core/Log.h"
 #include "core/StallWatch.h"
+#include "core/StartupProgress.h"
 
 // user32 (declared here: this file does not take windows.h)
 extern "C" __declspec(dllimport) void __stdcall DisableProcessWindowsGhosting(void);
@@ -95,7 +98,7 @@ extern "C" __declspec(dllimport) void __stdcall DisableProcessWindowsGhosting(vo
 #include "rhi/UploadQueue.h"
 #include "BattleStage.h"
 #include "MeshCompare.h"
-#include "MapStage.h"
+#include "MapStage-target-area-terrain-v01.h"
 #include "HeroHandoff.h"
 #include "LoadingScreens.h"
 #include "TitleStage.h"
@@ -114,6 +117,7 @@ extern "C" __declspec(dllimport) void __stdcall DisableProcessWindowsGhosting(vo
 #include "MeshStage.h"
 #include "SpriteParade.h"
 #include "Stage.h"
+#include "VramChip.h"
 #include "rhi/VulkanContext.h"
 
 namespace {
@@ -132,6 +136,7 @@ struct Options {
   uint64_t spriteBudgetMb = 512;
   std::string meshes;
   std::string meshesExtra;
+  std::vector<std::string> meshesTrees;
   uint32_t meshGrid = 8;
   bool battle = false;
   std::string battleContent = "all";
@@ -167,12 +172,14 @@ struct Options {
   int fog = -1;
   bool scout = false, noUi = false, volume = true;
   bool windowed = false;  // --windowed or --size: a window instead of the whole screen
-  int fogLook = 11;  // 011: the grey mist (the user, 2026-11-06)
+  int fogLook = 9;  // 009, lit by the scene; never 011, the grey mist (the user, 2026-12-14)
   int cardStance = 1;  // --cards N: 0 vertical cards, 1 leaning back with the camera's tilt (panel "Cards")
   int barsFade = 1;    // --bars-fade N: 0 bars always shown, 1 the bars of units near the camera fade (panel "Vida perto")
   int floorImage = 1;  // --floor N: maps whose draft lays its painting under the board: 0 OFF, 1 on (panel "Chão do vão")
   int windFog = 1;     // --wind-fog N: maps whose draft names a wind fog: 0 OFF, 1 on (panel "Névoa do vento")
   int windowLight = -1;  // --window-light N: indoor maps' "Luz das janelas": -1 as the map says, 0 OFF, 1 real
+  int cryptLight = -1;  // --crypt-light N: "Luz da cripta" on its maps: -1 as Choices says, 0 OFF, 1 look 001, 2 look 002
+  bool inspectLight = false;  // --inspect-light 1: Choices' "Luz de inspeção" ON from the start (a capture of a dark map)
   int atmos = -1;  // --atmos N: Atmosfera volumétrica v1 at the start (0 OFF, 1 cinema, 2 alta, 3 desempenho; -1 the map's own)
   int background = -1;  // --background N: the panel's "Fundo" (-1 as the map says, 0 the painting, 1 the sky, 2 OFF = black, 3 the painting up to
                         // the horizon + the sky, 4 the painting aligned to the sky)
@@ -180,10 +187,9 @@ struct Options {
                         // 2..4 looks 001..003)
   int skyReflect = 1;   // --sky-reflect N: the panel's "Reflexo do céu" (0 OFF, 1 the sky's reflection map)
   int cloudLook = -1;
-  int clouds = 6;       // --clouds N: the panel's "Nuvens" (0 OFF, 1 básica, 2 001, 3 006, 4 RDR2; 6 = the default: look 004; 006 removed)
-  int cloudQuality = 0;  // --clouds-quality N: "Nuvens: qualidade" (0 Ultra, 1 Alta, 2 Média, 3 Baixa)
-  int glare = 0;        // --glare N: the panel's "Clarão" (0 OFF, 1 look 001)
-  int shafts = 0;       // --shafts N: the panel's "Raios de luz" (0 OFF, 1 look 001)
+  int clouds = 6;       // --clouds N: the panel's "Nuvens" (0 OFF, 1 básica, 2 001; 6 = the default: look 004)
+  int glare = 1;        // --glare N: the panel's "Clarão" (0 OFF, 1 look 001)
+  int shafts = 1;       // --shafts N: the panel's "Raios de luz" (0 OFF, 1 look 001)
   float gameHour = -1.0f;  // --game-hour H: the sky follows this hour of the game clock (0..23), as a campaign fight does
   int moonLight = 1;    // --moonlight N: the panel's "Luar" (0 físico, 1 cinema)
   ember::tempo::Config tempoConfig{};
@@ -245,6 +251,7 @@ Options parse(int argc, char** argv) {
     else if (arg == "--sprites" && hasValue) o.sprites = argv[++i];
     else if (arg == "--meshes" && hasValue) o.meshes = argv[++i];
     else if (arg == "--meshes-extra" && hasValue) o.meshesExtra = argv[++i];
+    else if (arg == "--meshes-trees" && hasValue) o.meshesTrees.emplace_back(argv[++i]);
     else if (arg == "--battle") o.battle = true;
     else if (arg == "--map" && hasValue) o.map = argv[++i];
     else if (arg == "--ground" && hasValue) o.ground = argv[++i];
@@ -302,14 +309,15 @@ Options parse(int argc, char** argv) {
     else if (arg == "--floor" && hasValue) o.floorImage = std::atoi(argv[++i]);
     else if (arg == "--wind-fog" && hasValue) o.windFog = std::atoi(argv[++i]);
     else if (arg == "--window-light" && hasValue) o.windowLight = std::atoi(argv[++i]);
+    else if (arg == "--crypt-light" && hasValue) o.cryptLight = std::atoi(argv[++i]);
+    else if (arg == "--inspect-light" && hasValue) o.inspectLight = std::atoi(argv[++i]) != 0;
     else if (arg == "--atmos" && hasValue) o.atmos = std::atoi(argv[++i]);
     else if (arg == "--background" && hasValue) o.background = std::atoi(argv[++i]);
     else if (arg == "--water" && hasValue) o.waterLook = std::atoi(argv[++i]);
     else if (arg == "--sky-reflect" && hasValue) o.skyReflect = std::atoi(argv[++i]);
-    else if (arg == "--cloud-look" && hasValue) o.cloudLook=std::clamp(std::atoi(argv[++i]),0,8);
+    else if (arg == "--cloud-look" && hasValue) o.cloudLook=std::clamp(std::atoi(argv[++i]),0,9);
     else if (arg == "--clouds" && hasValue) o.clouds = std::atoi(argv[++i]);
     else if (arg == "--atmos2" && hasValue) o.atmos2 = std::atoi(argv[++i]);  // -1 never started, 0 started but OFF, 1 on (default)
-    else if (arg == "--clouds-quality" && hasValue) o.cloudQuality = std::atoi(argv[++i]);
     else if (arg == "--glare" && hasValue) o.glare = std::atoi(argv[++i]);
     else if (arg == "--shafts" && hasValue) o.shafts = std::atoi(argv[++i]);
     else if (arg == "--moonlight" && hasValue) o.moonLight = std::atoi(argv[++i]);
@@ -326,7 +334,7 @@ Options parse(int argc, char** argv) {
       o.tempoConfig.enabled = std::string_view(argv[++i]) != "off"; o.tempoModeOverride=true;
     }
     else if (arg == "--weather-force" && hasValue) {  // the Tempo panel's "Forcar estado": 1 clear, 2 overcast, 3 warm rain, 4/5 storm, 6 fog (captures; use with --atmos2 0)
-      o.tempoConfig.forced = std::clamp(std::atoi(argv[++i]), 0, 6);
+      o.tempoConfig.forced = std::clamp(std::atoi(argv[++i]), 0, 10);
       o.tempoConfig.enabled = true; o.tempoModeOverride = true;
     }
     else if (arg == "--hour" && hasValue) o.hour = std::atoi(argv[++i]);
@@ -544,6 +552,8 @@ struct Services {
     if (!o.sprites.empty() && !assets.mount(o.sprites)) fatal(std::format("Cannot mount {}", o.sprites));
     if (!o.meshes.empty() && !assets.mount(o.meshes)) fatal(std::format("Cannot mount {}", o.meshes));
     if (!o.meshesExtra.empty() && !assets.mount(o.meshesExtra)) fatal(std::format("Cannot mount {}", o.meshesExtra));
+    for (const std::string& pack : o.meshesTrees)
+      if (!assets.mount(pack)) fatal(std::format("Cannot mount {}", pack));
     // Ember's wall, door and gate textures (Cooker architecture), beside the mesh pack.
     if (!o.meshes.empty()) {
       const std::filesystem::path architecture = std::filesystem::path(o.meshes).parent_path() / "architecture.pak";
@@ -652,6 +662,144 @@ struct BootStage final : Stage {
   }
 };
 
+// The first renderer build can take a long time while the GPU driver compiles its pipelines. The
+// Vulkan window cannot present the real title loader until that build is done, so keep a lightweight
+// SDL software splash above it during this one startup phase.
+struct BootSplash {
+  SDL_Window* window = nullptr;
+  SDL_Renderer* renderer = nullptr;
+  SDL_Texture* backdrop = nullptr;
+  bool hidden = false;
+
+  BootSplash(uint32_t width, uint32_t height, int x, int y) {
+    const SDL_WindowFlags flags = SDL_WINDOW_BORDERLESS | SDL_WINDOW_NOT_FOCUSABLE |
+                                  SDL_WINDOW_HIGH_PIXEL_DENSITY;
+    window = SDL_CreateWindow("Ember Ashes - Carregando", static_cast<int>(width), static_cast<int>(height), flags);
+    if (!window) return;
+    SDL_SetWindowPosition(window, x, y);
+    renderer = SDL_CreateRenderer(window, "software");
+    if (!renderer) return;
+
+    int imageWidth = 0, imageHeight = 0;
+    stbi_uc* pixels = stbi_load("content/backdrops/title-bg-v02.jpg", &imageWidth, &imageHeight, nullptr, 4);
+    if (pixels && imageWidth > 0 && imageHeight > 0) {
+      backdrop = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_STATIC, imageWidth, imageHeight);
+      if (backdrop) SDL_UpdateTexture(backdrop, nullptr, pixels, imageWidth * 4);
+    }
+    if (pixels) stbi_image_free(pixels);
+    draw();
+  }
+
+  ~BootSplash() {
+    if (backdrop) SDL_DestroyTexture(backdrop);
+    if (renderer) SDL_DestroyRenderer(renderer);
+    if (window) SDL_DestroyWindow(window);
+  }
+
+  void syncWith(SDL_Window* owner) {
+    if (!window || !owner) return;
+    const SDL_WindowFlags ownerFlags = SDL_GetWindowFlags(owner);
+    const bool wantHidden = (ownerFlags & (SDL_WINDOW_MINIMIZED | SDL_WINDOW_HIDDEN)) != 0;
+    if (wantHidden != hidden) {
+      hidden = wantHidden;
+      if (hidden) SDL_HideWindow(window);
+      else SDL_ShowWindow(window);
+    }
+    if (!hidden) {
+      int ox = 0, oy = 0;
+      SDL_GetWindowPosition(owner, &ox, &oy);
+      SDL_SetWindowPosition(window, ox, oy);
+    }
+  }
+
+  void draw() {
+    if (hidden) return;
+    if (!renderer) return;
+    int width = 0, height = 0;
+    SDL_GetRenderOutputSize(renderer, &width, &height);
+    const float scale = std::max(1.0f, static_cast<float>(height) / 720.0f);
+    SDL_SetRenderScale(renderer, scale, scale);
+    const float logicalWidth = static_cast<float>(width) / scale;
+    const float logicalHeight = static_cast<float>(height) / scale;
+    SDL_SetRenderDrawColor(renderer, 14, 14, 14, 255);
+    SDL_RenderClear(renderer);
+    if (backdrop) {
+      const SDL_FRect target{0.0f, 0.0f, logicalWidth, logicalHeight};
+      SDL_RenderTexture(renderer, backdrop, nullptr, &target);  // not darkened (the user, 2026-12-01)
+      // The text sits on a dark band of its own, so it reads over the bright art.
+      SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
+      SDL_SetRenderDrawColor(renderer, 8, 8, 8, 190);
+      const SDL_FRect band{0.0f, logicalHeight * 0.70f, logicalWidth, logicalHeight * 0.30f};
+      SDL_RenderFillRect(renderer, &band);
+    }
+    SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE);
+    SDL_SetRenderDrawColor(renderer, 232, 213, 182, 255);
+    SDL_RenderDebugText(renderer, logicalWidth * 0.5f - 48.0f, logicalHeight * 0.72f, "EMBER ASHES");
+    SDL_SetRenderDrawColor(renderer, 184, 154, 112, 255);
+    static constexpr const char* dots[] = {".", "..", "...", ""};
+    const size_t phase = static_cast<size_t>((SDL_GetTicks() / 350u) % 4u);
+    SDL_RenderDebugText(renderer, logicalWidth * 0.5f - 88.0f, logicalHeight * 0.76f,
+                        (std::string("PREPARANDO GRAFICOS") + dots[phase]).c_str());
+    drawProgress(logicalWidth, logicalHeight);
+    SDL_RenderPresent(renderer);
+  }
+
+  // What holds the screen (the user, 2026-12-01: "eu preciso saber que processos estao travando, essa tela precisa ser
+  // informativa"): the shader the GPU driver is compiling and for how long, the slowest so far, and the programs using the
+  // processor. (SDL's debug font is plain ASCII: no accents.)
+  static std::string shaderLabel(const std::string& shader) {
+    static const std::pair<const char*, const char*> names[] = {
+        {"water.", "agua"}, {"terrain.", "terreno"}, {"ground.", "chao"}, {"resolve_panorama.", "ceu do panorama"},
+        {"resolve.", "luz e ceu"}, {"sprites", "personagens"}, {"volumetrics", "nevoa e nuvens"}, {"atmosphere.", "atmosfera"},
+        {"skyreflect", "reflexo do ceu"}, {"vfx.", "efeitos de magia"}, {"effects.", "efeitos"}, {"bloom.", "brilho"},
+        {"cull.", "recorte da cena"}, {"tonemap.", "cor final"}, {"clouds", "nuvens"}, {"cloud_", "nuvens"}};
+    for (const auto& [prefix, label] : names)
+      if (shader.rfind(prefix, 0) == 0) return std::string(label) + " (" + shader + ")";
+    return shader;
+  }
+  static std::string programLabel(const std::string& exe) {
+    if (exe.rfind("Sandbox", 0) == 0) return "o jogo (" + exe + ")";
+    if (exe == "python.exe" || exe == "pythonw.exe") return exe + " (scripts: cortes, mattes, filas)";
+    return exe;
+  }
+  void line(float logicalWidth, float y, const std::string& text) {
+    SDL_RenderDebugText(renderer, logicalWidth * 0.5f - static_cast<float>(text.size()) * 4.0f, y, text.c_str());
+  }
+  void drawProgress(float logicalWidth, float logicalHeight) {
+    const ember::startup::Snapshot s = ember::startup::snapshot();
+    const ember::startup::CpuReport cpu = ember::startup::cpuReport();
+    float y = logicalHeight * 0.76f + 22.0f;
+    SDL_SetRenderDrawColor(renderer, 232, 213, 182, 255);
+    if (!s.step.empty()) {
+      line(logicalWidth, y, std::format("Agora: a placa de video monta o shader {} - {:.0f} s", shaderLabel(s.step), s.stepMs / 1000.0));
+    } else {
+      line(logicalWidth, y, "Agora: preparando o renderizador");
+    }
+    y += 12.0f;
+    SDL_SetRenderDrawColor(renderer, 184, 154, 112, 255);
+    std::string done = std::format("Shaders prontos: {}", s.done);
+    if (s.slowMs >= 1000.0) done += std::format("   mais lento: {} {:.0f} s", shaderLabel(s.slowName), s.slowMs / 1000.0);
+    line(logicalWidth, y, done);
+    y += 12.0f;
+    if (s.stepMs >= 5000.0) {
+      line(logicalWidth, y, "Shader mudado desde a ultima abertura: a placa monta uma vez (pode levar minutos), depois fica guardado.");
+      y += 12.0f;
+    }
+    y += 8.0f;
+    if (cpu.totalPercent >= 0.0) {
+      SDL_SetRenderDrawColor(renderer, 232, 213, 182, 255);
+      line(logicalWidth, y, std::format("Processador do PC: {:.0f}% em uso", cpu.totalPercent));
+      y += 12.0f;
+      SDL_SetRenderDrawColor(renderer, 184, 154, 112, 255);
+      for (const ember::startup::CpuUse& use : cpu.top) {
+        line(logicalWidth, y, use.count > 1 ? std::format("{} x{}: {:.0f}%", programLabel(use.name), use.count, use.percent)
+                                            : std::format("{}: {:.0f}%", programLabel(use.name), use.percent));
+        y += 12.0f;
+      }
+    }
+  }
+};
+
 MapStageOptions mapOptions(const Options& o);
 // The form each hero chose on the Party screen (save.heroForms, world/HeroForms.h: Garam's): the fight opens in it unless the moon
 // forces another. The campaign and Modo teste alike.
@@ -723,6 +871,7 @@ MapStageOptions mapOptions(const Options& o) {
     m.cutsceneAuto = o.cutsceneAuto;
     m.tatica = o.tatica;
     m.spellsMenuOpen = o.spellsMenuOpen;
+    if (o.spellsMenuOpen) m.spellsMenu = true;
     m.measureSeconds = o.measureSeconds;
     m.fog = o.fog;
     m.scout = o.scout;
@@ -733,12 +882,13 @@ MapStageOptions mapOptions(const Options& o) {
     m.floorImage = o.floorImage;
     m.windFog = o.windFog;
     m.windowLight = o.windowLight;
+    m.cryptLight = o.cryptLight;
+    m.inspectLight = o.inspectLight;
     m.atmos = o.atmos;
     m.background = o.background;
     m.waterLook = o.waterLook;
     m.skyReflect = o.skyReflect;
     m.clouds = o.clouds;
-    m.cloudQuality = o.cloudQuality;
     m.cloudLook = o.cloudLook;
     m.glare = o.glare;
     m.shafts = o.shafts;
@@ -884,6 +1034,7 @@ bool Services::frame(DebugUi& ui, Renderer& renderer, Stage* stage, VkExtent2D s
   if (streamTest) streamTest->drawPanel();
   if (stage) stage->drawPanel();
   if (stage && stage->overlay) stage->overlay();
+  drawVramChip(renderer.context());  // the card's memory, in combat only and only when turned on (VramChip.h; Opções > Gráficos)
   if (curtain) curtain();
   const double uiMs = msSince(start) - assetsMs - stageMs;
   ember::stallStep("drawing the frame");
@@ -926,6 +1077,7 @@ int runCapture(const Options& o) {
     GamePrefs& prefs = gamePrefs();  // this run only: nothing written
     prefs.uiLanguage = prefs.dialogueLanguage = prefs.subtitleLanguage = o.lang;
   }
+  ember::setCombatLogEnglish(uiEnglish());
   VulkanContext context({o.validation, nullptr});
   bool passed = true;
   {
@@ -1162,6 +1314,7 @@ int runCapture(const Options& o) {
 
 int runWindow(const Options& o) {
   const auto bootStart = Clock::now();
+  ember::setCombatLogEnglish(uiEnglish());
   // Atmos 2, the living atmosphere (docs/ATMOS2.md): one planet for the whole game, stepping only with the game's clock.
   {
     auto& atmos = ember::atmos2::Service::instance();
@@ -1220,6 +1373,13 @@ int runWindow(const Options& o) {
   window.pixelSize(width, height);
   auto swapchain = std::make_unique<Swapchain>(context, width, height, true);
   DebugUi ui(context, window.handle(), Renderer::outputFormat());
+  std::unique_ptr<BootSplash> bootSplash;
+  if (titleMode) {
+    int splashWidth = 0, splashHeight = 0, splashX = 0, splashY = 0;
+    SDL_GetWindowSize(window.handle(), &splashWidth, &splashHeight);
+    SDL_GetWindowPosition(window.handle(), &splashX, &splashY);
+    bootSplash = std::make_unique<BootSplash>(static_cast<uint32_t>(splashWidth), static_cast<uint32_t>(splashHeight), splashX, splashY);
+  }
   // The renderer is built on a worker: after a shader change the driver compiles a pipeline for up to a minute
   // (water.PSMain: 30-55 s on the RX 6400; 2 ms once cached), and with the window's messages unanswered that long Windows
   // reported the game as "not responding" (AppHangB1, 2026-11-04) and the user closed it as a crash. The main thread
@@ -1233,10 +1393,16 @@ int runWindow(const Options& o) {
     bool closed = false;
     while (building.wait_for(std::chrono::milliseconds(10)) != std::future_status::ready) {
       if (!closed && !window.pumpEvents()) closed = true;
+      if (bootSplash) {
+        bootSplash->syncWith(window.handle());
+        bootSplash->draw();
+      }
     }
     rendererOwner = building.get();
     if (closed) return 0;
   }
+  bootSplash.reset();
+  if ((SDL_GetWindowFlags(window.handle()) & SDL_WINDOW_MINIMIZED) == 0) SDL_RaiseWindow(window.handle());
   Renderer& renderer = *rendererOwner;
   renderer.setUi(&ui);
   logInfo("startup: GPU ready at {:.0f} ms", bootMs());
@@ -1293,6 +1459,7 @@ int runWindow(const Options& o) {
   std::optional<TestSession> testSession;
   std::optional<TestModeStage::Screen> openTest;  // a test-mode screen to open
   bool openTestRpg = false;                       // the RPG map on the test session's save
+  bool openTestParty = false;                     // the Party menu alone (from the classic map), on the test session's save
   bool openUnderworld = false;                    // the world map opens on the Atlas do Submundo (the Underdark's exit)
   std::string openLocation;                       // the world map opens with this location's mission list (back from the Interlude: the Ruins)
   bool openSpells = false, inSpells = false;      // Teste de Magias: the spells test battle (open it / it is open)
@@ -1337,6 +1504,7 @@ int runWindow(const Options& o) {
     TestModeStage::Callbacks callbacks;
     callbacks.title = [&] { backToTitle = true; };
     callbacks.rpgMap = [&] { openTestRpg = true; };
+    callbacks.party = [&] { openTestParty = true; };
     callbacks.play = [&](const MissionEntry& m) { pending = m; };
     callbacks.spells = [&] { openSpells = true; };
     callbacks.previewElement = [&](VfxElement element, int version) {
@@ -1608,11 +1776,21 @@ int runWindow(const Options& o) {
     // The sound (audio.ts): Opções' volumes, the screen's music (GameApp's chain), delays and fades.
     {
       const GamePrefs& prefs = gamePrefs();
+      ember::setCombatLogEnglish(uiEnglish());
       AudioMixer& mixer = AudioMixer::get();
       mixer.setVolumes(prefs.music, prefs.sfx, prefs.muted);
       const Stage::Music m = stage ? stage->music() : Stage::Music{};
+      // The random encounters' playlist (GameMusic.h): a new draw when an encounter starts (the last music heard was another
+      // screen's; its briefing, loading and battle keep the one drawn) and when the drawn track has played to its end.
+      static std::string lastHeard, encounterTrack;
       if (m.file.empty() || prefs.muted) mixer.stopMusic();
-      else mixer.playMusic(m.file, m.base);
+      else if (m.file == music::kRandomEncounterPlaylist) {
+        const bool draw = lastHeard != m.file || encounterTrack.empty() ||
+                          (mixer.currentMusic() == encounterTrack && mixer.musicPlaying() && mixer.musicFinished());
+        if (draw) encounterTrack = music::randomEncounterTrack();
+        mixer.playMusic(encounterTrack, m.base, false, draw);
+      } else mixer.playMusic(m.file, m.base);
+      if (!m.file.empty() && !prefs.muted) lastHeard = m.file;
       mixer.update(dt);
     }
     if (!presented && swapchain->recreate(width, height)) renderer.resize(swapchain->extent());
@@ -1622,6 +1800,32 @@ int runWindow(const Options& o) {
     // Screen changes happen between frames, with the GPU idle: the old screen's resources go before the new one loads.
     std::optional<MapStageOptions> retry;
     if (auto* map = dynamic_cast<MapStage*>(stage.get())) {
+      // A waypoint found (MapStage: a hero reached a connector that leads on, its pop-up shown): written to the save at once, under
+      // the place the map belongs to, so the place's map list on the world map offers the waypoint's map from then on (the user,
+      // 2026-12-07: "it only opens up after the player finds it, them he can fast travel thought the map choices menu").
+      if (const std::vector<std::string> found = map->takeWaypointsFound(); !found.empty() && hasWorld) {
+        const std::string here = map->draftId();
+        std::string place;
+        for (const ember::MapLocation& l : world.locations())
+          if (std::find(l.missionIds.begin(), l.missionIds.end(), here) != l.missionIds.end()) place = l.id;
+        const auto add = [&](ember::Json& save) {
+          ember::Json& all = save["waypoints"];
+          if (!all.is_object()) all = ember::Json::object();
+          ember::Json& list = all[place];
+          if (!list.is_array()) list = ember::Json::array();
+          for (const std::string& id : found)
+            if (std::find(list.begin(), list.end(), id) == list.end()) list.push_back(id);
+        };
+        if (place.empty()) {
+          logWarn("{}: a waypoint was found, but the map belongs to no place of the world map", here);
+        } else if (testSession) {
+          add(testSession->save);
+        } else if (!playing.empty()) {
+          ember::Json save = campaign.activeSave();
+          add(save);
+          if (!campaign.saveActive(std::move(save))) logWarn("{}: the waypoint found could not be written", here);
+        }
+      }
       if (map->wantsFloor() == OverworldStage::kUnderworldExit && !pending) {
         // The Underdark of Mordávia's exit (the Misty Cave's map 4): the world map opens on the Atlas do Submundo. The campaign
         // writes the map done (a fight won first, as on any floor) and "underworldReached", so the world map's Underworld word
@@ -1749,7 +1953,17 @@ int runWindow(const Options& o) {
       });
     }
     if (preparing.valid() && preparing.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
-      const MapExportResult r = preparing.get();
+      // A failure while making the files (the PC out of memory, 2026-12-02: std::bad_alloc on unitz3 with the sprite jobs holding
+      // ~40 GB) comes back as the map's error: the game says so and returns to the map, it never closes.
+      MapExportResult r;
+      try {
+        r = preparing.get();
+      } catch (const std::bad_alloc&) {
+        r.ok = false, r.error = tr("memória do PC insuficiente: feche outros programas e tente de novo",
+                                   "not enough PC memory: close other programs and try again");
+      } catch (const std::exception& e) {
+        r.ok = false, r.error = e.what();
+      }
       if (r.ok) {
         preparingEntry->prepare = false;
         pending = std::move(preparingEntry);
@@ -1768,8 +1982,8 @@ int runWindow(const Options& o) {
       preparingEntry.reset();
     }
     if (preparing.valid()) continue;  // still making them: the curtain stays up
-    if (pending || backToTitle || openMap || openTest || openTestRpg || openSpells || openEditor) {
-      if (backToTitle || openMap || openTest || openTestRpg || openSpells || openEditor)
+    if (pending || backToTitle || openMap || openTest || openTestRpg || openTestParty || openSpells || openEditor) {
+      if (backToTitle || openMap || openTest || openTestRpg || openTestParty || openSpells || openEditor)
         ember::LightingSpellRegistry::get().clear();
       vkDeviceWaitIdle(context.device);
       stage.reset();
@@ -1783,6 +1997,7 @@ int runWindow(const Options& o) {
         spells.battleRules = "content/data/battles/aldeia015.battle.json";
         renderer.setDebugView(o.debugView);
         MapStageOptions options = mapOptions(spells);
+        options.spellsMenu = options.choicesPanel = true;
         options.spellsMenuOpen = true;
         if (pendingElementPreview) {
           options.elementPreview = static_cast<int>(pendingElementPreview->first);
@@ -1810,6 +2025,11 @@ int runWindow(const Options& o) {
       } else if (openTestRpg && testSession) {
         stage = makeTestRpg();
         curtain.open(loading::Curtain::Kind::Map, clockNow());
+      } else if (openTestParty && testSession) {
+        // The classic map's Party button: the RPG map's Party menu by itself; closed, the classic map again.
+        auto party = makeTestRpg();
+        static_cast<OverworldStage*>(party.get())->openPartyOnly([&] { openTest = TestModeStage::Screen::WorldMap; });
+        stage = std::move(party);
       } else if (pending) {
         Options mission = o;
         mission.map = pending->map.string();
@@ -1821,9 +2041,33 @@ int runWindow(const Options& o) {
         options.world = &world;  // the Mochila / Equipar of the status sheet
         playing = pending->campaignId;
         // Magias and Escolhas are Modo teste's tools: a campaign battle shows only the game (user 2026-10-16).
-        options.spellsMenu = options.choicesPanel = testSession.has_value() || playing.empty();
+        options.spellsMenu = options.choicesPanel = testSession.has_value();
         if (!playing.empty() && !testSession) applySaveHeroes(options, campaign.activeSave());
         if (testSession) applyTestHeroes(options, testSession->save);
+        if (testSession && !inEditorTest) {
+          std::random_device rd;
+          std::mt19937_64 rng(static_cast<uint64_t>(rd()) ^
+                              static_cast<uint64_t>(Clock::now().time_since_epoch().count()));
+          const int randomDay = std::uniform_int_distribution<int>(1, 365)(rng);
+          const int randomMinuteOfDay = std::uniform_int_distribution<int>(0, 1439)(rng);
+          uint32_t randomSeed = std::uniform_int_distribution<uint32_t>(1u, 0xFFFFFFFFu)(rng);
+          if (randomSeed == 0) randomSeed = 1u;
+          options.campaignMinute = static_cast<std::int64_t>(randomDay) * 1440 + randomMinuteOfDay;
+          options.campaignSubMinuteMs = 0;
+          options.gameHour = static_cast<float>(randomMinuteOfDay) / 60.0f;
+          options.tempoConfig.enabled = true;
+          options.tempoConfig.seed = randomSeed;
+          options.tempoConfig.chaos = 750;
+          options.tempoConfig.forced = 0;
+          options.tempoModeOverride = true;
+          options.tempoSeedOverride = true;
+          options.tempoChaosOverride = true;
+          auto& atmos = ember::atmos2::Service::instance();
+          if (atmos.running()) atmos.setEnabled(true);
+          logInfo("test mode random roll: day {} {:02d}:{:02d}, moon {}, tempo seed {}",
+                  randomDay, randomMinuteOfDay / 60, randomMinuteOfDay % 60,
+                  ember::campaignMoonPhase(randomDay), randomSeed);
+        }
         // The sky follows the campaign's clock (the save's hour) on every campaign map; Modo teste (classic and RPG maps alike) and the
         // editor's Testar take the map's own Hora do dia (gameHour -1; the user, 2026-10-23: "no debug o horário que estiver no mapa").
         if (!playing.empty() && !testSession) {
@@ -1889,7 +2133,7 @@ int runWindow(const Options& o) {
         if (auto* atlas = dynamic_cast<OverworldStage*>(stage.get())) atlas->showUnderworld();
       pending.reset();
       openTest.reset();
-      backToTitle = false, openMap = false, openTestRpg = false, openSpells = false, openEditor = false;
+      backToTitle = false, openMap = false, openTestRpg = false, openTestParty = false, openSpells = false, openEditor = false;
     }
   }
   if(hasCampaign) campaign.flush();

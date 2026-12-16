@@ -4,6 +4,8 @@ setlocal EnableExtensions
 set "HERE=%~dp0"
 if "%HERE:~-1%"=="\" set "HERE=%HERE:~0,-1%"
 set "ART=%~dp0build"
+rem SO o Sandbox.exe, nunca outro (o usuario, 01/12/2026: "eu quero o sandbox de sempre sem porra de versoes variadas so existe
+rem uma versao"). Nenhum agente aponta o JOGAR para uma copia com outro nome.
 set "EXE=%ART%\release\bin\Sandbox.exe"
 cd /d "%HERE%"
 
@@ -12,7 +14,54 @@ if not exist "%EXE%" (
   goto :fim
 )
 
-set "GROUND=%ART%\ground\ground-v82-farol-chao-v02.pak"
+set "GROUND=%ART%\ground\ground-v135-app-cook-v01.pak"
+if not exist "%GROUND%" set "GROUND=%ART%\ground\ground-v134-app-cook-v01.pak"
+if not exist "%GROUND%" set "GROUND=%ART%\ground\ground-v133-app-cook-v01.pak"
+if not exist "%GROUND%" set "GROUND=%ART%\ground\ground-v132-app-cook-v01.pak"
+if not exist "%GROUND%" set "GROUND=%ART%\ground\ground-v131-app-cook-v01.pak"
+if not exist "%GROUND%" set "GROUND=%ART%\ground\ground-v130-app-cook-v01.pak"
+if not exist "%GROUND%" set "GROUND=%ART%\ground\ground-v129-app-cook-v01.pak"
+if not exist "%GROUND%" set "GROUND=%ART%\ground\ground-v128-app-cook-v01.pak"
+if not exist "%GROUND%" set "GROUND=%ART%\ground\ground-v127-app-cook-v01.pak"
+if not exist "%GROUND%" set "GROUND=%ART%\ground\ground-v126-app-cook-v01.pak"
+if not exist "%GROUND%" set "GROUND=%ART%\ground\ground-v125-app-cook-v01.pak"
+if not exist "%GROUND%" set "GROUND=%ART%\ground\ground-v124-app-cook-v01.pak"
+if not exist "%GROUND%" set "GROUND=%ART%\ground\ground-v123-app-cook-v01.pak"
+if not exist "%GROUND%" set "GROUND=%ART%\ground\ground-v122-app-cook-v01.pak"
+if not exist "%GROUND%" set "GROUND=%ART%\ground\ground-v121-app-cook-v01.pak"
+if not exist "%GROUND%" set "GROUND=%ART%\ground\ground-v120-app-cook-v01.pak"
+if not exist "%GROUND%" set "GROUND=%ART%\ground\ground-v119-app-cook-v01.pak"
+if not exist "%GROUND%" set "GROUND=%ART%\ground\ground-v118-app-cook-v01.pak"
+if not exist "%GROUND%" set "GROUND=%ART%\ground\ground-v117-app-cook-v01.pak"
+if not exist "%GROUND%" set "GROUND=%ART%\ground\ground-v116-app-cook-v01.pak"
+if not exist "%GROUND%" set "GROUND=%ART%\ground\ground-v111-app-cook-v01.pak"
+if not exist "%GROUND%" set "GROUND=%ART%\ground\ground-v110-app-cook-v01.pak"
+if not exist "%GROUND%" set "GROUND=%ART%\ground\ground-v109-app-cook-v01.pak"
+if not exist "%GROUND%" set "GROUND=%ART%\ground\ground-v108-cook-tudo-v01.pak"
+if not exist "%GROUND%" set "GROUND=%ART%\ground\ground-v107-deep-ashen-panoramas-v01.pak"
+if not exist "%GROUND%" set "GROUND=%ART%\ground\ground-v105-deep-vestibule-floors-v02.pak"
+if not exist "%GROUND%" set "GROUND=%ART%\ground\ground-v104-cemetery-ceilings-v02.pak"
+if not exist "%GROUND%" set "GROUND=%ART%\ground\ground-v103-deep-vestibule-expanded-v01.pak"
+if not exist "%GROUND%" set "GROUND=%ART%\ground\ground-v102-flooded-ruins-expanded-v01.pak"
+if not exist "%GROUND%" set "GROUND=%ART%\ground\ground-v101-crypt-panorama-axes-v02.pak"
+if not exist "%GROUND%" set "GROUND=%ART%\ground\ground-v100-forgotten-crypt-expanded-v01.pak"
+if not exist "%GROUND%" set "GROUND=%ART%\ground\ground-v99-mausoleum-ancestral-v01.pak"
+if not exist "%GROUND%" set "GROUND=%ART%\ground\ground-v98-mausoleum-expanded-v01.pak"
+if not exist "%GROUND%" set "GROUND=%ART%\ground\ground-v97-ravine-pale-elevation-v01.pak"
+if not exist "%GROUND%" set "GROUND=%ART%\ground\ground-v96-elevation-families-v01.pak"
+if not exist "%GROUND%" set "GROUND=%ART%\ground\ground-v95-deep-ashen-trail-v01.pak"
+if not exist "%GROUND%" set "GROUND=%ART%\ground\ground-v94-ashen-elevation-v01.pak"
+if not exist "%GROUND%" set "GROUND=%ART%\ground\ground-v93-restored-missing-terrain.pak"
+if not exist "%GROUND%" set "GROUND=%ART%\ground\ground-v92-watchtower-foundations-ceiling.pak"
+if not exist "%GROUND%" set "GROUND=%ART%\ground\ground-v91-watchtower-underground-matched.pak"
+if not exist "%GROUND%" set "GROUND=%ART%\ground\ground-v90-watchtower-mountain-grounds.pak"
+if not exist "%GROUND%" set "GROUND=%ART%\ground\ground-v89-cemiterio-watchtower-panoramas-v01.pak"
+if not exist "%GROUND%" set "GROUND=%ART%\ground\ground-v87-watchtower-floors-v01.pak"
+if not exist "%GROUND%" set "GROUND=%ART%\ground\ground-v86-wisp18-watchtower-ceilings.pak"
+if not exist "%GROUND%" set "GROUND=%ART%\ground\ground-v85-planta-carnivora-panorama-v01.pak"
+if not exist "%GROUND%" set "GROUND=%ART%\ground\ground-v84-elysyanground.pak"
+if not exist "%GROUND%" set "GROUND=%ART%\ground\ground-v83-elysiana-testmap.pak"
+if not exist "%GROUND%" set "GROUND=%ART%\ground\ground-v82-farol-chao-v02.pak"
 if not exist "%GROUND%" set "GROUND=%ART%\ground\ground-v81-torre-madeira-v01.pak"
 if not exist "%GROUND%" set "GROUND=%ART%\ground\ground-v80-farol-panorama-alpha-v01.pak"
 if not exist "%GROUND%" set "GROUND=%ART%\ground\ground-v77-random-encounters-v01.pak"
@@ -124,7 +173,36 @@ if not exist "%MESHES%" set "MESHES=%ART%\meshes\props-v4.pak"
 if not exist "%MESHES%" set "MESHES=%ART%\meshes\props-v3.pak"
 if not exist "%MESHES%" set "MESHES=%ART%\meshes\props-v2.pak"
 if not exist "%MESHES%" set "MESHES=%ART%\meshes\props.pak"
-set "MESHES_EXTRA=%ART%\meshes\material-overhaul-v03.pak"
+set "MESHES_EXTRA=%ART%\meshes\material-overhaul-v09-without-guardian-relief-v01.pak"
+if not exist "%MESHES_EXTRA%" set "MESHES_EXTRA=%ART%\meshes\material-overhaul-v08-with-deep-vestibule-v01.pak"
+if not exist "%MESHES_EXTRA%" set "MESHES_EXTRA=%ART%\meshes\material-overhaul-v07-with-flooded-ruins-v01.pak"
+if not exist "%MESHES_EXTRA%" set "MESHES_EXTRA=%ART%\meshes\material-overhaul-v06-with-cemetery-funeral-v01.pak"
+if not exist "%MESHES_EXTRA%" set "MESHES_EXTRA=%ART%\meshes\material-overhaul-v05-with-forgotten-crypt-v01.pak"
+if not exist "%MESHES_EXTRA%" set "MESHES_EXTRA=%ART%\meshes\material-overhaul-v04-with-mausoleum-v01.pak"
+if not exist "%MESHES_EXTRA%" set "MESHES_EXTRA=%ART%\meshes\material-overhaul-v03-with-ashen-trees-v01.pak"
+set "MESHES_TREES=%ART%\meshes\ashen-trees-v01.pak"
+set "FARMLANDS_CROP_PACK="
+if exist "%ART%\meshes\status-farmlands-crops-and-horses.pak" set FARMLANDS_CROP_PACK=--meshes-trees "%ART%\meshes\status-farmlands-crops-and-horses.pak"
+set "HABLOCK_PACK="
+if exist "%ART%\meshes\status-hablock-two-eras-v01.pak" set HABLOCK_PACK=--meshes-trees "%ART%\meshes\status-hablock-two-eras-v01.pak"
+set "BASTION_PACK="
+if exist "%ART%\meshes\status-living-bastion-v02.pak" set BASTION_PACK=--meshes-trees "%ART%\meshes\status-living-bastion-v02.pak"
+set "HEARTWOOD_PACK="
+if exist "%ART%\meshes\status-heartwood-gate.pak" set HEARTWOOD_PACK=--meshes-trees "%ART%\meshes\status-heartwood-gate.pak"
+set "MUSHROOM_TREE_PACK="
+if exist "%ART%\meshes\deep-ashen-mushroom-tree-v02.pak" set MUSHROOM_TREE_PACK=--meshes-trees "%ART%\meshes\deep-ashen-mushroom-tree-v02.pak"
+if exist "%ART%\meshes\status-cemetery-props-v01.pak" set MUSHROOM_TREE_PACK=--meshes-trees "%ART%\meshes\status-cemetery-props-v01.pak"
+if exist "%ART%\meshes\status-cemetery-props-v02.pak" set MUSHROOM_TREE_PACK=--meshes-trees "%ART%\meshes\status-cemetery-props-v02.pak"
+if exist "%ART%\meshes\status-cemetery-props-v03.pak" set MUSHROOM_TREE_PACK=--meshes-trees "%ART%\meshes\status-cemetery-props-v03.pak"
+if exist "%ART%\meshes\status-cemetery-props-v04.pak" set MUSHROOM_TREE_PACK=--meshes-trees "%ART%\meshes\status-cemetery-props-v04.pak"
+if exist "%ART%\meshes\status-cemetery-props-v05.pak" set MUSHROOM_TREE_PACK=--meshes-trees "%ART%\meshes\status-cemetery-props-v05.pak"
+if exist "%ART%\meshes\status-cemetery-props-v06.pak" set MUSHROOM_TREE_PACK=--meshes-trees "%ART%\meshes\status-cemetery-props-v06.pak"
+if exist "%ART%\meshes\status-farmlands-solid-v01.pak" set MUSHROOM_TREE_PACK=--meshes-trees "%ART%\meshes\status-farmlands-solid-v01.pak"
+if exist "%ART%\meshes\status-ashen-tree-collection-v01.pak" set MUSHROOM_TREE_PACK=--meshes-trees "%ART%\meshes\status-ashen-tree-collection-v01.pak"
+if exist "%ART%\meshes\status-root-sanctuary-entrance-v01.pak" set MUSHROOM_TREE_PACK=--meshes-trees "%ART%\meshes\status-root-sanctuary-entrance-v01.pak"
+if exist "%ART%\meshes\status-root-sanctuary-interior-v01.pak" set MUSHROOM_TREE_PACK=--meshes-trees "%ART%\meshes\status-root-sanctuary-interior-v01.pak"
+if exist "%ART%\meshes\status-root-sanctuary-dungeon-v01.pak" set MUSHROOM_TREE_PACK=--meshes-trees "%ART%\meshes\status-root-sanctuary-dungeon-v01.pak"
+if exist "%ART%\meshes\status-farmlands-v5-props-v01.pak" set MUSHROOM_TREE_PACK=--meshes-trees "%ART%\meshes\status-farmlands-v5-props-v01.pak"
 rem battle.pak = o pacote de sprites atual (cada mudanca de sprite e cozinhada nele)
 rem battle-new.pak = um pacote cozinhado com o jogo aberto (o battle.pak preso): entra no lugar dele aqui e o anterior vai embora
 rem (o usuario, 2026-11-21: nada de guardar pacotes antigos; eram 54 copias, 204,6 GB)
@@ -133,7 +211,7 @@ set "SPRITES=%ART%\sprites\battle.pak"
 set "HEROES="
 if exist "%ART%\scenes\roster.json" set "HEROES=--heroes %ART%\scenes\roster.json"
 
-for %%P in ("%GROUND%" "%SPRITES%" "%MESHES%" "%MESHES_EXTRA%" "%ART%\scenes" "%HERE%\content\maps\ember" "%HERE%\content\assets" "%HERE%\content\data\battle-rules.json") do (
+for %%P in ("%GROUND%" "%SPRITES%" "%MESHES%" "%MESHES_EXTRA%" "%MESHES_TREES%" "%ART%\scenes" "%HERE%\content\maps\ember" "%HERE%\content\assets" "%HERE%\content\data\battle-rules.json") do (
   if not exist %%P (
     echo Falta %%~P
     echo Tire uma foto desta tela e mande para o Claude.
@@ -149,7 +227,9 @@ set "LOG=%HERE%\JOGAR-log.txt"
 rem TEMPORARIO (18/11/2026): o jogo anota no log o que as pecas 3D ainda esperam (Wisp Forest travada). Tirar depois.
 set "EMBER_STREAM_CHECK=1"
 echo Abrindo o Ember...
-"%EXE%" --title --ground "%GROUND%" --sprites "%SPRITES%" --meshes "%MESHES%" --meshes-extra "%MESHES_EXTRA%" --scenes "%ART%\scenes" --maps "%HERE%\content\maps\ember" --game-assets "%HERE%\content\assets" %HEROES% > "%LOG%" 2>&1
+rem Prioridade acima do normal (01/12/2026: com os cortes de sprite usando a CPU toda, o jogo ficava parado em "preparando os
+rem graficos"): o jogo passa na frente dos trabalhos de fundo enquanto esta aberto; nenhum deles para.
+start "" /B /WAIT /ABOVENORMAL "%EXE%" --title --ground "%GROUND%" --sprites "%SPRITES%" --meshes "%MESHES%" --meshes-extra "%MESHES_EXTRA%" %FARMLANDS_CROP_PACK% %HABLOCK_PACK% %BASTION_PACK% %HEARTWOOD_PACK% %MUSHROOM_TREE_PACK% --scenes "%ART%\scenes" --maps "%HERE%\content\maps\ember" --game-assets "%HERE%\content\assets" %HEROES% > "%LOG%" 2>&1
 set "RUNERR=%ERRORLEVEL%"
 if not "%RUNERR%"=="0" (
   echo.

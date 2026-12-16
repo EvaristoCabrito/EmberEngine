@@ -1,0 +1,4 @@
+C:\EmberEngineB\build\video-cut\kael-v4-idle12-presonnet\matte
+1 quadros suspeitos de 143 (1 erros)
+
+quadro 34: SUMIU 172 px em x 740-764, y 510-544, duvidoso (o vídeo não confirma)  ->  C:\EmberEngineB\build\video-cut\kael-v4-idle12-presonnet\matte\alpha-0034.png

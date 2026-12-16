@@ -1,0 +1,33 @@
+14:25:28 voss-magia-v3: comeca
+14:25:35 voss-magia-v3: 143 quadros 1920x1080 lidos
+C:\EmberEngineB\MateforU\mateforu\quadros.py:54: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\pytorch\torch\csrc\utils\tensor_numpy.cpp:219.)
+  t = torch.from_numpy(np.ascontiguousarray(a)).to(dispositivo)
+14:25:41 voss-magia-v3: fundo: volta 1 ok, livres medios 0.816
+14:25:44 voss-magia-v3: fundo: volta 2 ok, livres medios 0.802, ganho min 1.000 max 1.092
+14:25:46 voss-magia-v3: fundo: volta 3 ok, livres medios 0.802, ganho min 1.000 max 1.089
+14:25:46 voss-magia-v3: fundo: ruido mediano 1.50/255
+14:25:50 voss-magia-v3: passada 1: quadro 1/143
+14:26:28 voss-magia-v3: passada 1: quadro 11/143
+14:27:02 voss-magia-v3: passada 1: quadro 21/143
+14:27:37 voss-magia-v3: passada 1: quadro 31/143
+14:28:12 voss-magia-v3: passada 1: quadro 41/143
+14:28:46 voss-magia-v3: passada 1: quadro 51/143
+14:29:21 voss-magia-v3: passada 1: quadro 61/143
+14:29:56 voss-magia-v3: passada 1: quadro 71/143
+14:30:30 voss-magia-v3: passada 1: quadro 81/143
+14:31:04 voss-magia-v3: passada 1: quadro 91/143
+14:31:38 voss-magia-v3: passada 1: quadro 101/143
+14:32:13 voss-magia-v3: passada 1: quadro 111/143
+14:32:47 voss-magia-v3: passada 1: quadro 121/143
+14:33:21 voss-magia-v3: passada 1: quadro 131/143
+14:33:56 voss-magia-v3: passada 1: quadro 141/143
+14:34:03 voss-magia-v3: passada 1: quadro 143/143
+14:34:20 voss-magia-v3: passada 2: quadro 1/143 (0000): vizinhos 15, tempo mudou 39093 px, sumico 27 resto 0 buraco 24 transp 0
+14:38:32 voss-magia-v3: passada 2: quadro 11/143 (0010): vizinhos 20, tempo mudou 38044 px, sumico 9 resto 0 buraco 25 transp 0
+14:50:14 voss-magia-v3: passada 2: quadro 21/143 (0020): vizinhos 23, tempo mudou 38269 px, sumico 45 resto 0 buraco 26 transp 0
+forrtl: error (200): program aborting due to window-CLOSE event
+Image              PC                Routine            Line        Source             
+KERNELBASE.dll     00007FFF366179FD  Unknown               Unknown  Unknown
+KERNEL32.DLL       00007FFF382ADDA7  Unknown               Unknown  Unknown
+ntdll.dll          00007FFF38FB9C5C  Unknown               Unknown  Unknown
+^C

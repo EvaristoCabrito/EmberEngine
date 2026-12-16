@@ -194,7 +194,7 @@ class BattleStatusSheet {
     if (hooks.portraitWhole && hooks.portraitWhole(u)) boxH = 162.0f;
     const ImVec2 pa = top, pb{top.x + 108.0f, top.y + boxH};
     dl->AddRectFilled(pa, pb, IM_COL32(0, 0, 0, 255), 8.0f);
-    if (const HeroPortrait* hero = face && player ? heroPortrait(u.name) : nullptr) drawHeroPortrait(dl, *face, pa, pb, *hero, 8.0f, IM_COL32_WHITE, kStatusFaceShare, kStatusFaceAt);
+    if (const HeroPortrait* hero = face && player ? heroPortrait(u.name, u.form) : nullptr) drawHeroPortrait(dl, *face, pa, pb, *hero, 8.0f, IM_COL32_WHITE, kStatusFaceShare, kStatusFaceAt);
     else if (face) coverRounded(dl, *face, pa, pb, 8.0f, IM_COL32_WHITE, 0.5f, 0.3f);
     dl->AddRect(pa, pb, kBorder, 8.0f);
     float bottom = pb.y;
@@ -536,7 +536,7 @@ class BattleStatusSheet {
       rows.push_back({kind, about, tier, tier >= 1 && tier <= 10 ? u.spells[tier - 1] : 0});
     }
     for (SpellRow& r : rows) {
-      r.title = tr(ember::spellName(r.kind));
+      r.title = ember::spellNameIn(r.kind, en);
       r.about = ember::spellExplain(r.kind, en);
       r.note = ember::spellTrackNote(r.kind, u.level, en);
       if (r.text.empty() || r.text == r.title) r.text.clear();

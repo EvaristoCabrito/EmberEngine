@@ -48,7 +48,11 @@ class DialogScreen {
     if (!line) return true;  // a missing line closes rather than soft-locks
     // A cutscene places a compact box opposite the speaker, leaving the face and the action visible as in a tactical RPG.
     // Regular conversations keep their existing layout.
-    const float w = cutsceneSpeaker ? std::min(680.0f, std::max(1.0f, size.x - 32.0f)) : std::max(1.0f, size.x - 24.0f);
+    // Readable at any screen (the user, 2026-12-13: "não dá para ver, tudo escuro, tudo do tamanho errado"; "nem o retrato dá para
+    // entender"): every size grows with the screen's height (1080 = 1), the conversation's box a reading width at the top, the line
+    // in white, the replies in light cream on a lighter ground, the portrait large enough to see the face.
+    const float k = std::clamp(size.y / 1080.0f, 1.0f, 2.5f);
+    const float w = cutsceneSpeaker ? std::min(680.0f * k, std::max(1.0f, size.x - 32.0f)) : std::min(1180.0f * k, std::max(1.0f, size.x - 48.0f));
     bool bottom = false;
     if (cutsceneSpeaker) {
       float best = FLT_MAX, chosenX = 16.0f, chosenY = 16.0f;
@@ -65,11 +69,12 @@ class DialogScreen {
       }
       ImGui::SetNextWindowPos({chosenX, chosenY}, ImGuiCond_Always, {0.0f, bottom ? 1.0f : 0.0f});
     } else {
-      ImGui::SetNextWindowPos({size.x / 2, 0.0f}, ImGuiCond_Always, {0.5f, 0.0f});
+      ImGui::SetNextWindowPos({size.x / 2, 24.0f * k}, ImGuiCond_Always, {0.5f, 0.0f});
     }
     ImGui::SetNextWindowSize({w, 0});
     ImGui::SetNextWindowFocus();
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {20, 20});
+    const float pad = 26.0f * k;
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {pad, pad});
     ImGui::PushStyleColor(ImGuiCol_WindowBg, IM_COL32(0, 0, 0, 0));
     ImGui::PushStyleColor(ImGuiCol_Border, IM_COL32(0, 0, 0, 0));
     ImGui::Begin("##dialog", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_AlwaysAutoResize);
@@ -77,9 +82,10 @@ class DialogScreen {
     ImDrawListSplitter split;
     split.Split(dl, 2);
     split.SetCurrentChannel(dl, 1);
-    const float inner = w - 40;
+    const float inner = w - 2.0f * pad;
     const ImVec2 at = ImGui::GetCursorScreenPos();
     float textX = at.x;
+    float portraitH = 0.0f;  // the portrait's height: the box grows to hold it whole (the user, 2026-12-15: "fotos maiores que o espaço")
     // a hero speaks with THE one portrait (Portraits.h heroPortrait), whatever conversation this is; anyone else as the tree says
     const HeroPortrait* hero = heroPortrait(line->value("speaker", ""));
     const ember::Json portrait = hero ? ember::Json{{"src", "/" + hero->file}, {"framed", true}}
@@ -90,28 +96,29 @@ class DialogScreen {
       if (!src.empty() && src[0] == '/') src.erase(0, 1);
       const bool framed = portrait.value("framed", true);
       const UiImage* img = uiImage(public_ / std::filesystem::path(reinterpret_cast<const char8_t*>(src.c_str())));
-      const float pw = 80, ph = framed ? 96.0f : 80.0f;
+      const float pw = 150.0f * k, ph = framed ? 180.0f * k : 150.0f * k;
       if (img) {
         if (framed) {
           if (hero) drawHeroPortrait(dl, *img, at, {at.x + pw, at.y + ph}, *hero);
           else imageCover(dl, *img, at, {at.x + pw, at.y + ph});
-          dl->AddRect(at, {at.x + pw, at.y + ph}, IM_COL32(74, 74, 74, 255), 8, 1.0f);
+          dl->AddRect(at, {at.x + pw, at.y + ph}, IM_COL32(190, 150, 95, 200), 6, 1.5f);
         } else {
           const float k = std::min(pw / img->width, ph / img->height);
           dl->AddImage(img->texture, at, {at.x + img->width * k, at.y + img->height * k});
         }
+        portraitH = ph;
       }
-      textX += pw + 16;
+      textX += pw + 24.0f * k;
     }
     const float textW = inner - (textX - at.x);
     ImGui::SetCursorScreenPos({textX, at.y});
     ImGui::BeginGroup();
     const std::string lang = gamePrefs().dialogueLanguage;
     const std::string speaker = translated(line->value("speaker", ""), line->value("speakerTranslations", ember::Json()), lang);
-    emberKicker(dl, ImGui::GetCursorScreenPos(), 15.0f, upperUtf8(speaker).c_str());
-    ImGui::Dummy({1, 22});
-    ImGui::PushFont(uiFont(UiFont::Ui), 16.0f * gamePrefs().dialogueScale);
-    ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(240, 240, 240, 255));
+    emberKicker(dl, ImGui::GetCursorScreenPos(), 22.0f * k, upperUtf8(speaker).c_str());
+    ImGui::Dummy({1, 34.0f * k});
+    ImGui::PushFont(uiFont(UiFont::Ui), 26.0f * k * gamePrefs().dialogueScale);
+    ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(252, 249, 242, 255));
     ImGui::PushTextWrapPos(textX + textW - ImGui::GetWindowPos().x);  // window-local (the panel is centred: screen x clipped the line)
     const float textTop = ImGui::GetCursorScreenPos().y;
     const float lineH = ImGui::GetTextLineHeightWithSpacing();
@@ -119,7 +126,7 @@ class DialogScreen {
     ImGui::PopTextWrapPos();
     ImGui::PopStyleColor();
     ImGui::PopFont();
-    ImGui::Dummy({1, 12});
+    ImGui::Dummy({1, 16.0f * k});
     bool close = false;
     std::string next;
     bool advance = false;
@@ -130,17 +137,19 @@ class DialogScreen {
       for (const ember::Json& reply : replies) {
         const std::string text = translated(reply.value("text", ""), reply.value("translations", ember::Json()), lang);
         ImFont* ui = uiFont(UiFont::Ui);
-        const float th = ui->CalcTextSizeA(14.0f, FLT_MAX, textW - 24, text.c_str()).y;
-        const float h = std::max(44.0f, th + 16);
+        const float fs = 22.0f * k * gamePrefs().dialogueScale, side = 18.0f * k;
+        const float th = ui->CalcTextSizeA(fs, FLT_MAX, textW - 2.0f * side, text.c_str()).y;
+        const float h = std::max(52.0f * k, th + 22.0f * k);
         const ImVec2 p = ImGui::GetCursorScreenPos();
         ImGui::PushID(i++);
         const bool clicked = ImGui::InvisibleButton("##reply", {textW, h});
         const bool hover = ImGui::IsItemHovered();
         ImGui::PopID();
-        verticalGradient(dl, p, {p.x + textW, p.y + h}, {{0.0f, IM_COL32(35, 35, 35, 240)}, {0.55f, IM_COL32(10, 10, 10, 242)}, {1.0f, IM_COL32(26, 26, 26, 240)}});
-        dl->AddRect(p, {p.x + textW, p.y + h}, hover ? IM_COL32(226, 170, 100, 217) : IM_COL32(190, 150, 95, 128), 2);
-        dl->AddText(ui, 14.0f, {p.x + 12, p.y + (h - th) / 2}, hover ? IM_COL32(255, 224, 180, 255) : IM_COL32(226, 194, 148, 255), text.c_str(), nullptr, textW - 24);
-        ImGui::Dummy({1, 4});
+        if (hover) verticalGradient(dl, p, {p.x + textW, p.y + h}, {{0.0f, IM_COL32(92, 70, 44, 245)}, {1.0f, IM_COL32(64, 48, 30, 245)}});
+        else verticalGradient(dl, p, {p.x + textW, p.y + h}, {{0.0f, IM_COL32(58, 52, 46, 240)}, {1.0f, IM_COL32(40, 36, 32, 240)}});
+        dl->AddRect(p, {p.x + textW, p.y + h}, hover ? IM_COL32(240, 190, 120, 255) : IM_COL32(200, 160, 105, 200), 3, 1.5f);
+        dl->AddText(ui, fs, {p.x + side, p.y + (h - th) / 2}, hover ? IM_COL32(255, 240, 210, 255) : IM_COL32(244, 232, 210, 255), text.c_str(), nullptr, textW - 2.0f * side);
+        ImGui::Dummy({1, 8.0f * k});
         if (clicked) {
           if (onReply) onReply(reply);
           next = reply.value("next", ember::Json()).is_string() ? reply["next"].get<std::string>() : "";
@@ -153,10 +162,11 @@ class DialogScreen {
       // of a bar across the box.
       const bool hasNext = line->value("next", ember::Json()).is_string() && !line->value("next", "").empty();
       const float areaBottom = std::max(ImGui::GetCursorScreenPos().y, textTop + lineH + 4.0f);
-      const ImVec2 bsize{hasNext ? 104.0f : 64.0f, 30.0f};
-      const ImVec2 p{textX + textW - bsize.x, areaBottom};
+      const ImVec2 bsize{(hasNext ? 130.0f : 84.0f) * k, 40.0f * k};
+      // at the box's bottom, level with the portrait's foot (the user, 2026-12-15: "this size is fine, but move the freaking icon to the botton")
+      const ImVec2 p{textX + textW - bsize.x, std::max(areaBottom, at.y + portraitH - bsize.y)};
       ImGui::SetCursorScreenPos(p);
-      const bool buttonClicked = emberBigButton("##next", upperUtf8(hasNext ? tr("Próximo") : tr("Ok")).c_str(), p, bsize, true, 13.0f);
+      const bool buttonClicked = emberBigButton("##next", upperUtf8(hasNext ? tr("Próximo", "Next") : tr("Ok")).c_str(), p, bsize, true, 18.0f * k);
       const bool clickAnywhere = advanceRequested_;
       advanceRequested_ = false;
       if (clickAnywhere || buttonClicked) {
@@ -165,6 +175,10 @@ class DialogScreen {
       }
     }
     ImGui::EndGroup();
+    if (portraitH > 0.0f) {  // the portrait is drawn, not laid out: an empty item as tall as it makes the box hold it
+      ImGui::SetCursorScreenPos(at);
+      ImGui::Dummy({1.0f, portraitH});
+    }
     if (advance) {
       if (next.empty()) close = true;
       else line_ = next;

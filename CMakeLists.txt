@@ -24,3 +24,11 @@ add_subdirectory(engine)
 add_subdirectory(tools)
 add_subdirectory(apps/sandbox)
 add_subdirectory(apps/cooker)
+
+# The camera spec's unit tests (render/CameraMath.h; the user's spec of 2026-12-14, section 6): bin/CameraMathTests.exe
+add_executable(CameraMathTests tests/CameraMathTests.cpp)
+target_include_directories(CameraMathTests PRIVATE ${CMAKE_SOURCE_DIR}/engine)
+target_link_libraries(CameraMathTests PRIVATE glm::glm)
+if(MSVC)
+  target_compile_options(CameraMathTests PRIVATE /W4 /permissive- /utf-8)
+endif()

@@ -1,0 +1,86 @@
+{
+ "ferramenta": "MateforU/detector_alpha.py",
+ "pasta": "C:\\EmberEngineB\\build\\video-cut\\voss-ex\\cast",
+ "formato": "src+alpha",
+ "loop": false,
+ "fps": 24.0,
+ "quadros": [
+  0,
+  93
+ ],
+ "total_quadros": 94,
+ "quadros_com_erro": [
+  44,
+  54,
+  60,
+  81,
+  92
+ ],
+ "erros": [
+  {
+   "quadro": 44,
+   "tipo": "SUMIU",
+   "px": 164,
+   "caixa": [
+    734,
+    178,
+    782,
+    200
+   ],
+   "confirmado_no_video": true,
+   "arquivo_alpha": "C:\\EmberEngineB\\build\\video-cut\\voss-ex\\cast\\alpha-0044.png"
+  },
+  {
+   "quadro": 54,
+   "tipo": "SOBROU",
+   "px": 3488,
+   "caixa": [
+    712,
+    142,
+    824,
+    268
+   ],
+   "confirmado_no_video": false,
+   "arquivo_alpha": "C:\\EmberEngineB\\build\\video-cut\\voss-ex\\cast\\alpha-0054.png"
+  },
+  {
+   "quadro": 60,
+   "tipo": "SUMIU",
+   "px": 204,
+   "caixa": [
+    754,
+    180,
+    792,
+    200
+   ],
+   "confirmado_no_video": true,
+   "arquivo_alpha": "C:\\EmberEngineB\\build\\video-cut\\voss-ex\\cast\\alpha-0060.png"
+  },
+  {
+   "quadro": 81,
+   "tipo": "SUMIU",
+   "px": 188,
+   "caixa": [
+    1102,
+    700,
+    1120,
+    744
+   ],
+   "confirmado_no_video": false,
+   "arquivo_alpha": "C:\\EmberEngineB\\build\\video-cut\\voss-ex\\cast\\alpha-0081.png"
+  },
+  {
+   "quadro": 92,
+   "tipo": "SUMIU",
+   "px": 304,
+   "caixa": [
+    796,
+    704,
+    814,
+    754
+   ],
+   "confirmado_no_video": false,
+   "arquivo_alpha": "C:\\EmberEngineB\\build\\video-cut\\voss-ex\\cast\\alpha-0092.png"
+  }
+ ]
+}

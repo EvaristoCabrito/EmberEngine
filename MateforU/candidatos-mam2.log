@@ -1,0 +1,8 @@
+== kael 18:44:34
+To support symlinks on Windows, you either need to activate Developer Mode or to run Python as an administrator. In order to activate developer mode, see this article: https://docs.microsoft.com/en-us/windows/apps/get-started/enable-your-device-for-development
+  warnings.warn(message)
+the effective callable and use '_partial_: true' instead. Direct
+functools.partial targets will become an error in Hydra 1.5.
+  model = instantiate(config, _convert_="all")
+fim kael 18:57:11
+== lobo 18:57:11

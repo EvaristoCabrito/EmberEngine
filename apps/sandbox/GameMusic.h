@@ -8,8 +8,12 @@
 
 #include <filesystem>
 #include <fstream>
+#include <algorithm>
+#include <cctype>
 #include <map>
+#include <random>
 #include <string>
+#include <vector>
 
 #include <nlohmann/json.hpp>
 
@@ -17,6 +21,35 @@
 #include "Stage.h"
 
 namespace ember::music {
+
+// Every random encounter plays a random track from content/music/random-encounters (the user, 2026-12-09: "a random playlist for
+// them, with random encounter only tracks", "really random", "when its over, it plays something else random instead of a repeat").
+// A screen names the playlist by this name; the game loop swaps in the track drawn: a fresh draw on each new encounter (its briefing
+// and battle keep the same one) and another when a track ends. The folder is read on every refill, so a file put there joins the draw.
+inline constexpr const char* kRandomEncounterPlaylist = "@randomEncounterPlaylist";
+inline const std::filesystem::path kRandomEncounterFolder = "content/music/random-encounters";
+
+// A shuffled bag: every track plays once before any repeats, and never the same one twice in a row (not even across a reshuffle).
+inline std::string randomEncounterTrack() {
+  static std::vector<std::string> bag;
+  static std::string last;
+  static std::mt19937 rng{std::random_device{}()};
+  if (bag.empty()) {
+    std::error_code ec;
+    for (const auto& e : std::filesystem::directory_iterator(kRandomEncounterFolder, ec)) {
+      std::string ext = e.path().extension().string();
+      for (char& c : ext) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+      if (e.is_regular_file() && (ext == ".mp3" || ext == ".wav" || ext == ".ogg"))
+        bag.push_back("random-encounters/" + std::string(reinterpret_cast<const char*>(e.path().filename().u8string().c_str())));
+    }
+    if (bag.empty()) return "RandomEncounter-The Fall 13 Concrete - usesuno.com-Balanced-Medium (1).mp3";  // the folder is gone
+    std::shuffle(bag.begin(), bag.end(), rng);
+    if (bag.size() > 1 && bag.back() == last) std::swap(bag.back(), bag.front());  // drawn from the back
+  }
+  last = bag.back();
+  bag.pop_back();
+  return last;
+}
 
 // audio.ts getTrack: each theme's file under game/MUSIC and its base volume.
 inline Stage::Music theme(const std::string& name) {
@@ -34,12 +67,12 @@ inline Stage::Music theme(const std::string& name) {
   if (name == "ashenForest") return {"New Claude Melisma Free 04 - AshenForest-Balanced-High.mp3", 0.4f};  // EmberEngine's own (content/music)
   if (name == "watchtower") return {"OldTowwerDrone  trax 4 Persona 884-Balanced-High.mp3", 0.4f};  // EmberEngine's own (content/music)
   if (name == "lighthouse") return {"LightHouseThe Fall Up G - usesuno.com-Balanced-Medium.mp3", 0.4f};  // EmberEngine's own (content/music)
-  if (name == "randomEncounter") return {"RandomEncounter-The Fall 13 Concrete - usesuno.com-Balanced-Medium (1).mp3", 0.4f};  // EmberEngine's own (content/music)
+  if (name == "randomEncounter") return {kRandomEncounterPlaylist, 0.4f};  // the shuffled playlist (randomEncounterTrack below)
   return {"LANDR-Absolute Mental Descruction umn3 10 (3)-Balanced-High.mp3", 0.4f};  // "early"
 }
 
-// Every cemetery map (the user, 2026-10-18): its id starts with "cemiterio" (cemiterio-esquecidos, -cripta, -mausoleu, ...).
-inline bool isCemetery(const std::string& id) { return id.starts_with("cemiterio"); }
+// Every cemetery map: the Portuguese ids and the English Part II / deep crypt ids share the first cemetery's theme.
+inline bool isCemetery(const std::string& id) { return id.starts_with("cemiterio") || id.starts_with("cemetery-ground"); }
 // Every Ashen Forest map (the user, 2026-10-22: "wire it for the Ashen forest Maps"): Ashen Forest Crossing and the Deep Ashen
 // region (deep-ashen-forest, -ravine, -root-sanctuary, ...).
 inline bool isAshenForest(const std::string& id) { return id.starts_with("ashen-forest") || id.starts_with("deep-ashen"); }

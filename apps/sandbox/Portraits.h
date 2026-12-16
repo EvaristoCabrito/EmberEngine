@@ -30,21 +30,32 @@ struct HeroPortrait {
 // How a measured face is framed: its height this share of the box's, its centre this far down the box (Neera's approved framing in
 // the world map's 5:6 box: face 0.32 of the height, centre at 0.34).
 inline constexpr float kPortraitFaceShare = 0.32f, kPortraitFaceAt = 0.34f;
-inline const HeroPortrait* heroPortrait(const std::string& name) {
+// `form` (world/HeroForms.h, BattleUnit::form): the form's own portrait when the hero's entry has one under "forms" (Garam's werewolf
+// and wolves; the user, 2026-12-09: "diferent profile pictures for him for each form instead of always his human portrait"), else
+// the hero's own.
+inline const HeroPortrait* heroPortrait(const std::string& name, const std::string& form = {}) {
   static const std::map<std::string, HeroPortrait> table = [] {
     std::map<std::string, HeroPortrait> out;
     std::ifstream in("content/hero-portraits.json", std::ios::binary);
     const ember::Json j = in ? ember::Json::parse(in, nullptr, false) : ember::Json();
+    const auto read = [](const ember::Json& e) {
+      HeroPortrait p{e["file"].get<std::string>(), e.value("anchorY", 0.0f)};
+      if (e.contains("face") && e["face"].is_array() && e["face"].size() == 3)
+        p.faceX = e["face"][0].get<float>(), p.faceY = e["face"][1].get<float>(), p.faceH = e["face"][2].get<float>();
+      return p;
+    };
     if (j.is_object() && j.contains("heroes") && j["heroes"].is_object())
       for (const auto& [hero, e] : j["heroes"].items())
         if (e.is_object() && e.contains("file") && e["file"].is_string()) {
-          HeroPortrait p{e["file"].get<std::string>(), e.value("anchorY", 0.0f)};
-          if (e.contains("face") && e["face"].is_array() && e["face"].size() == 3)
-            p.faceX = e["face"][0].get<float>(), p.faceY = e["face"][1].get<float>(), p.faceH = e["face"][2].get<float>();
-          out[speakerKey(hero)] = p;
+          out[speakerKey(hero)] = read(e);
+          if (e.contains("forms") && e["forms"].is_object())
+            for (const auto& [form, f] : e["forms"].items())
+              if (f.is_object() && f.contains("file") && f["file"].is_string()) out[speakerKey(hero) + "#" + form] = read(f);
         }
     return out;
   }();
+  if (!form.empty())
+    if (const auto f = table.find(speakerKey(name) + "#" + form); f != table.end()) return &f->second;
   const auto it = table.find(speakerKey(name));
   return it == table.end() ? nullptr : &it->second;
 }
@@ -102,9 +113,9 @@ inline const ember::Json& portraitTable() {
   }();
   return table;
 }
-inline ember::Json unitPortrait(const std::string& name, const std::string& sprite) {
-  // a hero, by name: THE hero portrait (content/hero-portraits.json), on every screen and in every conversation
-  if (const HeroPortrait* hero = heroPortrait(name)) return {{"src", "/" + hero->file}, {"framed", true}};
+inline ember::Json unitPortrait(const std::string& name, const std::string& sprite, const std::string& form = {}) {
+  // a hero, by name: THE hero portrait (content/hero-portraits.json), on every screen and in every conversation (its form's in a fight)
+  if (const HeroPortrait* hero = heroPortrait(name, form)) return {{"src", "/" + hero->file}, {"framed", true}};
   const ember::Json& table = portraitTable();
   const std::string key = speakerKey(name);
   if (key == "vargan" && table.contains("vargan")) return table["vargan"];
@@ -114,8 +125,8 @@ inline ember::Json unitPortrait(const std::string& name, const std::string& spri
   return {{"src", "/game/sprites/" + s + "/1.png"}, {"framed", false}};  // assets.ts portraitFor's fallback
 }
 // unitPortrait's file under the art folder (its '/' and any "?v=N" off).
-inline std::string unitPortraitFile(const std::string& name, const std::string& sprite) {
-  std::string src = unitPortrait(name, sprite).value("src", "");
+inline std::string unitPortraitFile(const std::string& name, const std::string& sprite, const std::string& form = {}) {
+  std::string src = unitPortrait(name, sprite, form).value("src", "");
   if (const size_t q = src.find('?'); q != std::string::npos) src.resize(q);
   if (!src.empty() && src.front() == '/') src.erase(0, 1);
   return src;

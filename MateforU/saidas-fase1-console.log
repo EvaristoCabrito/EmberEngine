@@ -1,0 +1,122 @@
+04:43:30 esperando a vez do matte (heavy_turn)
+04:43 AM waiting for the heavy turn: the status app's line: not its turn yet (matte line, the order set on the page)
+06:37 AM waiting for the heavy turn: one matte at a time: 254 arrived before it (MC armas + junção: vossex, 34 [voss-ex\34], 143 quadros (Vid, MC corpo MatAnyone 2: Vespera V3, turnwalk [vespera-v3\turnw, MC corpo MatAnyone 2: Vespera, hit [vespera-r\hit], 94 quadr)
+06:38 AM waiting for the heavy turn: the status app's line: not its turn yet (matte line, the order set on the page)
+07:18 AM waiting for the heavy turn: one matte at a time: 251 arrived before it (MC armas + junção: vossex, 34 [voss-ex\34], 143 quadros (Vid, MC corpo MatAnyone 2: Vespera V3, turnwalk [vespera-v3\turnw, MC corpo MatAnyone 2: Vespera, hit [vespera-r\hit], 94 quadr)
+07:18 AM waiting for the heavy turn: the status app's line: not its turn yet (matte line, the order set on the page)
+08:23 AM waiting for the heavy turn: one matte at a time: 251 arrived before it (MC armas + junção: vossex, 34 [voss-ex\34], 143 quadros (Vid, MC corpo MatAnyone 2: Vespera V3, turnwalk [vespera-v3\turnw, MC corpo MatAnyone 2: Vespera, hit [vespera-r\hit], 94 quadr)
+08:23 AM waiting for the heavy turn: the status app's line: not its turn yet (matte line, the order set on the page)
+08:58 AM waiting for the heavy turn: one matte at a time: 251 arrived before it (MC armas + junção: vossex, 34 [voss-ex\34], 143 quadros (Vid, MC corpo MatAnyone 2: Vespera V3, turnwalk [vespera-v3\turnw, MC corpo MatAnyone 2: Vespera, hit [vespera-r\hit], 94 quadr)
+08:58 AM waiting for the heavy turn: the status app's line: not its turn yet (matte line, the order set on the page)
+11:17 AM heavy turn: going
+11:17:52 vez do matte recebida
+11:17:55 kael-idle: comeca
+11:18:01 kael-idle: 143 quadros 1920x1080 lidos
+C:\EmberEngineB\MateforU\mateforu\quadros.py:54: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\pytorch\torch\csrc\utils\tensor_numpy.cpp:219.)
+  t = torch.from_numpy(np.ascontiguousarray(a)).to(dispositivo)
+11:18:05 kael-idle: fundo: volta 1 ok, livres medios 0.806
+11:18:09 kael-idle: fundo: volta 2 ok, livres medios 0.813, ganho min 0.995 max 1.000
+11:18:11 kael-idle: fundo: volta 3 ok, livres medios 0.817, ganho min 0.995 max 1.000
+11:18:11 kael-idle: fundo: ruido mediano 1.50/255
+11:18:15 kael-idle: passada 1: quadro 1/143
+11:18:48 kael-idle: passada 1: quadro 11/143
+11:19:20 kael-idle: passada 1: quadro 21/143
+11:19:52 kael-idle: passada 1: quadro 31/143
+11:20:25 kael-idle: passada 1: quadro 41/143
+11:20:57 kael-idle: passada 1: quadro 51/143
+11:21:29 kael-idle: passada 1: quadro 61/143
+11:22:02 kael-idle: passada 1: quadro 71/143
+11:22:35 kael-idle: passada 1: quadro 81/143
+11:23:08 kael-idle: passada 1: quadro 91/143
+11:23:43 kael-idle: passada 1: quadro 101/143
+11:24:30 kael-idle: passada 1: quadro 111/143
+11:25:12 kael-idle: passada 1: quadro 121/143
+11:25:46 kael-idle: passada 1: quadro 131/143
+11:26:18 kael-idle: passada 1: quadro 141/143
+11:26:25 kael-idle: passada 1: quadro 143/143
+11:26:31 kael-idle: passada 2: quadro 1/143 (0000): vizinhos 15, tempo mudou 4012 px, sumico 0 resto 0 buraco 0
+11:27:15 kael-idle: passada 2: quadro 11/143 (0010): vizinhos 19, tempo mudou 3763 px, sumico 0 resto 0 buraco 0
+11:28:13 kael-idle: passada 2: quadro 21/143 (0020): vizinhos 14, tempo mudou 3607 px, sumico 0 resto 0 buraco 0
+11:29:12 kael-idle: passada 2: quadro 31/143 (0030): vizinhos 9, tempo mudou 4079 px, sumico 0 resto 0 buraco 0
+11:30:07 kael-idle: passada 2: quadro 41/143 (0040): vizinhos 5, tempo mudou 5671 px, sumico 0 resto 0 buraco 0
+11:31:02 kael-idle: passada 2: quadro 51/143 (0050): vizinhos 9, tempo mudou 3555 px, sumico 0 resto 0 buraco 0
+11:31:55 kael-idle: passada 2: quadro 61/143 (0060): vizinhos 9, tempo mudou 5937 px, sumico 0 resto 0 buraco 0
+11:32:52 kael-idle: passada 2: quadro 71/143 (0070): vizinhos 16, tempo mudou 5728 px, sumico 0 resto 0 buraco 0
+11:33:54 kael-idle: passada 2: quadro 81/143 (0080): vizinhos 10, tempo mudou 5870 px, sumico 0 resto 0 buraco 0
+11:34:56 kael-idle: passada 2: quadro 91/143 (0090): vizinhos 9, tempo mudou 5421 px, sumico 0 resto 0 buraco 0
+11:35:52 kael-idle: passada 2: quadro 101/143 (0100): vizinhos 13, tempo mudou 4255 px, sumico 0 resto 0 buraco 0
+11:36:52 kael-idle: passada 2: quadro 111/143 (0110): vizinhos 17, tempo mudou 6473 px, sumico 0 resto 0 buraco 0
+11:37:46 kael-idle: passada 2: quadro 121/143 (0120): vizinhos 15, tempo mudou 5961 px, sumico 0 resto 0 buraco 0
+11:38:43 kael-idle: passada 2: quadro 131/143 (0130): vizinhos 14, tempo mudou 7608 px, sumico 0 resto 0 buraco 0
+11:39:25 kael-idle: passada 2: quadro 141/143 (0140): vizinhos 14, tempo mudou 6868 px, sumico 0 resto 0 buraco 0
+11:39:31 kael-idle: passada 2: quadro 143/143 (0142): vizinhos 14, tempo mudou 6715 px, sumico 0 resto 0 buraco 9
+11:39:33 kael-idle: fim: 143/143 quadros aprovados, clipe aprovado, 1297.9 s
+11:39:33 lobo-garam-a-garras: comeca
+11:39:35 lobo-garam-a-garras: 94 quadros 1920x1080 lidos
+11:39:37 lobo-garam-a-garras: fundo: volta 1 ok, livres medios 0.798
+11:39:39 lobo-garam-a-garras: fundo: volta 2 ok, livres medios 0.779, ganho min 1.000 max 1.000
+11:39:40 lobo-garam-a-garras: fundo: volta 3 ok, livres medios 0.776, ganho min 1.000 max 1.000
+11:39:40 lobo-garam-a-garras: fundo: ruido mediano 1.50/255
+11:39:43 lobo-garam-a-garras: passada 1: quadro 1/94
+11:40:15 lobo-garam-a-garras: passada 1: quadro 11/94
+11:40:47 lobo-garam-a-garras: passada 1: quadro 21/94
+11:41:18 lobo-garam-a-garras: passada 1: quadro 31/94
+11:41:51 lobo-garam-a-garras: passada 1: quadro 41/94
+11:42:23 lobo-garam-a-garras: passada 1: quadro 51/94
+11:42:56 lobo-garam-a-garras: passada 1: quadro 61/94
+11:43:29 lobo-garam-a-garras: passada 1: quadro 71/94
+11:44:07 lobo-garam-a-garras: passada 1: quadro 81/94
+11:44:49 lobo-garam-a-garras: passada 1: quadro 91/94
+11:45:03 lobo-garam-a-garras: passada 1: quadro 94/94
+11:45:09 lobo-garam-a-garras: passada 2: quadro 1/94 (0000): vizinhos 10, tempo mudou 12880 px, sumico 0 resto 0 buraco 0
+11:45:58 lobo-garam-a-garras: passada 2: quadro 11/94 (0010): vizinhos 13, tempo mudou 8938 px, sumico 0 resto 0 buraco 0
+11:46:55 lobo-garam-a-garras: passada 2: quadro 21/94 (0020): vizinhos 5, tempo mudou 1983 px, sumico 0 resto 0 buraco 0
+11:47:53 lobo-garam-a-garras: passada 2: quadro 31/94 (0030): vizinhos 5, tempo mudou 2060 px, sumico 0 resto 0 buraco 0
+11:48:51 lobo-garam-a-garras: passada 2: quadro 41/94 (0040): vizinhos 3, tempo mudou 2640 px, sumico 0 resto 0 buraco 30
+11:49:50 lobo-garam-a-garras: passada 2: quadro 51/94 (0050): vizinhos 10, tempo mudou 11514 px, sumico 0 resto 0 buraco 0
+11:50:48 lobo-garam-a-garras: passada 2: quadro 61/94 (0060): vizinhos 4, tempo mudou 3032 px, sumico 0 resto 0 buraco 0
+11:51:46 lobo-garam-a-garras: passada 2: quadro 71/94 (0070): vizinhos 8, tempo mudou 5884 px, sumico 0 resto 0 buraco 0
+11:52:45 lobo-garam-a-garras: passada 2: quadro 81/94 (0080): vizinhos 14, tempo mudou 5645 px, sumico 0 resto 0 buraco 0
+11:53:32 lobo-garam-a-garras: passada 2: quadro 91/94 (0090): vizinhos 13, tempo mudou 37810 px, sumico 0 resto 0 buraco 0
+11:53:42 lobo-garam-a-garras: passada 2: quadro 94/94 (0093): vizinhos 13, tempo mudou 35914 px, sumico 0 resto 0 buraco 0
+11:53:44 lobo-garam-a-garras: fim: 94/94 quadros aprovados, clipe aprovado, 850.3 s
+11:53:44 voss-magia-v3: comeca
+11:53:46 voss-magia-v3: 143 quadros 1920x1080 lidos
+11:53:50 voss-magia-v3: fundo: volta 1 ok, livres medios 0.816
+11:53:52 voss-magia-v3: fundo: volta 2 ok, livres medios 0.802, ganho min 1.000 max 1.092
+11:53:54 voss-magia-v3: fundo: volta 3 ok, livres medios 0.802, ganho min 1.000 max 1.089
+11:53:54 voss-magia-v3: fundo: ruido mediano 1.50/255
+11:53:58 voss-magia-v3: passada 1: quadro 1/143
+11:54:30 voss-magia-v3: passada 1: quadro 11/143
+11:55:03 voss-magia-v3: passada 1: quadro 21/143
+11:55:36 voss-magia-v3: passada 1: quadro 31/143
+11:56:09 voss-magia-v3: passada 1: quadro 41/143
+11:56:42 voss-magia-v3: passada 1: quadro 51/143
+11:57:15 voss-magia-v3: passada 1: quadro 61/143
+11:57:48 voss-magia-v3: passada 1: quadro 71/143
+11:58:20 voss-magia-v3: passada 1: quadro 81/143
+11:58:53 voss-magia-v3: passada 1: quadro 91/143
+11:59:26 voss-magia-v3: passada 1: quadro 101/143
+11:59:58 voss-magia-v3: passada 1: quadro 111/143
+12:00:39 voss-magia-v3: passada 1: quadro 121/143
+12:01:11 voss-magia-v3: passada 1: quadro 131/143
+12:01:51 voss-magia-v3: passada 1: quadro 141/143
+12:01:58 voss-magia-v3: passada 1: quadro 143/143
+12:02:03 voss-magia-v3: passada 2: quadro 1/143 (0000): vizinhos 15, tempo mudou 4162 px, sumico 0 resto 0 buraco 24
+12:03:01 voss-magia-v3: passada 2: quadro 11/143 (0010): vizinhos 25, tempo mudou 4466 px, sumico 0 resto 0 buraco 31
+12:04:06 voss-magia-v3: passada 2: quadro 21/143 (0020): vizinhos 30, tempo mudou 2356 px, sumico 0 resto 0 buraco 0
+12:05:21 voss-magia-v3: passada 2: quadro 31/143 (0030): vizinhos 30, tempo mudou 2631 px, sumico 0 resto 0 buraco 0
+12:06:29 voss-magia-v3: passada 2: quadro 41/143 (0040): vizinhos 23, tempo mudou 5913 px, sumico 0 resto 0 buraco 0
+12:07:26 voss-magia-v3: passada 2: quadro 51/143 (0050): vizinhos 8, tempo mudou 5024 px, sumico 0 resto 0 buraco 0
+12:08:22 voss-magia-v3: passada 2: quadro 61/143 (0060): vizinhos 4, tempo mudou 2346 px, sumico 0 resto 0 buraco 0
+12:09:18 voss-magia-v3: passada 2: quadro 71/143 (0070): vizinhos 0, tempo mudou 0 px, sumico 0 resto 0 buraco 0
+12:10:17 voss-magia-v3: passada 2: quadro 81/143 (0080): vizinhos 4, tempo mudou 620 px, sumico 0 resto 0 buraco 0
+12:11:16 voss-magia-v3: passada 2: quadro 91/143 (0090): vizinhos 23, tempo mudou 2169 px, sumico 0 resto 0 buraco 9
+12:12:16 voss-magia-v3: passada 2: quadro 101/143 (0100): vizinhos 30, tempo mudou 2991 px, sumico 0 resto 0 buraco 0
+12:13:14 voss-magia-v3: passada 2: quadro 111/143 (0110): vizinhos 30, tempo mudou 2086 px, sumico 0 resto 0 buraco 0
+12:14:11 voss-magia-v3: passada 2: quadro 121/143 (0120): vizinhos 30, tempo mudou 2392 px, sumico 0 resto 0 buraco 0
+12:15:08 voss-magia-v3: passada 2: quadro 131/143 (0130): vizinhos 27, tempo mudou 2489 px, sumico 0 resto 0 buraco 12
+12:15:52 voss-magia-v3: passada 2: quadro 141/143 (0140): vizinhos 17, tempo mudou 2841 px, sumico 0 resto 0 buraco 0
+12:15:58 voss-magia-v3: passada 2: quadro 143/143 (0142): vizinhos 15, tempo mudou 2591 px, sumico 0 resto 0 buraco 0
+12:16:01 voss-magia-v3: fim: 135/143 quadros aprovados, clipe revisar, 1337.2 s
+12:16:01 FIM

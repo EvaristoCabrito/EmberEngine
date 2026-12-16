@@ -1,0 +1,3 @@
+C:\EmberEngineB\build\video-cut\remake-zero\teste-partes\garam\idle-v2-junto
+0 quadros suspeitos de 143 (0 erros)
+

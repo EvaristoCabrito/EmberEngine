@@ -63,6 +63,7 @@ struct GamePrefs {
   //   "profundidade" it follows across the screen and lets the depth play (the unit goes away / comes nearer);
   //   "travelling"   the new one, the default ("tudo entra ligado"): it swings behind the walker's shoulder and looks down its way,
   //                  low, as the shots at range do, and gives the player's view back when the walk ends.
+  bool combatCinematicCamera = true;  // Opções > Gráficos: automatic combat framing, independent of walk style.
   std::string cameraType = "travelling";
   static constexpr const char* kCameraTypes[4] = {"original", "segue", "profundidade", "travelling"};
   static int cameraTypeIndex(const std::string& v) {
@@ -70,10 +71,24 @@ struct GamePrefs {
       if (v == kCameraTypes[i]) return i;
     return 3;
   }
-  // Opções > Gráficos > Giro da câmera em paradas (the user, 2026-11-26: "eu simplesmente não sei se eu gosto ou não dos 30 graus
-  // até alguém me dar a gloriosa oportunidade de testar"): ON, the turn buttons go 30 degrees a press and a turn by hand comes to
-  // rest on the nearest 30; OFF, 15 degrees a press and free by hand. ON by default (the user, 2026-11-26: "tudo entra ligado").
-  bool cameraTurnStops = true;
+  // Opções > Gráficos > Normal maps (the user, 2026-11-30: "add the choice to turn normal maps on and off in the choices menu"):
+  // ON, a sprite whose art came with a normal map (its "<clip>~n" twin, e.g. the Chain-Bound Penitent) is lit pixel by pixel with
+  // it; OFF, every card lit as before, by its one tilted normal. Taken every frame (MapStage::addCard). ON by default.
+  bool normalMaps = true;
+  // The video card's memory chip at the top of the screen (VramChip.h; the user, 2026-12-10): shown, and open (the numbers) or
+  // closed (the small "VRAM" label; a click on it switches). Opções > Gráficos turns it off.
+  // In combat only, never on every screen (the user, 2026-12-11: "EU NAO QUERO ESSE MERDA EM TODAS AS TELAS DO JOGO É PARA ALGO QUE
+  // ABRE E FECHA", "SÓ NO COMBATE PARA EU TER IDEIA DO ORÇAMENTO"); ON by default there ("eu quero ver o tempo todo para saber o que
+  // está acontecendo com o cache"); its X closes it, the Choices panel's top turns it back on (never Opções: the player's). Saved as "vramChipShown" (old "vramChip" ignored).
+  bool vramChip = true, vramChipOpen = true;
+  // Where the player left the windows that can be dragged (the user, 2026-12-10: "I need to be able to move around all GPU stats ...
+  // they are at a very awkward place"): name -> [x, y] in window pixels (savedWindowAt / keepWindowAt). A window not in it opens at
+  // its own place.
+  nlohmann::json windows = nlohmann::json::object();
+  // The Escolhas panel's "Aplicar" (the user, 2026-12-08: "o menu choices deveria ter um botão de aplicar as mudanças como trocar de
+  // nuvens e de sol"; "e para gravar só quando eu pedir para aplicar"): the panel's looks as they were when Aplicar was pressed
+  // (MapStage applyChoices / saveChoices), the game's default from then on. Written only by that button.
+  nlohmann::json choices = nlohmann::json::object();
 
   // Personagens / Invocações / Inimigos, in the menu's order (EmberMenus): "cine-media" / "cine-leve" = Cinemática Média / Leve
   // (the user, 2026-11-21): every frame at ~610 px of figure, Leve that held at half (MapStage ArtTier).
@@ -122,7 +137,11 @@ struct GamePrefs {
     else p.enemies = p.characters == "extra" ? "leve" : p.characters;
     p.partyLight = j.value("partyLight", p.partyLight);
     p.cameraType = kCameraTypes[cameraTypeIndex(j.value("cameraType", p.cameraType))];
-    p.cameraTurnStops = j.value("cameraTurnStops", p.cameraTurnStops);
+    p.combatCinematicCamera = j.value("combatCinematicCamera", p.combatCinematicCamera);
+    p.normalMaps = j.value("normalMaps", p.normalMaps);
+    p.vramChip = j.value("vramChipShown", p.vramChip), p.vramChipOpen = j.value("vramChipOpen", p.vramChipOpen);
+    if (const auto it = j.find("choices"); it != j.end() && it->is_object()) p.choices = *it;
+    if (const auto it = j.find("windows"); it != j.end() && it->is_object()) p.windows = *it;
     const std::string tex = j.value("meshTextures", std::string());
     if (tex == "alta" || tex == "media" || tex == "leve" || tex == "extra") p.textures3d = tex;
     else if (j.value("textures3d", std::string()) == "leve") p.textures3d = "media";
@@ -134,7 +153,8 @@ struct GamePrefs {
                               {"dialogueLanguage", dialogueLanguage}, {"subtitleLanguage", subtitleLanguage},
                               {"subtitles", subtitles},   {"dialogueScale", dialogueScale},     {"characterArt", characters},
                               {"summonArt", summons},     {"enemyArt", enemies},                {"partyLight", partyLight}, {"meshTextures", textures3d},
-                              {"cameraType", cameraType}, {"cameraTurnStops", cameraTurnStops}};
+                              {"combatCinematicCamera", combatCinematicCamera}, {"cameraType", cameraType}, {"normalMaps", normalMaps}, {"vramChipShown", vramChip},{"vramChipOpen", vramChipOpen},
+                              {"choices", choices}, {"windows", windows}};
     std::error_code ec;
     std::filesystem::create_directories(path().parent_path(), ec);
     const std::filesystem::path tmp = path().string() + ".tmp";
@@ -144,6 +164,7 @@ struct GamePrefs {
       out << j.dump(1);
       if (!out) return false;
     }
+    std::filesystem::remove(path(), ec);
     std::filesystem::rename(tmp, path(), ec);
     return !ec;
   }
@@ -152,6 +173,27 @@ struct GamePrefs {
 inline GamePrefs& gamePrefs() {
   static GamePrefs prefs = GamePrefs::load();
   return prefs;
+}
+
+// A dragged window's saved place (GamePrefs::windows), kept on the screen: false = none saved, the window opens at its own place.
+inline bool savedWindowAt(const char* name, float screenW, float screenH, float& x, float& y) {
+  const nlohmann::json& w = gamePrefs().windows;
+  const auto it = w.find(name);
+  if (it == w.end() || !it->is_array() || it->size() != 2 || !(*it)[0].is_number() || !(*it)[1].is_number()) return false;
+  x = std::clamp((*it)[0].get<float>(), 0.0f, std::max(screenW - 40.0f, 0.0f));
+  y = std::clamp((*it)[1].get<float>(), 0.0f, std::max(screenH - 20.0f, 0.0f));
+  return true;
+}
+// Saves where a window stands once the player let go of it (`held`: the mouse still down) and only when it moved.
+inline void keepWindowAt(const char* name, float x, float y, bool held) {
+  if (held) return;
+  GamePrefs& prefs = gamePrefs();
+  const auto it = prefs.windows.find(name);
+  if (it != prefs.windows.end() && it->is_array() && it->size() == 2 && (*it)[0].is_number() && (*it)[1].is_number() &&
+      std::abs((*it)[0].get<float>() - x) < 0.5f && std::abs((*it)[1].get<float>() - y) < 0.5f)
+    return;
+  prefs.windows[name] = {std::round(x), std::round(y)};
+  prefs.save();
 }
 
 // --- the interface's language (gamePreferences.ts uiText / translatedText) ----------------------------------------------

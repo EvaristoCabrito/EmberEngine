@@ -1,0 +1,8 @@
+C:\EmberEngineB\build\video-cut\voss-ex\cast
+5 quadros suspeitos de 94 (5 erros)
+
+quadro 44: SUMIU 164 px em x 734-782, y 178-200, confirmado no vídeo  ->  C:\EmberEngineB\build\video-cut\voss-ex\cast\alpha-0044.png
+quadro 54: SOBROU 3488 px em x 712-824, y 142-268, duvidoso (o vídeo não confirma)  ->  C:\EmberEngineB\build\video-cut\voss-ex\cast\alpha-0054.png
+quadro 60: SUMIU 204 px em x 754-792, y 180-200, confirmado no vídeo  ->  C:\EmberEngineB\build\video-cut\voss-ex\cast\alpha-0060.png
+quadro 81: SUMIU 188 px em x 1102-1120, y 700-744, duvidoso (o vídeo não confirma)  ->  C:\EmberEngineB\build\video-cut\voss-ex\cast\alpha-0081.png
+quadro 92: SUMIU 304 px em x 796-814, y 704-754, duvidoso (o vídeo não confirma)  ->  C:\EmberEngineB\build\video-cut\voss-ex\cast\alpha-0092.png

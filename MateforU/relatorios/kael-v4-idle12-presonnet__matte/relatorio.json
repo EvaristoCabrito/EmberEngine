@@ -1,0 +1,30 @@
+{
+ "ferramenta": "MateforU/detector_alpha.py",
+ "pasta": "C:\\EmberEngineB\\build\\video-cut\\kael-v4-idle12-presonnet\\matte",
+ "formato": "src+alpha",
+ "loop": true,
+ "fps": 24.0,
+ "quadros": [
+  0,
+  142
+ ],
+ "total_quadros": 143,
+ "quadros_com_erro": [
+  34
+ ],
+ "erros": [
+  {
+   "quadro": 34,
+   "tipo": "SUMIU",
+   "px": 172,
+   "caixa": [
+    740,
+    510,
+    764,
+    544
+   ],
+   "confirmado_no_video": false,
+   "arquivo_alpha": "C:\\EmberEngineB\\build\\video-cut\\kael-v4-idle12-presonnet\\matte\\alpha-0034.png"
+  }
+ ]
+}

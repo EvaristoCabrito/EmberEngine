@@ -1,0 +1,14 @@
+{
+ "ferramenta": "MateforU/detector_alpha.py",
+ "pasta": "C:\\EmberEngineB\\build\\video-cut\\remake-zero\\teste-partes\\garam\\idle-v2-junto",
+ "formato": "src+alpha",
+ "loop": true,
+ "fps": 24.0,
+ "quadros": [
+  0,
+  142
+ ],
+ "total_quadros": 143,
+ "quadros_com_erro": [],
+ "erros": []
+}

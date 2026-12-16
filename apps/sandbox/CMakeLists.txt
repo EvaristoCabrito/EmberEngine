@@ -1,5 +1,16 @@
 add_executable(Sandbox main.cpp)
+set_property(SOURCE main.cpp APPEND PROPERTY OBJECT_DEPENDS
+  "${CMAKE_CURRENT_SOURCE_DIR}/GameMusic.h"
+  "${CMAKE_CURRENT_SOURCE_DIR}/MapStage-target-area-terrain-v01.h"
+  "${CMAKE_CURRENT_SOURCE_DIR}/MapStage.h"
+  "${CMAKE_SOURCE_DIR}/engine/world/Battle.h"
+  "${CMAKE_SOURCE_DIR}/engine/world/SceneData.h")
 target_link_libraries(Sandbox PRIVATE EmberEngine nlohmann_json)
+# THE SUN IS LOCKED (the user, 2026-12-01: "make sure there is a lock to never change it again"): every build of the game checks
+# the sun's shader block and its default against tools/scripts/sky/sun-lock.json and stops when they differ. Nobody removes this.
+add_custom_target(SunLock COMMAND python -I ${CMAKE_SOURCE_DIR}/tools/scripts/sky/check_sun_lock.py ${CMAKE_SOURCE_DIR}
+                  COMMENT "Sun lock (tools/scripts/sky/check_sun_lock.py)" VERBATIM)
+add_dependencies(Sandbox SunLock)
 if(MSVC)
   # The link map (bin/Sandbox.map): the names behind the addresses the stall watch writes to the log (core/StallWatch.h).
   target_link_options(Sandbox PRIVATE /MAP)
@@ -8,12 +19,13 @@ if(MSVC)
   target_compile_options(Sandbox PRIVATE /W4 /permissive- /utf-8 /bigobj)  # main.cpp holds every stage (header-only): too many sections in debug
 endif()
 
+
 ember_shaders(Sandbox FILE ${CMAKE_SOURCE_DIR}/shaders/triangle.hlsl STAGES vs:VSMain ps:PSMain)
 ember_shaders(Sandbox FILE ${CMAKE_SOURCE_DIR}/shaders/tonemap.hlsl STAGES vs:VSMain ps:PSMain)
 ember_shaders(Sandbox FILE ${CMAKE_SOURCE_DIR}/shaders/worldmap.hlsl STAGES vs:VSMain ps:PSMain)
 ember_shaders(Sandbox FILE ${CMAKE_SOURCE_DIR}/shaders/ground.hlsl STAGES vs:VSMain ps:PSMain)
-ember_shaders(Sandbox FILE ${CMAKE_SOURCE_DIR}/shaders/sprites.hlsl STAGES vs:VSMain ps:PSMain ps:PSDepth vs:VSShadow ps:PSShadow)
-ember_shaders(Sandbox FILE ${CMAKE_SOURCE_DIR}/shaders/sprites.hlsl NAME sprites_standing DEFINES CARD_STANDING_DEPTH STAGES vs:VSMain ps:PSMain ps:PSDepth)
+ember_shaders(Sandbox FILE ${CMAKE_SOURCE_DIR}/shaders/sprites.hlsl STAGES vs:VSMain ps:PSMain ps:PSDepth ps:PSSilhouette vs:VSShadow ps:PSShadow)
+ember_shaders(Sandbox FILE ${CMAKE_SOURCE_DIR}/shaders/sprites.hlsl NAME sprites_standing DEFINES CARD_STANDING_DEPTH STAGES vs:VSMain ps:PSMain ps:PSDepth ps:PSSilhouette)
 ember_shaders(Sandbox FILE ${CMAKE_SOURCE_DIR}/shaders/effects.hlsl STAGES vs:VSMain ps:PSMain)
 ember_shaders(Sandbox FILE ${CMAKE_SOURCE_DIR}/shaders/vfx.hlsl STAGES vs:VSMain ps:PSMain)
 ember_shaders(Sandbox FILE ${CMAKE_SOURCE_DIR}/shaders/hiz.hlsl STAGES cs:CSDownsample)
@@ -32,10 +44,13 @@ ember_shaders(Sandbox FILE ${CMAKE_SOURCE_DIR}/shaders/cloud-looks/004/cloudsvol
 ember_shaders(Sandbox FILE ${CMAKE_SOURCE_DIR}/shaders/cloud-looks/004/skyreflect.hlsl NAME cloud_legacy004_sky STAGES cs:CSBase cs:CSCloudShadow)
 ember_shaders(Sandbox FILE ${CMAKE_SOURCE_DIR}/shaders/cloud-looks/005/cloudsvol.hlsl NAME cloud_legacy005 STAGES cs:CSNoiseBase cs:CSNoiseDetail cs:CSMarch)
 ember_shaders(Sandbox FILE ${CMAKE_SOURCE_DIR}/shaders/cloud-looks/005/skyreflect.hlsl NAME cloud_legacy005_sky STAGES cs:CSBase cs:CSCloudShadow)
+ember_shaders(Sandbox FILE ${CMAKE_SOURCE_DIR}/shaders/cloud-looks/006/cloudsvol.hlsl NAME cloud_legacy006 STAGES cs:CSNoiseBase cs:CSNoiseDetail cs:CSMarch)
+ember_shaders(Sandbox FILE ${CMAKE_SOURCE_DIR}/shaders/cloud-looks/006/skyreflect.hlsl NAME cloud_legacy006_sky STAGES cs:CSBase cs:CSCloudShadow)
+ember_shaders(Sandbox FILE ${CMAKE_SOURCE_DIR}/shaders/cloud-looks/007/cloudsvol.hlsl NAME cloud_legacy007 STAGES cs:CSNoiseBase cs:CSNoiseDetail cs:CSMarch)
+ember_shaders(Sandbox FILE ${CMAKE_SOURCE_DIR}/shaders/cloud-looks/007/skyreflect.hlsl NAME cloud_legacy007_sky STAGES cs:CSBase cs:CSCloudShadow)
 ember_shaders(Sandbox FILE ${CMAKE_SOURCE_DIR}/shaders/clouds006.hlsl STAGES cs:CSWeather cs:CSHeight cs:CSEsm cs:CSFilter cs:CSMarch cs:CSResolve cs:CSAtlas cs:CSDisplacement cs:CSProbes cs:CSCube cs:CSWater)
+ember_shaders(Sandbox FILE ${CMAKE_SOURCE_DIR}/shaders/clouds007.hlsl STAGES cs:CSWeather cs:CSBsm cs:CSMarch cs:CSResolve)
 ember_shaders(Sandbox FILE ${CMAKE_SOURCE_DIR}/shaders/cloudsvol.hlsl STAGES cs:CSNoiseBase cs:CSNoiseDetail cs:CSMarch)
-ember_shaders(Sandbox FILE ${CMAKE_SOURCE_DIR}/shaders/clouds_rdr2.hlsl STAGES cs:CSWeather cs:CSMarch cs:CSResolve cs:CSShadow cs:CSShadowBlur cs:CSAtlas cs:CSHeight cs:CSDisplacement cs:CSShadowMip cs:CSAmbient cs:CSProbes cs:CSCube cs:CSWater)
-ember_shaders(Sandbox FILE ${CMAKE_SOURCE_DIR}/shaders/clouds008.hlsl STAGES cs:CSWeather cs:CSMarch cs:CSResolve cs:CSShadow cs:CSShadowBlur cs:CSAtlas cs:CSHeight cs:CSDisplacement cs:CSShadowMip cs:CSAmbient cs:CSProbes cs:CSCube cs:CSWater)
 ember_shaders(Sandbox FILE ${CMAKE_SOURCE_DIR}/shaders/sunglare.hlsl STAGES cs:CSGlare)
 ember_shaders(Sandbox FILE ${CMAKE_SOURCE_DIR}/shaders/volume.hlsl STAGES cs:CSInject cs:CSIntegrate)
 ember_shaders(Sandbox FILE ${CMAKE_SOURCE_DIR}/shaders/volumetrics_v1.hlsl STAGES cs:CSInject cs:CSIntegrate)
@@ -46,6 +61,8 @@ ember_shaders(Sandbox FILE ${CMAKE_SOURCE_DIR}/shaders/fog_look003.hlsl STAGES c
 ember_shaders(Sandbox FILE ${CMAKE_SOURCE_DIR}/shaders/fog_look008.hlsl STAGES cs:CSMarch cs:CSComposite)
 ember_shaders(Sandbox FILE ${CMAKE_SOURCE_DIR}/shaders/fog_look009.hlsl STAGES cs:CSMarch cs:CSComposite)
 ember_shaders(Sandbox FILE ${CMAKE_SOURCE_DIR}/shaders/fog_look011.hlsl STAGES cs:CSMarch cs:CSComposite)
+ember_shaders(Sandbox FILE ${CMAKE_SOURCE_DIR}/shaders/undersky001.hlsl STAGES cs:CSSky cs:CSAir)
+ember_shaders(Sandbox FILE ${CMAKE_SOURCE_DIR}/shaders/crypt001.hlsl STAGES cs:CSPaint cs:CSAir)
 ember_shaders(Sandbox FILE ${CMAKE_SOURCE_DIR}/shaders/fog_look010.hlsl STAGES cs:CSMarch cs:CSComposite)
 ember_shaders(Sandbox FILE ${CMAKE_SOURCE_DIR}/shaders/fog_look004.hlsl STAGES cs:CSMarch cs:CSComposite)
 ember_shaders(Sandbox FILE ${CMAKE_SOURCE_DIR}/shaders/fog_look005.hlsl STAGES cs:CSMarch cs:CSComposite)
@@ -61,4 +78,3 @@ ember_shaders(Sandbox FILE ${CMAKE_SOURCE_DIR}/shaders/lights.hlsl STAGES cs:CSC
 
 ember_shaders(Sandbox FILE ${CMAKE_SOURCE_DIR}/shaders/fog_look002.hlsl STAGES cs:CSMarch cs:CSComposite)
 
-ember_shaders(Sandbox FILE ${CMAKE_SOURCE_DIR}/shaders/skyreflect008.hlsl STAGES cs:CSBase cs:CSFilter)

@@ -8,3 +8,9 @@ __pycache__/
 
 # Source videos and reference pictures: kept on disk, not in git (2026-11-18, the user: "we need to trim the fat from attachments")
 /Attachments/
+
+# The matting engine's installed Python (torch, CUDA: one DLL alone is 774 MB): rebuilt with pip, never in git (2026-12-13)
+MateforU/.venv*/
+
+# Conference videos of the matting engine never go to git (the user, 2026-12-13: "esse de conferencia nao devem ir pro git")
+MateforU/**/conferencia.mp4*

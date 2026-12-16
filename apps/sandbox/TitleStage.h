@@ -64,6 +64,7 @@ class TitleStage : public Stage {
     dl->AddRectFilled(a, b, IM_COL32(14, 14, 14, 255));  // .title-screen #0e0e0e
     if (const std::filesystem::path art = backdropFile(); uiImageLoaded(art))
       if (const UiImage* hero = uiImage(art)) imageCover(dl, *hero, a, b, 0.5f, 0.42f);
+    // The title keeps its darkening (the user, 2026-12-01: "devolver o escuro só para a title screen"); every other background is clear.
     verticalGradient(dl, a, b, {{0.0f, IM_COL32(8, 8, 8, 69)}, {0.36f, IM_COL32(10, 10, 10, 99)}, {0.72f, IM_COL32(10, 10, 10, 219)}, {1.0f, IM_COL32(14, 14, 14, 255)}});
   }
   // #title-loader's place: the menu column's left edge and its width.
@@ -83,11 +84,10 @@ class TitleStage : public Stage {
   // Captures: the slot screen as "Nova campanha" (false) or "Continuar" (true) opens it.
   void previewSlots(bool load) { openSlots(load); }
   bool picked() const { return picked_; }
-  // The title page's own music (index.html menu-music), on through its save slots; a test briefing plays its mission's.
+  // The title page's own music (index.html menu-music), on through all subsequent menus; a test briefing plays its mission's.
   Music music() const override {
-    if (screen_ == Screen::Title || screen_ == Screen::Slots) return music::theme("title");
     if (screen_ == Screen::Briefing && chosen_ < missions_.size()) return music::forMission(missions_[chosen_]);
-    return {};
+    return music::theme("title");
   }
   // Captures: a slot chosen as a click would (writes the bank given with --save-bank).
   void previewPick(int index) {
@@ -120,6 +120,7 @@ class TitleStage : public Stage {
     if (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat && e.key.key == SDLK_ESCAPE) {
       if (help_.isOpen()) { help_.close(); return; }
       if (options_.isOpen()) { options_.close(); return; }
+      if (credits_.isOpen()) { credits_.close(); return; }
       if (screen_ == Screen::Title) { if (quit_) quit_(); return; }
       if (screen_ == Screen::Missions || screen_ == Screen::Slots) screen_ = Screen::Title;
       else if (screen_ == Screen::Briefing) screen_ = Screen::Missions;
@@ -168,6 +169,7 @@ class TitleStage : public Stage {
     actions.gfx = gfx_;
     options_.draw(io.DisplaySize, actions);
     help_.draw(io.DisplaySize);
+    credits_.draw(io.DisplaySize);
   }
 
  private:
@@ -192,10 +194,11 @@ class TitleStage : public Stage {
     const float button = 3.15f * rem_, gap = 0.72f * rem_;
     // Ember's menu: Nova campanha, Continuar (only with a save), Como jogar, Opções; Sair closes the game (a browser
     // tab had no need of it).
-    enum Action { New, Continue, Help, Options, Quit };
+    enum Action { New, Continue, Help, Options, Credits, Quit };
     std::vector<std::pair<std::string, Action>> menu = {{upperUtf8(tr("Nova campanha", "New campaign")), New}};
     if (campaign_ && campaign_->hasAnySave()) menu.push_back({upperUtf8(tr("Continuar", "Continue")), Continue});
     menu.push_back({upperUtf8(tr("Como jogar", "How to play")), Help}), menu.push_back({upperUtf8(tr("Opções", "Options")), Options});
+    menu.push_back({upperUtf8(tr("Créditos", "Credits")), Credits});  // the user, 2026-12-12: content/data/credits.json
     menu.push_back({upperUtf8(tr("Sair", "Quit")), Quit});
     const int count = static_cast<int>(menu.size());
     const float total = h1 * 0.92f + 0.75f * rem_ + version * 1.2f + 1.7f * rem_ + count * button + (count - 1) * gap;
@@ -207,7 +210,7 @@ class TitleStage : public Stage {
     y += h1 * 0.92f + 0.75f * rem_;
     // the engine line, made readable over the art (user 2026-10-16): larger, tighter tracking, opaque, with the tagline's shadow
     {
-      const char* engineLine = "EMBER ENGINE · C++ / VULKAN · VERSION 0.37.1";
+      const char* engineLine = "EMBER ENGINE · C++ / VULKAN · VERSION 0.38.4";
       spacedText(dl, uiFont(UiFont::Ui), version, {x + 0.2f * rem_, y + 2}, IM_COL32(0, 0, 0, 170), engineLine, 0.12f, false);
       spacedText(dl, uiFont(UiFont::Ui), version, {x + 0.2f * rem_, y}, IM_COL32(232, 213, 182, 245), engineLine, 0.12f, false);
     }
@@ -223,6 +226,7 @@ class TitleStage : public Stage {
           case Continue: openSlots(true); break;
           case Help: help_.open(); break;
           case Options: options_.open(); break;
+          case Credits: credits_.open(); break;
           case Quit:
             if (quit_) quit_();
             break;
@@ -260,8 +264,9 @@ class TitleStage : public Stage {
 
   void drawSlots(ImVec2 size) {
     if (!campaign_) {
-      ImGui::GetWindowDrawList()->AddText(uiFont(UiFont::Ui), rem_, {rem_, rem_}, IM_COL32(224, 189, 128, 255),
-                                         "Sem dados de campanha (content/data/campaign.json).");
+      ImGui::GetWindowDrawList()->AddText(
+          uiFont(UiFont::Ui), rem_, {rem_, rem_}, IM_COL32(224, 189, 128, 255),
+          tr("Sem dados de campanha (content/data/campaign.json).", "No campaign data (content/data/campaign.json).").c_str());
       return;
     }
     bool back = false;
@@ -319,7 +324,7 @@ class TitleStage : public Stage {
   std::vector<std::filesystem::path> titleArt() const { return artFiles(paths_.artRoot); }
 
  public:
-  static std::filesystem::path backdropFile() { return "content/backdrops/title-bg.jpg"; }
+  static std::filesystem::path backdropFile() { return "content/backdrops/title-bg-v02.jpg"; }
   // The title's background first (the screen shows it as soon as it is in), then the rest.
   static std::vector<std::filesystem::path> artFiles(const std::filesystem::path& artRoot) {
     std::vector<std::filesystem::path> files;
@@ -361,7 +366,7 @@ class TitleStage : public Stage {
     const ImVec2 a{0, 0}, b = size;
     dl->AddRectFilled(a, b, IM_COL32(8, 10, 13, 255));
     if (const UiImage* board = uiImage(paths_.artRoot / "game/ui/old-ember-save-board.png")) imageCover(dl, *board, a, b, 0.5f, 0.5f);
-    dl->AddRectFilled(a, b, IM_COL32(0, 0, 0, 51));  // .save-slots-wash
+    // (no .save-slots-wash: no darkening over background art, the user 2026-12-01)
     // header
     const float headerH = 4.4f * rem_;
     dl->AddRectFilled(a, {b.x, headerH}, IM_COL32(0, 0, 0, 51));
@@ -405,12 +410,13 @@ class TitleStage : public Stage {
       cl->AddText(uiFont(UiFont::Display), 1.15f * rem_, {p.x + pad, ty}, IM_COL32(241, 220, 192, 255), m.title.c_str());
       ty += 1.15f * rem_ * 1.15f;
       cl->AddText(uiFont(UiFont::Ui), 0.76f * rem_, {p.x + pad, ty}, IM_COL32(196, 183, 164, 255),
-                  m.battle.empty() ? "Sem combate exportado (só o mapa)" : "Batalha");
+                  m.battle.empty() ? tr("Sem combate exportado (só o mapa)", "No exported battle (map only)").c_str()
+                                   : tr("Batalha", "Battle").c_str());
       if (clicked) chosen_ = i, screen_ = Screen::Briefing;
     }
     if (missions_.empty())
       cl->AddText(uiFont(UiFont::Ui), 0.9f * rem_, {x0, top}, IM_COL32(224, 189, 128, 255),
-                  ("Nenhuma cena encontrada em " + paths_.scenes.string() + " (export_scene.ts).").c_str());
+                  (tr("Nenhuma cena encontrada em ", "No scene found in ") + paths_.scenes.string() + " (export_scene.ts).").c_str());
     ImGui::Dummy({1.0f, top - headerH + listH + rem_});
     ImGui::EndChild();
   }
@@ -498,6 +504,7 @@ class TitleStage : public Stage {
   size_t chosen_ = 0;
   menu::HelpModal help_;
   menu::OptionsDialog options_;
+  menu::CreditsModal credits_;
   std::function<void()> fullscreen_;
   DevGfx* gfx_ = nullptr;
   float rem_ = 16.0f;

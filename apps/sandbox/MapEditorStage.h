@@ -53,7 +53,7 @@
 #include "CampaignUi.h"
 #include "DialogEditorUi.h"
 #include "MapExport.h"
-#include "MapStage.h"
+#include "MapStage-target-area-terrain-v01.h"
 #include "Portraits.h"
 #include "Stage.h"
 #include "core/Log.h"
@@ -3370,13 +3370,12 @@ class MapEditorStage : public Stage {
         }
     }
     {
-      static constexpr const char* looks[]={"Sem nuvens","Nuvens 001","Nuvens 002","Nuvens 003","Nuvens 004","Nuvens 005","Nuvens 006","Nuvens RDR2","Nuvens 008 — nova"};
-      int selected=std::clamp(draft_.value("cloudLook",4),0,8);
-      if(selected==6)selected=4;  // look 006 removed from the game (the user, 2026-11-04): such a map draws the default, 004
+      static constexpr const char* looks[]={"Sem nuvens","Nuvens 001","Nuvens 002","Nuvens 003","Nuvens 004","Nuvens 005","Nuvens 006","Nuvens 007"};
+      int selected=std::clamp(draft_.value("cloudLook",4),0,9);
+      if(selected>7)selected=4;
       fieldLabel("Nuvens");ImGui::SetNextItemWidth(-1);
       if(ImGui::BeginCombo("##CloudLookPicker",looks[selected])){
-        for(int i=0;i<9;++i){
-          if(i==6)continue;
+        for(int i=0;i<8;++i){
           if(ImGui::Selectable(looks[i],selected==i)){beginEdit();draft_["cloudLook"]=i;selected=i;}
           if(selected==i)ImGui::SetItemDefaultFocus();
         }
@@ -4468,6 +4467,32 @@ class MapEditorStage : public Stage {
     for (auto& [l, ids] : order_) ids.erase(std::remove(ids.begin(), ids.end(), missionId), ids.end());
     saveLocais("Andares atualizados.");
   }
+  // Excluir (Locais): the map leaves every Local, every floor list and every R-Encounter region, stops being the active
+  // copy, and its saved files move to work/lixeira-mapas/<id>-<time>/ (moving them back brings the map back).
+  void excludeMap(const std::string& id, const std::string& title) {
+    for (auto& [l, ids] : order_) ids.erase(std::remove(ids.begin(), ids.end(), id), ids.end());
+    for (auto& [l, list] : locais_.submaps) std::erase_if(list, [&](const ember::LocaisFloor& f) { return f.missionId == id; });
+    bool inRegion = false;
+    for (ember::EncounterRegion& r : locais_.regions) inRegion = std::erase(r.encounterIds, id) > 0 || inRegion;
+    if (inRegion) locais_.saveRegions();
+    if (activeMaps().contains(id)) setActive(id, std::nullopt);
+    const std::filesystem::path bin = std::filesystem::path("work/lixeira-mapas") / std::format("{}-{}", id, base36Now());
+    int moved = 0;
+    std::string failed;
+    if (const auto it = saved_.find(id); it != saved_.end())
+      for (const SavedFile& f : it->second.files) {
+        if (!f.own) continue;
+        std::error_code ec;
+        std::filesystem::create_directories(bin, ec);
+        std::filesystem::rename(f.file, bin / f.file.filename(), ec);
+        if (ec) failed += " " + f.file.filename().string() + " (" + ec.message() + ")";
+        else ++moved;
+      }
+    saveLocais(!failed.empty() ? std::format("NÃO MOVEU tudo de {}:{}", title, failed)
+               : moved > 0     ? std::format("{} excluído: saiu dos Locais e {} arquivo(s) foram para {}.", title, moved, bin.generic_string())
+                               : std::format("{} saiu dos Locais (não tinha arquivo salvo seu para mover).", title));
+    rescan();
+  }
 
   void drawLocais() {
     const ImGuiIO& io = ImGui::GetIO();
@@ -4484,21 +4509,60 @@ class MapEditorStage : public Stage {
         bigNote_ = BigNote{false, "NÃO SALVOU", {"Não foi possível gravar " + ember::Locais::file().generic_string() + "."}};
       }
     }
+    // What the last click did, here in the window (the editor's own note line sits behind it).
+    if (!note_.empty()) {
+      const bool bad = note_.starts_with("NÃO");
+      ImGui::PushStyleColor(ImGuiCol_Text, bad ? IM_COL32(252, 165, 165, 255) : IM_COL32(110, 231, 183, 255));
+      ImGui::TextWrapped("%s", note_.c_str());
+      ImGui::PopStyleColor();
+    }
     static char mapSearch[160] = {};
     ImGui::SetNextItemWidth(-1);
     ImGui::InputTextWithHint("##findmap", "Buscar em todos os mapas: nome ou identificador", mapSearch, sizeof(mapSearch));
+    // Two clicks: the button itself turns red and asks; the second click does it.
+    auto confirmButton = [&](const char* label, const char* armedLabel, const std::string& key, const std::string& ask) {
+      const bool armed = armedDelete_ == key;
+      if (armed) ImGui::PushStyleColor(ImGuiCol_Button, IM_COL32(153, 27, 27, 255)), ImGui::PushStyleColor(ImGuiCol_ButtonHovered, IM_COL32(185, 28, 28, 255));
+      const bool clicked = ImGui::SmallButton((std::string(armed ? armedLabel : label) + "##" + key).c_str());
+      if (armed) ImGui::PopStyleColor(2);
+      if (!clicked) return false;
+      if (armed) {
+        armedDelete_.clear();
+        return true;
+      }
+      armedDelete_ = key;
+      note(ask);
+      return false;
+    };
+    auto fileTooltip = [&](const std::string& id) {
+      if (!ImGui::IsItemHovered()) return;
+      const auto file = selectedFile(id);
+      ImGui::SetTooltip("%s\n%s", id.c_str(), file ? file->generic_string().c_str() : "sem arquivo salvo");
+    };
+    std::optional<std::pair<std::string, std::string>> excludeNow;  // run after the lists are drawn (they read what it changes)
+    auto excludeButton = [&](const std::string& id, const std::string& title) {
+      if (confirmButton("Excluir", "Confirmar excluir", "exclude:" + id,
+                        std::format("Excluir {}? Clique em Confirmar excluir: sai de todos os Locais e os arquivos vão para work/lixeira-mapas (dá para trazer de volta).", title)))
+        excludeNow = {id, title};
+      if (ImGui::IsItemHovered()) ImGui::SetTooltip("Tira o mapa de todos os Locais e move os arquivos dele para work/lixeira-mapas");
+    };
     auto mapRow = [&](const std::string& id, const std::string& title) {
       ImGui::PushID(id.c_str());
       if (ImGui::SmallButton("Editar")) { loadCampaignMap(id); showLocations_ = false; }
       ImGui::SameLine();
-      ImGui::TextWrapped("%s · %s", title.c_str(), id.c_str());
-      if (const auto file = selectedFile(id)) ImGui::TextDisabled("%s", file->generic_string().c_str());
+      excludeButton(id, title);
+      ImGui::SameLine();
+      ImGui::TextUnformatted(title.c_str());
+      fileTooltip(id);
+      ImGui::SameLine();
+      ImGui::TextDisabled("%s", id.c_str());
       ImGui::PopID();
     };
     if (mapSearch[0]) {
       const std::string query = mapNameKey(mapSearch);
       for (const auto& [id, scenario] : saved_)
         if (mapNameKey(scenario.title + " " + id).find(query) != std::string::npos) mapRow(id, scenario.title);
+      if (excludeNow) excludeMap(excludeNow->first, excludeNow->second);
       ImGui::End();
       return;
     }
@@ -4582,7 +4646,7 @@ class MapEditorStage : public Stage {
       if (table) {
         ImGui::TableSetupColumn("andar", ImGuiTableColumnFlags_WidthFixed, 120);
         ImGui::TableSetupColumn("map", ImGuiTableColumnFlags_WidthStretch);
-        ImGui::TableSetupColumn("acts", ImGuiTableColumnFlags_WidthFixed, 250);
+        ImGui::TableSetupColumn("acts", ImGuiTableColumnFlags_WidthFixed, 380);
       }
       for (const Row& r : rowsOf) {
         if (!table) break;
@@ -4596,16 +4660,26 @@ class MapEditorStage : public Stage {
         ImGui::SetNextItemWidth(60);
         if (ImGui::InputInt("Andar", &floor, 0) && floor != r.floor) act = [this, locId, id = r.id, floor] { setSubmap(locId, id, floor); };
         ImGui::EndDisabled();
+        // One line: the name (id and file on the mouse), then one button per map its passages lead to.
         ImGui::TableNextColumn();
-        ImGui::TextWrapped("%s", title.c_str());
-        ImGui::TextDisabled("%s", r.id.c_str());
-        if (const auto file = selectedFile(r.id)) ImGui::TextDisabled("%s", file->filename().string().c_str());
-        if (const auto saved = saved_.find(r.id); saved != saved_.end())
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextUnformatted(title.c_str());
+        fileTooltip(r.id);
+        if (const auto saved = saved_.find(r.id); saved != saved_.end()) {
+          std::vector<std::pair<std::string, int>> leadsTo;
           for (const std::string& target : saved->second.floors) {
-            const auto info = missionInfo(target);
-            if (ImGui::SmallButton(("→ " + (info ? info->title : target) + "##link-" + target).c_str()))
-              act = [this, target] { loadCampaignMap(target); showLocations_ = false; };
+            const auto found = std::find_if(leadsTo.begin(), leadsTo.end(), [&](const auto& p) { return p.first == target; });
+            if (found != leadsTo.end()) ++found->second;
+            else leadsTo.push_back({target, 1});
           }
+          for (const auto& [target, count] : leadsTo) {
+            const auto info = missionInfo(target);
+            ImGui::SameLine();
+            if (ImGui::SmallButton(std::format("→ {}{}##link-{}", info ? info->title : target, count > 1 ? std::format(" ({} passagens)", count) : "", target).c_str()))
+              act = [this, to = target] { loadCampaignMap(to); showLocations_ = false; };
+            if (ImGui::IsItemHovered()) ImGui::SetTooltip("Passagem deste mapa: abre no editor o mapa para onde ela leva");
+          }
+        }
 
         ImGui::TableNextColumn();
         if (ImGui::SmallButton("Editar")) act = [this, id = r.id] {
@@ -4633,28 +4707,17 @@ class MapEditorStage : public Stage {
           if (ImGui::SmallButton("↓")) act = [this, locId, id = r.id, f = r.floor] { setSubmap(locId, id, f == 1 ? -1 : f - 1); };
         }
         ImGui::SameLine();
-        const std::string key = "location:" + locId + ":" + r.id;
-        if (ImGui::SmallButton("Remover")) {
-          if (r.campaignIndex >= 0) {
-            if (armedDelete_ != key) {
-              armedDelete_ = key;
-              note("Remover? Clique de novo para tirar este mapa de Locais. O arquivo do mapa não será apagado.");
-            } else {
-              armedDelete_.clear();
-              act = [this, locId, id = r.id] {
-                auto& list = order_[locId];
-                list.erase(std::remove(list.begin(), list.end(), id), list.end());
-                note("Mapa removido deste Local. Clique Salvar em Locais para gravar a campanha.");
-              };
-            }
-          } else {
-            act = [this, locId, id = r.id] {
-              auto& list = locais_.submaps[locId];
-              list.erase(std::remove_if(list.begin(), list.end(), [&](const ember::LocaisFloor& f) { return f.missionId == id; }), list.end());
-              saveLocais("Submap removido.");
-            };
-          }
-        }
+        // Remover: two clicks for every row (a floor too), saved at once; the map's files stay.
+        if (confirmButton("Remover", "Confirmar remover", "location:" + locId + ":" + r.id,
+                          std::format("Remover {} de {}? Clique em Confirmar remover. O arquivo do mapa fica.", title, loc->name)))
+          act = [this, locId, id = r.id, floorRow = r.campaignIndex < 0, title, place = loc->name] {
+            if (floorRow) std::erase_if(locais_.submaps[locId], [&](const ember::LocaisFloor& f) { return f.missionId == id; });
+            else std::erase(order_[locId], id);
+            saveLocais(std::format("{} saiu de {}. O arquivo continua salvo.", title, place));
+          };
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("Tira o mapa deste Local. Não apaga o arquivo.");
+        ImGui::SameLine();
+        excludeButton(r.id, title);
         ImGui::PopID();
       }
       if (table) ImGui::EndTable();
@@ -4703,6 +4766,7 @@ class MapEditorStage : public Stage {
       const long long i = it - v.begin(), j = i + moveLocation->second;
       if (it != v.end() && j >= 0 && j < static_cast<long long>(v.size())) std::swap(v[static_cast<size_t>(i)], v[static_cast<size_t>(j)]), saveLocais("Ordem dos Locais salva.");
     }
+    if (excludeNow) excludeMap(excludeNow->first, excludeNow->second);
     ImGui::End();
   }
 

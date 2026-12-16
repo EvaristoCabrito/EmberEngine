@@ -1,0 +1,21 @@
+6 quadros 128x96 lidos
+fundo: volta 1 ok, livres medios 0.739
+fundo: volta 2 ok, livres medios 0.794, ganho min 1.000 max 1.000
+fundo: volta 3 ok, livres medios 0.794, ganho min 1.000 max 1.000
+fundo: ruido mediano 1.50/255
+passada 1: quadro 1/6
+passada 1: quadro 6/6
+passada 2: quadro 1/6 (0000): vizinhos 5, tempo mudou 0 px, sumico 0 resto 0 buraco 0 transp 0
+passada 2: quadro 6/6 (0005): vizinhos 0, tempo mudou 0 px, sumico 0 resto 0 buraco 0 transp 0
+fim: 6/6 quadros aprovados, clipe aprovado, 25.7 s
+6 quadros 128x96 lidos
+fundo: volta 1 ok, livres medios 0.739
+fundo: volta 2 ok, livres medios 0.794, ganho min 1.000 max 1.000
+fundo: volta 3 ok, livres medios 0.794, ganho min 1.000 max 1.000
+fundo: ruido mediano 1.50/255
+passada 1: quadro 1/6
+passada 1: quadro 6/6
+passada 2: quadro 1/6 (0000): vizinhos 5, tempo mudou 0 px, sumico 0 resto 0 buraco 0 transp 0
+passada 2: quadro 6/6 (0005): vizinhos 0, tempo mudou 0 px, sumico 0 resto 0 buraco 0 transp 0
+fim: 6/6 quadros aprovados, clipe aprovado, 19.5 s
+OK cuda hash e7a1d15d0e51 corpo/fio/fundo [(np.float64(0.984), np.float64(0.344), np.float64(0.0)), (np.float64(0.981), np.float64(0.341), np.float64(0.0))]

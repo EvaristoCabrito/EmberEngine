@@ -1,0 +1,10 @@
+numpy
+scipy
+opencv-python
+pillow
+kornia
+scikit-image
+pymatting
+numba
+cupy-cuda12x[ctk]
+triton-windows

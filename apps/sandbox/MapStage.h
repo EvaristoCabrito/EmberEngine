@@ -50,6 +50,8 @@
 #include <functional>
 #include <memory>
 #include <optional>
+#include <queue>
+#include <deque>
 #include <chrono>
 #include <numbers>
 #include <map>
@@ -77,6 +79,7 @@
 #include "BattleStatus.h"
 #include "QuestLog.h"
 #include "world/ActionPoints.h"
+#include "world/SharedFrameZero.h"
 #include "world/HeroForms.h"
 #include "InventoryScreen.h"
 #include "EmberMenus.h"
@@ -148,8 +151,8 @@ struct MapStageOptions {
   // The Map Editor's "Testar esta cena": these scripts (comma-separated) play as the map opens, in place of its triggers.json list.
   std::string openingCutscenes;
   bool tatica = false;  // open in the 2D view (Tática), for captures
-  bool spellsMenu = true;  // the Magias window (every spell's effect version, loose effects; test mode)
-  bool choicesPanel = true;  // the Escolhas window (the look switches; test mode)
+  bool spellsMenu = false;  // the Magias window (every spell's effect version, loose effects; test mode)
+  bool choicesPanel = false;  // the Escolhas window (the look switches; test mode)
   bool spellsMenuOpen = false;  // ... opened with every list unfolded (captures)
   int elementPreview = -1;  // Dev Controls: preview this existing element on the spells test map (-1 = none)
   int elementPreviewVersion = 2;
@@ -306,6 +309,14 @@ struct CameraConfig {
   float maxZoomOut = 50.0f;       // the wheel's farthest zoom, world units (a 2.7-unit hero stands a tenth of the screen's height there)
   float marginHexes = 2.0f;
   float maxLookUpAngleDegrees = 60.0f;
+  // Big units (the user, 2026-11-19 / 2026-11-29: "leve em consideração unidades maiores como o Birolho e dê um zoom out automático
+  // quando ele estiver agindo e depois volte para o zoom que o jogador estava usando"). A unit is big by its own measure, never by a
+  // list of names: its drawn figure taller or wider than `bigFromUnits` world units, or a body of more than one hex.
+  float bigFromUnits = 4.0f;      // Kael's figure is 2.7 tall, the Birolho's 5.2, birolhoLegs2's 12.2 wide
+  float bigMargin = 0.15f;        // the share of the screen kept free on each side of the units in the action
+  float bigCeiling = 1.5f;        // the automatic zoom out may pass the wheel's limit (maxZoomOut) up to this many times it
+  struct BigUnit { float margin = -1.0f; int mode = 0; };  // per class: its own margin; mode 1 always, -1 never, 0 by its measure
+  std::unordered_map<std::string, BigUnit> bigUnits;
 
   float meleePitch = 0.2094f;     // 12 deg
   float rangedPitch = 0.2443f;    // 14 deg
@@ -332,6 +343,21 @@ struct CameraConfig {
       cfg.maxZoomOut = lim.value("maxZoomOut", cfg.maxZoomOut);
       cfg.marginHexes = lim.value("marginHexes", cfg.marginHexes);
       cfg.maxLookUpAngleDegrees = lim.value("maxLookUpAngleDegrees", cfg.maxLookUpAngleDegrees);
+    }
+    if (j.contains("bigUnits") && j["bigUnits"].is_object()) {
+      const auto& b = j["bigUnits"];
+      cfg.bigFromUnits = b.value("fromUnits", cfg.bigFromUnits);
+      cfg.bigMargin = b.value("margin", cfg.bigMargin);
+      cfg.bigCeiling = b.value("ceiling", cfg.bigCeiling);
+      if (b.contains("classes") && b["classes"].is_object())
+        for (auto it = b["classes"].begin(); it != b["classes"].end(); ++it) {
+          if (!it.value().is_object()) continue;
+          BigUnit u;
+          u.margin = it.value().value("margin", -1.0f);
+          const std::string z = it.value().value("zoomOut", std::string());
+          u.mode = z == "always" ? 1 : z == "never" ? -1 : 0;
+          cfg.bigUnits[it.key()] = u;
+        }
     }
     if (j.contains("framing") && j["framing"].is_object()) {
       const auto& fr = j["framing"];
@@ -728,6 +754,12 @@ class MapStage final : public Stage {
     now_ = time;
     laps.lap("camera");
     updateUnits(dt);
+    for (size_t ui = 0; ui < unitShot_.size(); ++ui)
+      if (sharedZeroUnit(ui)) {
+        if (!unitShot_[ui].pose.empty()) preloadShot(ui, unitShot_[ui].pose);
+        if (ui < unitShotQueue_.size()) for (const auto& queued : unitShotQueue_[ui]) preloadShot(ui, queued.pose);
+        advanceUnitShot(ui, now_);
+      }
     laps.lap("units");
     // The moon the map shows is the battle's (Garam's techniques read it as they commit, docs/SKILLS_MOONWARDEN.md)
     if (battle_ && battle_->moonPhase() != tonightsMoon()) battle_->setMoonPhase(tonightsMoon());
@@ -757,9 +789,30 @@ class MapStage final : public Stage {
     if (measuring_) {
       cam_ = {target_, yaw, pitch_, distance};  // measurements and captures: exactly the asked view
       shotLift_ = shotLiftGoal_;
+      fovOffset_ = 0.0f;
+      pitchBias_ = 0.0f;
+      dialogueThirdsOffset_ = glm::vec3(0.0f);
     } else {
+      // Asymmetric damping: slower acceleration at movement start, faster settling when approaching target.
+      const float targetDist = glm::length(glm::vec2(target_.x - cam_.target.x, target_.z - cam_.target.z));
+      const float distRatio = std::clamp(targetDist / 3.0f, 0.0f, 1.0f);
+      const float asymGlide = glm::mix(13.5f, 6.5f, distRatio);
+      const float kTarget = 1.0f - std::exp(-dt * asymGlide);
       const float k = 1.0f - std::exp(-dt * kGlide);
-      cam_.target += (target_ - cam_.target) * k;
+      // Exploration deadzone: short 1-hex steps inside the central 2.2-unit zone don't jerk the camera.
+      const bool exploringWalk = battle_ && battle_->roaming() && !cutscene_ && !exchange_ &&
+                                 selected_ >= 0 && selected_ < static_cast<int>(unitWalk_.size()) && unitWalk_[selected_].active();
+      if (!exploringWalk || targetDist > 2.2f) {
+        if (exploringWalk && targetDist > 2.2f) {
+          const glm::vec2 dir = glm::normalize(glm::vec2(target_.x - cam_.target.x, target_.z - cam_.target.z));
+          const glm::vec2 edgeGoal = glm::vec2(target_.x, target_.z) - dir * 2.2f;
+          cam_.target.x += (edgeGoal.x - cam_.target.x) * kTarget;
+          cam_.target.z += (edgeGoal.y - cam_.target.z) * kTarget;
+        } else {
+          cam_.target.x += (target_.x - cam_.target.x) * kTarget;
+          cam_.target.z += (target_.z - cam_.target.z) * kTarget;
+        }
+      }
       cam_.yaw += (yaw_ - cam_.yaw) * k;
       cam_.pitch += (pitch_ - cam_.pitch) * k;
       cam_.distance *= std::pow(distance_ / cam_.distance, k);  // zoom glides evenly in scale
@@ -786,27 +839,43 @@ class MapStage final : public Stage {
     // Tática: straight down from far away through the long lens, framing what the normal lens frames at this distance;
     // the top of the screen is the board's far side (-z). Its near plane hugs the board (Ember: distance - 200).
     // The action camera's lift raises the eye and the look point together (the figures' chests at the centre of a close shot).
-    const float flatDistance = cam_.distance * std::tan(glm::radians(kFov * 0.5f)) / std::tan(glm::radians(kFlatFov * 0.5f));
-    const OrbitView shown = shakenView();  // a scene's "shake" pushes the drawn view about; the camera itself stays put
+    // Dynamic pitch bias by elevation: subtly lower pitch on high ground to show horizon/verticality, raise in valleys for hex clarity.
+    const float elevBiasGoal = std::clamp(-cam_.target.y * 0.016f, -0.08f, 0.07f);
+    pitchBias_ += (elevBiasGoal - pitchBias_) * (1.0f - std::exp(-dt * 5.0f));
+    // Micro-zoom anticipation during attack windup (-4 deg FOV), snapping back cleanly on impact.
+    const float fovGoal = (exchange_ && !exchange_->landed) ? -4.0f : 0.0f;
+    const float fovRate = (fovGoal < fovOffset_) ? 7.0f : 18.0f;
+    fovOffset_ += (fovGoal - fovOffset_) * (1.0f - std::exp(-dt * fovRate));
+    const float activeFov = std::clamp(kFov + fovOffset_, 18.0f, 55.0f);
+    const float flatDistance = cam_.distance * std::tan(glm::radians(activeFov * 0.5f)) / std::tan(glm::radians(kFlatFov * 0.5f));
+    OrbitView shown = shakenView();  // a scene's "shake" pushes the drawn view about; the camera itself stays put
+    if (!flat_ && !measuring_) shown.pitch = std::clamp(shown.pitch + pitchBias_, kMinPitch, kMaxPitch);
+    // Physical camera collision disabled: eye passes freely through walls, pillars, trees, and elevations without sudden jumps.
     glm::vec3 eye = eyeOf(eyeView(shown)) + glm::vec3(0.0f, shotLift_, 0.0f);
-    float groundClr = clearanceAt(eye.x, eye.z);
-    for (const PieceBox& b : pieceBoxes_) {
-      if (std::abs(eye.x - b.x) <= b.radius && std::abs(eye.z - b.z) <= b.radius) {
-        groundClr = std::max(groundClr, b.top);
+    glm::vec3 lookAtPos = lookTarget(shown) + glm::vec3(0.0f, shotLift_, 0.0f);
+    // Rule-of-thirds framing during dialogue/cutscenes: shift pivot laterally to open lead room in front of the speaker.
+    glm::vec3 thirdsGoal{0.0f};
+    if (cutscene_ && cutsceneDialog_ && !flat_) {
+      const glm::vec3 approxRight = glm::normalize(glm::cross(glm::normalize(lookAtPos - eye), glm::vec3(0.0f, 1.0f, 0.0f)));
+      float side = 1.0f;
+      if (cutscene_->step < cutscene_->script.steps.size()) {
+        const auto it = cutscene_->units.find(cutscene_->script.steps[cutscene_->step].actor);
+        if (it != cutscene_->units.end() && it->second < scene_->units.size()) {
+          const glm::vec3 speakerPos = unitWorld(it->second);
+          if (glm::dot(speakerPos - shown.target, approxRight) > 0.0f) side = -1.0f;
+        }
       }
+      thirdsGoal = approxRight * (side * cam_.distance * 0.13f);
     }
-    eye.y = std::max(eye.y, groundClr + kEyeClearance);
-    if (backdropFit_.ceilingHeight > 0.0f) {
-      eye.y = std::min(eye.y, backdropFit_.ceilingHeight - kEyeClearance);
-    }
+    dialogueThirdsOffset_ += (thirdsGoal - dialogueThirdsOffset_) * (1.0f - std::exp(-dt * 4.5f));
+    eye += dialogueThirdsOffset_;
+    lookAtPos += dialogueThirdsOffset_;
     Camera camera = flat_ ? Camera::lookAt(shown.target + glm::vec3(0.0f, flatDistance, 0.0f), shown.target, glm::radians(kFlatFov), aspect,
                                            std::max(kNear, flatDistance - 200.0f), {0.0f, 0.0f, -1.0f})
-                          // the camera goes down with the board the room lowered, by exactly as much (the user, 2026-10-25: "sempre perto
-                          // do tabuleiro se o tabuleiro desceu ela desce exatamente na mesma proporção"): no roomDrop on the eye or the look
-                          : Camera::lookAt(eye, lookTarget(shown) + glm::vec3(0.0f, shotLift_, 0.0f), glm::radians(kFov), aspect, kNear);
+                          : Camera::lookAt(eye, lookAtPos, glm::radians(activeFov), aspect, kNear);
     lastCamera_ = camera;
     meshes_.setRegionView(camera.viewProjection());
-    meshes_.setView(camera.position, static_cast<float>(size.height) / (2.0f * std::tan(glm::radians((flat_ ? kFlatFov : kFov) * 0.5f))));
+    meshes_.setView(camera.position, static_cast<float>(size.height) / (2.0f * std::tan(glm::radians((flat_ ? kFlatFov : activeFov) * 0.5f))));
     if (modelsPlaced_) updateCutaway(camera);
     if (modelsPlaced_) updateOccluders(camera);
     drawList_.clear();
@@ -814,6 +883,19 @@ class MapStage final : public Stage {
     laps.lap("goal+eye");
     if (scene_ && sprites_.ready()) buildCards(camera, time);
     laps.lap("cards");
+    glm::vec3 focusWorld = shown.target + glm::vec3(0.0f, 0.9f, 0.0f);
+    if (scene_ && selected_ >= 0 && selected_ < static_cast<int>(scene_->units.size())) {
+      focusWorld = unitWorld(static_cast<size_t>(selected_)) + glm::vec3(0.0f, 1.0f, 0.0f);
+    } else if (hover_) {
+      focusWorld = worldOf(*hover_) + glm::vec3(0.0f, 0.8f, 0.0f);
+    }
+    const bool roofClipActive = !flat_ && interiorMap();
+    const float roofClipY = roofBottom_ > 0.0f ? std::min(roofBottom_, shown.target.y + 4.2f) : (shown.target.y + 4.2f);
+    renderer.setCameraFocus(focusWorld, (!flat_ && scene_) ? 2.2f : 0.0f, roofClipY, roofClipActive, 1.5f);
+    const bool aimingOrInspecting = !spellMode_.empty() || attackMode_ || offHandMode_ || examineMode_ || pendingFoe_ >= 0 || (cutscene_ && cutsceneDialog_);
+    const float dofGoal = flat_ ? 0.0f : (aimingOrInspecting ? 0.85f : 0.22f);
+    dofStrength_ += (dofGoal - dofStrength_) * (1.0f - std::exp(-dt * 6.0f));
+    renderer.setDepthOfField(glm::length(focusWorld - camera.position), flat_ ? 0.0f : dofStrength_, kNear);
     renderer.setScene(camera, drawList_);
     renderer.setFrontCards(frontCards_);
     lights_.clear();
@@ -852,8 +934,23 @@ class MapStage final : public Stage {
       spellFx_.build(time, camera, flat_, boardTop_ + 0.2f, effectList_, fxLights_);
     }
     const size_t spellLightsFrom = lights_.size();  // the effects' and the casters' lights: the brightest casts the spell shadow
-    for (const SpellEffects::Light& l : fxLights_)
-      lights_.push_back(classicLight(offCard(l.at, camera.forward), l.color, l.intensity * kE2Strength, std::hypot(l.radius, l.height) * 2.5f, 1.25f));
+    for (const SpellEffects::Light& l : fxLights_) {
+      if (l.area) {
+        // An area light, built as the light spells' own (world/LightingSpells: their reach x 1.35, their falloff, their strength not
+        // scaled by the metered daylight): a broad pool that lights the ground and the bodies from above (scene: decay < 1). The
+        // effects' numbers are Ember's point-light ones; x kAreaSpellGain puts the Raio's strike (38) at twice a light spell's 9.5.
+        LocalLight a;
+        a.position = offCard(l.at, camera.forward);
+        a.range = l.radius * kAreaSpellReach;
+        a.color = glm::vec3(l.color[0], l.color[1], l.color[2]) * (l.intensity * kAreaSpellGain);
+        a.decay = kAreaSpellDecay;
+        a.facing = glm::vec3(0.0f);
+        a.behind = 1.0f;
+        lights_.push_back(a);
+      } else {
+        lights_.push_back(classicLight(offCard(l.at, camera.forward), l.color, l.intensity * kE2Strength, std::hypot(l.radius, l.height) * 2.5f, 1.25f));
+      }
+    }
     // Ember Battle3D syncCastLight: a point of light at a caster's hands while it casts (Malrec: blue on every spell, yellow on
     // his attacks and counters). It stands 0.6 of the card up and 0.45 in front of the card, toward the camera, so it lights the
     // caster himself (the user, 2026-10-18: "a luz tem que ser em MALREC não no chão"; inside the card's own plane it lit only the
@@ -941,7 +1038,8 @@ class MapStage final : public Stage {
         : (tempoEffects.heavyRain > 0.3f || tempoEffects.lightning > 0.05f) ? std::string_view("storm") : std::string_view("rain");
     const float tempoIntensity = std::clamp(std::max(tempoEffects.rain, tempoEffects.heavyRain), 0.0f, 1.0f);
     const float tempoWind = std::clamp(static_cast<float>(tempoState.value(ember::tempo::WindSpeed) * (1.0 + tempoState.value(ember::tempo::Gust))) / 8.0f, 0.05f, 1.0f);
-    const std::string_view activeWeather = mapWeather ? std::string_view(weatherKind_) : tempoKind;
+    // Choices > Precipitação OFF: nothing falls, the weather's own rain included.
+    const std::string_view activeWeather = precipChoice_ == 1 ? std::string_view() : mapWeather ? std::string_view(weatherKind_) : tempoKind;
     const float activeIntensity = mapWeather ? weatherIntensity_ : tempoIntensity;
     const float activeWind = mapWeather ? weatherWind_ : tempoWind;
     // What is drawn with the spells' effects this frame (the torches' fire, the weather) is appended to a copy of their frame.
@@ -1448,9 +1546,9 @@ class MapStage final : public Stage {
     // the sky); the Inn keeps resolve.hlsl untouched (the user, 2026-10-23: the Inn is an exception to all rules).
     renderer.usePanoramaShader(!innFloor());
     renderer.useStandingCards(!innFloor());  // the cards' depth upright at their feet (sprites_standing), the Inn's cards as they were
-    // The Inn's floors keep their own panoramas, ground and ceiling with Luz das janelas on (the user, 2026-11-06: "pode marcar como
-    // above ground, só não vou mudar o céu"): only the light changes there.
-    if (windowLight() && !innFloor()) {
+    // An interior with no map panorama uses its own floor and black above it. Maps with an assigned panorama keep drawing that
+    // panorama (including its ground / ceiling fit) while window lighting remains enabled.
+    if (windowLight() && !innFloor() && panoramas_.empty()) {
       // An interior (the user, 2026-10-23: "INTERNO ambiente INTERNO", "portas e janelas abertas trazem a luz de fora, que nunca é
       // desenhada de fora"): nothing outside is drawn, only the light comes in through the openings. Beyond the walls: the map's own
       // ground image (MapDraft::emberFloor; the watchtower's background, the user: "usar ele de imagem de GROUND"; the panel's "Chão do
@@ -1516,7 +1614,8 @@ class MapStage final : public Stage {
           // person's height (the user: the floor must meet the floor, the ceiling the ceiling, nothing squashed)
           plane.roomCentreX = boardCenter_.x, plane.roomCentreZ = boardCenter_.z;
           plane.roomRadius = boardRadius_ * fit.roomRadiusShare;
-          plane.roomEye = fit.roomEye;
+          // Negative roomEye carries the opt-in and its phase in panorama-width units.
+          plane.roomEye = fit.ceilingPanoramaLocked ? -(1.0f + fit.ceilingPanoramaOffsetDegrees / std::max(fit.spanDegrees, 1.0f)) : fit.roomEye;
         }
         // "Céu do panorama" (the user, 2026-10-19: "libera o céu para eu ver como fica"): 0 the image's own smoke sky, 1 the real sky
         // above the rooftops (everything above 30% of the image is sky; down to the ruins its sky is matted out by colour).
@@ -1742,8 +1841,6 @@ class MapStage final : public Stage {
       if (rightDown_ && std::hypot(e.button.x - rightDown_->x, e.button.y - rightDown_->y) <= kClickSlop) {
         if (!spellMode_.empty() || attackMode_ || offHandMode_ || examineMode_ || pendingFoe_ >= 0)
           cancelAction();
-      } else if (rightDown_ && !flat_ && gamePrefs().cameraTurnStops) {
-        yaw_ = yawStop(yaw_, 0);  // with the option on, a turn by hand comes to rest on the nearest stop
       }
       rightDown_.reset();
     }
@@ -1811,22 +1908,13 @@ class MapStage final : public Stage {
   // the pivot (the user, 2026-10-19: "não pode deixar sair tanto assim do tabuleiro": with the edge allowed to reach the screen's
   // centre, a corner left three quarters of the screen off the board); the farther the zoom, the nearer the middle (never past
   // it). Tilt and zoom stay in range.
-  // Opções > Giro da câmera em paradas de 30° (GamePrefs::cameraTurnStops, OFF by default): the next stop that way (dir +1 / -1)
-  // or the nearest (0).
-  static float yawStop(float yaw, int dir) {
-    const float step = std::numbers::pi_v<float> / 6.0f;
-    const float k = yaw / step;
-    const float n = dir > 0 ? std::floor(k + 1e-3f) + 1.0f : dir < 0 ? std::ceil(k - 1e-3f) - 1.0f : std::round(k);
-    return n * step;
-  }
   void clampGoal() {
     pitch_ = std::clamp(pitch_, minPitch(), kMaxPitch);
     distance_ = std::clamp(distance_, cameraConfig_.minDistance, maxDistance_);
-    // The pivot stays over the board or at most cameraConfig_.marginHexes past its edge
-    const float margin = cameraConfig_.marginHexes * std::sqrt(3.0f);  // a hex column is sqrt(3) wide
-    target_.x = std::clamp(target_.x, boardCenter_.x - boardWidth_ * 0.5f - margin, boardCenter_.x + boardWidth_ * 0.5f + margin);
-    target_.z = std::clamp(target_.z, boardCenter_.z - boardDepth_ * 0.5f - margin, boardCenter_.z + boardDepth_ * 0.5f + margin);
-    distance_ = std::min(distance_, solidGroundDistance());
+    // Nothing else holds the camera (the user, 2026-12-05: "a camera vai onde quiser, nada impede a passagem da camera"; "arrumar o
+    // zoom maximo como sempre foi ... eu nao quero mais TER QUE MUDAR ISSO"): the pivot slides past the board's edge freely, and the
+    // zoom is never pulled in by itself (solidGroundDistance pulled it from 21 to 8 at the edge of Wisp Forest Crossing and changed
+    // the farthest zoom with every angle). The wheel's farthest zoom is content/camera.json "maxZoomOut", the same everywhere.
   }
   // The farthest zoom at which the floor image is still solid right in front of the board (the user, 2026-10-25: "when you zoom out
   // from this angle the ground disappears ... where the ground remains solid"). resolve_panorama.hlsl draws the floor image fully only
@@ -2031,9 +2119,9 @@ class MapStage final : public Stage {
     ImGui::SameLine();
     if (plate("##up", {kPlate, kPlate}, barIcon("chevron-up"))) pitch_ = std::clamp(pitch_ + kTiltStep, minPitch(), kMaxPitch);
     ImGui::SameLine();
-    if (plate("##left", {kPlate, kPlate}, barIcon("chevron-left"))) yaw_ = gamePrefs().cameraTurnStops ? yawStop(yaw_, 1) : yaw_ + kTurnStep;
+    if (plate("##left", {kPlate, kPlate}, barIcon("chevron-left"))) yaw_ += kTurnStep;  // free turn: no stops, no limit
     ImGui::SameLine();
-    if (plate("##right", {kPlate, kPlate}, barIcon("chevron-right"))) yaw_ = gamePrefs().cameraTurnStops ? yawStop(yaw_, -1) : yaw_ - kTurnStep;
+    if (plate("##right", {kPlate, kPlate}, barIcon("chevron-right"))) yaw_ -= kTurnStep;
     ImGui::SameLine();
     if (plate("##reset", {kPlate, kPlate}, barIcon("rotate-ccw"))) {
       if (flat_) setFlat(false);
@@ -2186,16 +2274,28 @@ class MapStage final : public Stage {
   void drawChoices() {
     ImGui::SetNextWindowPos({8, 44}, ImGuiCond_FirstUseEver);
     ImGui::SetNextWindowCollapsed(true, ImGuiCond_FirstUseEver);
+    // Smaller, so it fits on the screen (the user, 2026-12-05: "fazer essa janela de choices menor ela nem cabe na tela"): at most
+    // 45% of the screen's height, smaller letters and fields; the rest scrolls inside it.
+    const float maxH = std::max(200.0f, std::min(420.0f, ImGui::GetIO().DisplaySize.y * 0.45f));
+    ImGui::SetNextWindowSizeConstraints({220.0f, 140.0f}, {400.0f, maxH});
     ImGui::SetNextWindowBgAlpha(0.9f);
-    ImGui::Begin("Escolhas", nullptr, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoFocusOnAppearing);
-    ImGui::PushFont(nullptr, 16.0f);  // 24 px at 1080 (the UI canvas is zoomed: DebugUi::kUiHeight)
-    ImGui::PushItemWidth(150.0f);
+    ImGui::Begin(tr("Escolhas", "Choices").c_str(), nullptr, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoFocusOnAppearing);
+    ImGui::PushFont(nullptr, 12.0f);  // 18 px at 1080 (the UI canvas is zoomed: DebugUi::kUiHeight)
+    ImGui::PushItemWidth(115.0f);
+    // Everything close together (the user, 2026-12-05: "tudo perto"): tight rows and titles.
+    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, {6.0f, 2.0f});
+    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, {5.0f, 2.0f});
+    ImGui::PushStyleVar(ImGuiStyleVar_SeparatorTextPadding, {12.0f, 1.0f});
+    // The window's layout (the user, 2026-12-05: "eu quero esse menu visível", "faz um layout de gente"): sections with a title that
+    // is always in sight and never folds: Mapa e cards, Luz, Weather (hora, precipitação, nuvens, clima, tempo, névoa), Sol, lua e
+    // estrelas.
+    ImGui::SeparatorText(tr("Mapa e cards", "Map and cards").c_str());
     if (!poseChoices_.empty())
-      dropdown("Animação", poseChoice_, static_cast<int>(poseChoices_.size()), [this](int i) { return poseChoices_[static_cast<size_t>(i)].second; });
+      dropdown(tr("Animação", "Animation").c_str(), poseChoice_, static_cast<int>(poseChoices_.size()), [this](int i) { return poseChoices_[static_cast<size_t>(i)].second; });
     {
       int look = static_cast<int>(look_);
-      static const char* kLooks[3] = {"suave", "hexágonos", "mesa"};
-      if (dropdown("Chão", look, 3, [](int i) { return std::string(kLooks[i]); })) look_ = static_cast<ember::EdgeStyle>(look);
+      const std::string kLooks[3] = {tr("suave", "smooth"), tr("hexágonos", "hexagons"), tr("mesa", "table")};
+      if (dropdown(tr("Chão", "Ground").c_str(), look, 3, [&](int i) { return kLooks[i]; })) look_ = static_cast<ember::EdgeStyle>(look);
     }
     {
       // 3 = the painting up to the world's horizon, the real sky above it (the user, 2026-10-19: "a imagem de fundo pode
@@ -2207,20 +2307,20 @@ class MapStage final : public Stage {
       (void)kBackgrounds;
       if (!panoramas_.empty()) {
         int choice = std::clamp(background_ - 5, 0, static_cast<int>(panoramas_.size()) - 1);
-        if (dropdown("Fundo", choice, static_cast<int>(panoramas_.size()), [](int i) { return std::format("panorama {:02}", i + 1); })) background_ = 5 + choice;
+        if (dropdown(tr("Fundo", "Background").c_str(), choice, static_cast<int>(panoramas_.size()), [](int i) { return std::format("panorama {:02}", i + 1); })) background_ = 5 + choice;
         enforcePanorama("panel");
       }
       if (board_ && !board_->draft().emberFloor.empty()) {
-        static const char* kFloor[2] = {"OFF", "imagem"};
-        dropdown("Chão do vão", floorChoice_, 2, [](int i) { return std::string(kFloor[i]); });
+        const std::string kFloor[2] = {"OFF", tr("imagem", "image")};
+        dropdown(tr("Chão do vão", "Gap floor").c_str(), floorChoice_, 2, [&](int i) { return kFloor[i]; });
       }
       if (board_ && board_->draft().emberWindFog > 0) {
-        static const char* kWind[2] = {"OFF", "forte"};
-        dropdown("Névoa do vento", windFogChoice_, 2, [](int i) { return std::string(kWind[i]); });
+        const std::string kWind[2] = {"OFF", tr("forte", "strong")};
+        dropdown(tr("Névoa do vento", "Wind fog").c_str(), windFogChoice_, 2, [&](int i) { return kWind[i]; });
       }
       if (background_ >= 5) {
-        static const char* kPanoramaSky[2] = {"da imagem", "real"};
-        dropdown("Céu do panorama", panoramaSky_, 2, [](int i) { return std::string(kPanoramaSky[i]); });
+        const std::string kPanoramaSky[2] = {tr("da imagem", "from image"), tr("real", "real")};
+        dropdown(tr("Céu do panorama", "Panorama sky").c_str(), panoramaSky_, 2, [&](int i) { return kPanoramaSky[i]; });
       }
     }
     {
@@ -2228,16 +2328,19 @@ class MapStage final : public Stage {
       // every card stands upright on screen (sprites.hlsl VSMain).
       // Luz das janelas (indoor maps): OFF = the room's fill light as before; real = the hour's sun / moon through the windows.
       if (lightingMode_ == 3 && scene_ && scene_->environment == "indoor" && !underground()) {
-        static const char* kWindowLight[2] = {"OFF", "real"};
-        dropdown("Luz das janelas", windowLight_, 2, [](int i) { return std::string(kWindowLight[i]); });
+        const std::string kWindowLight[2] = {"OFF", tr("real", "real")};
+        dropdown(tr("Luz das janelas", "Window light").c_str(), windowLight_, 2, [&](int i) { return kWindowLight[i]; });
       }
-      if (lightingMode_ == 3 && !darkIndoor()) {
-        const char* const kHours[12] = {gameHour_ >= 0.0f ? "do jogo" : "do mapa", "ciclo rápido", "ciclo lento", "amanhecer", "manhã", "meio-dia",
-                                         "tarde", "pôr do sol", "crepúsculo", "noite", "madrugada", "lua nascendo"};
-        dropdown("Hora", dayCycle_, 12, [&kHours](int i) { return std::string(kHours[i]); });
+      const std::string kStance[2] = {tr("em pé", "upright"), tr("para a câmera", "to camera")};
+      dropdown(tr("Cards", "Cards").c_str(), cardStance_, 2, [&](int i) { return kStance[i]; });
+      // Normal maps (the user, 2026-11-30: "eu pedi no menu CHOICES ... no options eu nao consigo ver a mudança na tela"): the same
+      // choice as Opções > Gráficos (GamePrefs::normalMaps), here beside the picture so the change shows at once; saved on change
+      int normals = gamePrefs().normalMaps ? 1 : 0;
+      const std::string kNormals[2] = {"OFF", "ON"};
+      if (dropdown(tr("Normal maps", "Normal maps").c_str(), normals, 2, [&](int i) { return kNormals[i]; })) {
+        gamePrefs().normalMaps = normals == 1;
+        gamePrefs().save();
       }
-      static const char* kStance[2] = {"em pé", "para a câmera"};
-      dropdown("Cards", cardStance_, 2, [](int i) { return std::string(kStance[i]); });
     }
     if (battle_) {
       // The Mago Negro's path (test mode): the party's black mages as Mago Negro, Elementalista or Bruxo, live (the
@@ -2259,25 +2362,62 @@ class MapStage final : public Stage {
       }
       // Health bars and numbers of the units near the camera: shown always, or fading away as their card fills the
       // screen (drawHealthBars).
-      static const char* kBars[2] = {"OFF", "somem"};
-      dropdown("Vida perto", barsFade_, 2, [](int i) { return std::string(kBars[i]); });
+      const std::string kBars[2] = {"OFF", tr("somem", "fade")};
+      dropdown(tr("Vida perto", "Close HP").c_str(), barsFade_, 2, [&](int i) { return kBars[i]; });
     }
     {
       // Every water of the map in one place: the original or a numbered look (looks/water/README.md), the same on the board's
       // water and the painted sheet. "padrão" = as the map has it (look 003 on its water tiles: the user, 2026-10-26, "eu quero
       // essa da foto como padrão mas manter a original no jogo"); the original stays a choice; no OFF (the user, 2026-10-19:
       // "só existe água 3d, não pode ficar off").
-      static const char* kWater[5] = {"padrão", "original", "01", "02", "03"};
-      dropdown("Água", waterLook_, 5, [](int i) { return std::string(kWater[i]); });
+      const std::string kWater[5] = {tr("padrão", "default"), "original", "01", "02", "03"};
+      dropdown(tr("Água", "Water").c_str(), waterLook_, 5, [&](int i) { return kWater[i]; });
     }
+    ImGui::SeparatorText(tr("Luz", "Light").c_str());
     {
       // The sky's reflection map on every specular surface (water first), and the cloud sheet (sky, reflections, shadows).
-      static const char* kReflect[2] = {"OFF", "céu real"};
-      dropdown("Reflexo do céu", skyReflect_, 2, [](int i) { return std::string(kReflect[i]); });
+      const std::string kReflect[2] = {"OFF", tr("céu real", "real sky")};
+      dropdown(tr("Reflexo do céu", "Sky reflection").c_str(), skyReflect_, 2, [&](int i) { return kReflect[i]; });
       // The lens's glare round the sun / moon and the crepuscular rays from it (sunglare.hlsl, look 001).
       static const char* kLook[2] = {"OFF", "001"};
-      dropdown("Clarão", glare_, 2, [](int i) { return std::string(kLook[i]); });
-      dropdown("Raios de luz", shafts_, 2, [](int i) { return std::string(kLook[i]); });
+      dropdown(tr("Clarão", "Glare").c_str(), glare_, 2, [](int i) { return std::string(kLook[i]); });
+      dropdown(tr("Raios de luz", "Light shafts").c_str(), shafts_, 2, [](int i) { return std::string(kLook[i]); });
+    }
+    {
+      const std::string kModes[4] = {tr("protótipo", "prototype"), "Ember", tr("física", "physical"), "real"};
+      dropdown(tr("Luz", "Lighting").c_str(), lightingMode_, 4, [&](int i) { return kModes[i]; });
+    }
+    {
+      int bloom = bloomOn_ ? 1 : 0;
+      if (dropdown(tr("Brilho", "Bloom").c_str(), bloom, 2, [](int i) { return std::string(i == 0 ? "OFF" : "Ember"); })) bloomOn_ = bloom == 1;
+    }
+    // WEATHER IS WEATHER (the user, 2026-12-05): everything of the weather in one block: clouds, atmosphere and climate, the global
+    // weather, what falls (precipitation: rain, storm, snow, ash, leaves), Atmos 2 and the fog.
+    ImGui::SeparatorText("Weather");
+    {
+    // Hora, tempo e clima juntos (the user, 2026-12-05: "tudo que tem a ver com clima fica próximo: clima tempo hora"; "adicionar
+    // opção de escolher horário esta sempre de noite eu quero de dia"): do jogo / do mapa, the two cycles, or a fixed hour.
+    if (lightingMode_ == 3 && !darkIndoor()) {
+      const std::string kHours[12] = {gameHour_ >= 0.0f ? tr("do jogo", "game time") : tr("do mapa", "map time"), tr("ciclo rápido", "fast cycle"), tr("ciclo lento", "slow cycle"), tr("amanhecer", "dawn"), tr("manhã", "morning"), tr("meio-dia", "noon"),
+                                       tr("tarde", "afternoon"), tr("pôr do sol", "sunset"), tr("crepúsculo", "dusk"), tr("noite", "night"), tr("madrugada", "late night"), tr("lua nascendo", "moonrise")};
+      dropdown(tr("Hora", "Hour").c_str(), dayCycle_, 12, [&kHours](int i) { return kHours[i]; });
+    }
+    {
+      // Everything that falls, together with the weather (the user, 2026-12-05: "qual é a opção das folhas e chuva de cinzas? porque
+      // não fica tudo junto em weather"): the map's own (its Clima in the Map Editor, else the weather below), nothing, or one kind.
+      static constexpr const char* kKinds[7] = {"", "none", "rain", "storm", "snow", "ash", "leaves"};
+      const std::string kPrecip[7] = {tr("do mapa", "map's own"), "OFF", tr("chuva", "rain"), tr("tempestade", "storm"), tr("neve", "snow"),
+                                      tr("chuva de cinzas", "ash rain"), tr("folhas", "leaves")};
+      if (dropdown(tr("Precipitação", "Precipitation").c_str(), precipChoice_, 7, [&](int i) { return kPrecip[i]; })) {
+        if (precipChoice_ == 0) {
+          if (board_) weatherKind_ = board_->draft().weather, weatherIntensity_ = board_->draft().weatherIntensity, weatherWind_ = board_->draft().weatherWind;
+        } else {
+          weatherKind_ = kKinds[precipChoice_];
+          if (precipChoice_ >= 2 && weatherIntensity_ <= 0.0f) weatherIntensity_ = 0.6f;
+          if (precipChoice_ >= 2 && weatherWind_ <= 0.0f) weatherWind_ = 0.3f;
+        }
+      }
+      if (precipChoice_ >= 2) ImGui::SliderFloat(tr("Intensidade", "Intensity").c_str(), &weatherIntensity_, 0.05f, 1.0f, "%.2f");
     }
     {
       // Nuvens RDR2 (render/CloudsRdr2.h; the user, 2026-11-04: the Red Dead Redemption 2 clouds, named by their model, not a
@@ -2287,60 +2427,52 @@ class MapStage final : public Stage {
       // 006 is never offered ("REMOVE CLOUD 006"). Choice 2 + n = the volumetric layer with saved look n (0 = the live 001).
       // (Taken out and put back on 2026-11-10; the user: "eu não quero que você retire nenhum seletor de lugar nenhum. Eu quero que o
       // padrão seja o 4".)
-      static const char* kClouds[9] = {"OFF", "básica", "001", "002", "003", "004", "005", "RDR2", "008 — nova"};
+      const std::string kClouds[9] = {"OFF", tr("básica", "basic"), "001", "002", "003", "004", "005", "RDR2", tr("008 — nova", "008 — new")};
       int cloudChoice = clouds_ == 5 ? 8 : clouds_ == 4 ? 7 : clouds_ >= 2 ? 2 + (savedCloudLook_ >= 2 ? savedCloudLook_ - 1 : 0) : clouds_;
-      if (dropdown("Nuvens", cloudChoice, 9, [](int i) { return std::string(kClouds[i]); })) {
+      if (dropdown(tr("Nuvens", "Clouds").c_str(), cloudChoice, 9, [&](int i) { return kClouds[i]; })) {
         clouds_ = cloudChoice == 8 ? 5 : cloudChoice == 7 ? 4 : std::min(cloudChoice, 2);
         savedCloudLook_ = cloudChoice >= 3 && cloudChoice <= 6 ? cloudChoice - 1 : 0;
       }
       if(clouds_==5){
-        ImGui::SliderFloat("Cobertura 008",&cloud008Coverage_,0.f,1.f,"%.2f");
-        ImGui::SliderFloat("Tipo 008 (stratus / cumulus)",&cloud008Kind_,0.f,1.f,"%.2f");
+        ImGui::SliderFloat(tr("Cobertura 008", "Coverage 008").c_str(),&cloud008Coverage_,0.f,1.f,"%.2f");
+        ImGui::SliderFloat(tr("Tipo 008 (stratus / cumulus)", "Type 008 (stratus / cumulus)").c_str(),&cloud008Kind_,0.f,1.f,"%.2f");
         ImGui::SliderFloat("Base 008",&cloud008Base_,80.f,1800.f,"%.0f");
-        ImGui::SliderFloat("Espessura 008",&cloud008Thickness_,60.f,1400.f,"%.0f");
-        ImGui::SliderFloat("Vento 008",&cloud008Wind_,0.f,3.f,"%.2f");
+        ImGui::SliderFloat(tr("Espessura 008", "Thickness 008").c_str(),&cloud008Thickness_,60.f,1400.f,"%.0f");
+        ImGui::SliderFloat(tr("Vento 008", "Wind 008").c_str(),&cloud008Wind_,0.f,3.f,"%.2f");
       }
       if (clouds_ == 4 || clouds_ == 5) {
-        dropdown("Nuvens: qualidade", cloudQuality_, 4, [](int i) { return std::string(CloudsRdr2::kQualityNames[i]); });
+        dropdown(tr("Nuvens: qualidade", "Clouds: quality").c_str(), cloudQuality_, 4, [](int i) { return std::string(CloudsRdr2::kQualityNames[i]); });
         if(clouds_==4){
-        static const char* kCover[5] = {"limpo", "pouco", "médio", "muito", "fechado"};
-        dropdown("Nuvens: cobertura", cloudCoverChoice_, 5, [](int i) { return std::string(kCover[i]); });
-        static const char* kKind[3] = {"stratus", "misto", "cumulus"};
-        dropdown("Nuvens: tipo", cloudKindChoice_, 3, [](int i) { return std::string(kKind[i]); });
+        const std::string kCover[5] = {tr("limpo", "clear"), tr("pouco", "few"), tr("médio", "scattered"), tr("muito", "broken"), tr("fechado", "overcast")};
+        dropdown(tr("Nuvens: cobertura", "Clouds: cover").c_str(), cloudCoverChoice_, 5, [&](int i) { return kCover[i]; });
+        const std::string kKind[3] = {"stratus", tr("misto", "mixed"), "cumulus"};
+        dropdown(tr("Nuvens: tipo", "Clouds: type").c_str(), cloudKindChoice_, 3, [&](int i) { return kKind[i]; });
         }
-        static const char* kGrowth[3] = {"OFF", "médio", "cumulonimbus"};
-        dropdown("Nuvens: crescimento", cloudGrowthChoice_, 3, [](int i) { return std::string(kGrowth[i]); });
-        static const char* kCirrus[3] = {"OFF", "pouco", "muito"};
-        dropdown("Nuvens: cirros", cloudCirrusChoice_, 3, [](int i) { return std::string(kCirrus[i]); });
-        static const char* kRain[2] = {"OFF", "chuva"};
-        dropdown("Nuvens: chuva", cloudRainChoice_, 2, [](int i) { return std::string(kRain[i]); });
-        static const char* kLightning[3] = {"OFF", "raros", "frequentes"};
-        dropdown("Nuvens: raios", cloudLightningChoice_, 3, [](int i) { return std::string(kLightning[i]); });
+        const std::string kGrowth[3] = {"OFF", tr("médio", "medium"), "cumulonimbus"};
+        dropdown(tr("Nuvens: crescimento", "Clouds: growth").c_str(), cloudGrowthChoice_, 3, [&](int i) { return kGrowth[i]; });
+        const std::string kCirrus[3] = {"OFF", tr("pouco", "light"), tr("muito", "heavy")};
+        dropdown(tr("Nuvens: cirros", "Clouds: cirrus").c_str(), cloudCirrusChoice_, 3, [&](int i) { return kCirrus[i]; });
+        const std::string kRain[2] = {"OFF", tr("chuva", "rain")};
+        dropdown(tr("Nuvens: chuva", "Clouds: rain").c_str(), cloudRainChoice_, 2, [&](int i) { return kRain[i]; });
+        const std::string kLightning[3] = {"OFF", tr("raros", "rare"), tr("frequentes", "frequent")};
+        dropdown(tr("Nuvens: raios", "Clouds: lightning").c_str(), cloudLightningChoice_, 3, [&](int i) { return kLightning[i]; });
         if(clouds_==4){
-        static const char* kWind[3] = {"calmo", "brisa", "vento"};
-        dropdown("Nuvens: vento", cloudWindChoice_, 3, [](int i) { return std::string(kWind[i]); });
+        const std::string kWind[3] = {tr("calmo", "calm"), tr("brisa", "breeze"), tr("vento", "windy")};
+        dropdown(tr("Nuvens: vento", "Clouds: wind").c_str(), cloudWindChoice_, 3, [&](int i) { return kWind[i]; });
         }
         ImGui::TextDisabled("%s: mapa %.2f ms, marcha %.2f ms, temporal %.2f ms, sombra %.2f ms", clouds_==5?"008":"RDR2", cloudTiming_.weather, cloudTiming_.march,
                             cloudTiming_.resolve, cloudTiming_.shadow);
         if(clouds_==5)ImGui::TextDisabled("008: reflexos %.2f ms",cloudTiming_.reflections);
       }
     }
-    {
-      static const char* kModes[4] = {"protótipo", "Ember", "física", "real"};
-      dropdown("Luz", lightingMode_, 4, [](int i) { return std::string(kModes[i]); });
-    }
-    {
-      int bloom = bloomOn_ ? 1 : 0;
-      if (dropdown("Brilho", bloom, 2, [](int i) { return std::string(i == 0 ? "OFF" : "Ember"); })) bloomOn_ = bloom == 1;
-    }
     if (options_.volume) {
       // Atmosfera volumétrica v1 (docs/ATMOSPHERE.md): OFF, or its quality; then the region's profile.
-      static const char* kAtmos[5] = {"OFF", "Leve (Low)", "Medium", "High", "Ultra"};
+      const std::string kAtmos[5] = {"OFF", tr("Leve (Low)", "Low"), "Medium", "High", "Ultra"};
       static constexpr int kToChoice[5] = {0,3,4,2,1};
       int selected=0;
       for(int i=0;i<5;++i)if(kToChoice[i]==atmosChoice_)selected=i;
-      if(dropdown("Atmosfera", selected, 5, [](int i) { return std::string(kAtmos[i]); }))atmosChoice_=kToChoice[selected];
-      if (ImGui::TreeNode("Tempos GPU das nuvens")) {
+      if(dropdown(tr("Atmosfera", "Atmosphere").c_str(), selected, 5, [&](int i) { return kAtmos[i]; }))atmosChoice_=kToChoice[selected];
+      if (ImGui::TreeNode(tr("Tempos GPU das nuvens", "Cloud GPU times").c_str())) {
         double total=0.0;
         for(const auto& pass:renderer_.gpuTimer().results()) {
           const std::string_view name(pass.name);
@@ -2351,82 +2483,91 @@ class MapStage final : public Stage {
         }
         const double budget=atmosChoice_==1?3.0:atmosChoice_==2?2.2:atmosChoice_==4?1.5:0.9;
         if(renderer_.gpuTimer().supported()) ImGui::Text("Nuvens atuais: %.3f ms / meta 006: %.1f ms (RX 6400, 1600x900)",total,budget);
-        else ImGui::TextUnformatted("Timestamps GPU indisponíveis");
+        else ImGui::TextUnformatted(tr("Timestamps GPU indisponíveis", "GPU timestamps unavailable").c_str());
         ImGui::TreePop();
       }
       if (atmosChoice_ > 0 && atmosProfiles_.size() > 1)
-        dropdown("Clima", climaChoice_, static_cast<int>(atmosProfiles_.size()), [this](int i) { return atmosProfiles_[static_cast<size_t>(i)].label; });
+        dropdown(tr("Clima", "Climate").c_str(), climaChoice_, static_cast<int>(atmosProfiles_.size()), [this](int i) { return atmosProfiles_[static_cast<size_t>(i)].label; });
     }
     tempoPanel_.draw(tempoConfig_, tempoTimeline_, tempoMillisecondsNow());
     {
       auto& atmos = ember::atmos2::Service::instance();
       if (atmos.running()) {
         int on = atmos.enabled() ? 1 : 0;
-        static const char* kAtmos2[2] = {"OFF (Tempo semeado)", "viva"};
-        if (dropdown("Atmos 2", on, 2, [](int i) { return std::string(kAtmos2[i]); })) atmos.setEnabled(on == 1);
+        const std::string kAtmos2[2] = {tr("OFF (Tempo semeado)", "OFF (Seeded weather)"), tr("viva", "live")};
+        if (dropdown("Atmos 2", on, 2, [&](int i) { return kAtmos2[i]; })) atmos.setEnabled(on == 1);
         if (atmos.enabled()) {
           const auto w = atmos.sample(tempoMillisecondsNow());
-          ImGui::TextWrapped("%s · %.1f C (sensação %.1f) · umidade %.0f%% · vento %.1f m/s · chuva %.2f mm/h · nuvens %.0f%%/%.0f%% · visibilidade %.1f km · passo %lld%s",
-                             atmos.stateLabel(w).c_str(), w.airTemperatureC, w.feelsLikeC, w.humidity * 100.0, std::hypot(w.windLowX, w.windLowZ), w.rainMmPerHour,
-                             w.coverLow * 100.0, w.coverHigh * 100.0, w.visibilityKm, static_cast<long long>(w.step),
-                             atmos.behindSteps() > 1 ? std::format(" (alcançando: faltam {})", atmos.behindSteps()).c_str() : "");
+          if (uiEnglish())
+            ImGui::TextWrapped("%s · %.1f C (feels %.1f) · humidity %.0f%% · wind %.1f m/s · rain %.2f mm/h · clouds %.0f%%/%.0f%% · visibility %.1f km · step %lld%s",
+                               atmos.stateLabel(w).c_str(), w.airTemperatureC, w.feelsLikeC, w.humidity * 100.0, std::hypot(w.windLowX, w.windLowZ), w.rainMmPerHour,
+                               w.coverLow * 100.0, w.coverHigh * 100.0, w.visibilityKm, static_cast<long long>(w.step),
+                               atmos.behindSteps() > 1 ? std::format(" (catching up: {} left)", atmos.behindSteps()).c_str() : "");
+          else
+            ImGui::TextWrapped("%s · %.1f C (sensação %.1f) · umidade %.0f%% · vento %.1f m/s · chuva %.2f mm/h · nuvens %.0f%%/%.0f%% · visibilidade %.1f km · passo %lld%s",
+                               atmos.stateLabel(w).c_str(), w.airTemperatureC, w.feelsLikeC, w.humidity * 100.0, std::hypot(w.windLowX, w.windLowZ), w.rainMmPerHour,
+                               w.coverLow * 100.0, w.coverHigh * 100.0, w.visibilityKm, static_cast<long long>(w.step),
+                               atmos.behindSteps() > 1 ? std::format(" (alcançando: faltam {})", atmos.behindSteps()).c_str() : "");
         }
-      }
-    }
-    {
-      static const char* kLayers[4] = {"sol / lua", "sombras", "luz do céu", "tochas e fogo"};
-      for (uint32_t i = 0; i < 4; ++i) {
-        bool on = (layers_ >> i) & 1u;
-        if (i) ImGui::SameLine();
-        if (ImGui::Checkbox(kLayers[i], &on)) layers_ ^= 1u << i;
-      }
-    }
-    if (scene_ && (!ember::timeOfDay(scene_->timeOfDay).moon || clockOn()) && scene_->environment != "indoor") {
-      static const char* kSun[4] = {"real", "cinema", "001", "002"};
-      dropdown("Sol", sunSize_, 4, [](int i) { return std::string(kSun[i]); });
-    }
-    if (scene_ && (ember::timeOfDay(scene_->timeOfDay).moon || clockOn())) {
-      static const char* kPaths[3] = {"Ember", "atrás", "na frente"};
-      int moon = moonOff_ ? 0 : moonPath_ + 1;
-      if (dropdown("Lua", moon, 4, [](int i) { return i == 0 ? std::string("OFF") : std::string(kPaths[i - 1]); })) {
-        moonOff_ = moon == 0;
-        if (!moonOff_) moonPath_ = moon - 1;
-      }
-      // moonPhase.ts MOON_PHASE_LABEL, in kMoonPhases order
-      static const char* kPhases[9] = {"nova", "crescente", "quarto cresc.", "gibosa cresc.", "cheia",
-                                       "gibosa ming.", "quarto ming.", "minguante", "sangue"};
-      int phase = moonPhase_ + 1;
-      if (dropdown("Fase da lua", phase, 10,
-                   [](int i) { return i == 0 ? std::string("do céu") : std::string(kPhases[i - 1]); }))
-        moonPhase_ = phase - 1;
-      static const char* kSizes[4] = {"pequena", "média", "grande", "enorme"};
-      dropdown("Tamanho da lua", moonSize_, 4, [](int i) { return std::string(kSizes[i]); });
-      // (only where the old light still runs, a locked ground: under the real sky the moon's light is the real one)
-      if (lightingMode_ == 3 && lockedGround()) {
-        static const char* kMoonLight[2] = {"físico", "cinema"};
-        dropdown("Luar", moonLight_, 2, [](int i) { return std::string(kMoonLight[i]); });
-      }
-      static const char* kStars[kStarLooks] = {"quadradas", "poucas", "muitas", "real", "andrômeda"};
-      int star = starsOff_ ? 0 : starLook_;
-      if (dropdown("Estrelas", star, kStarLooks + 1, [](int i) { return i == 0 ? std::string("OFF") : std::string(kStars[i - 1]); })) {
-        starsOff_ = star == 0;
-        if (!starsOff_) starLook_ = star;
       }
     }
     if (fog_ && options_.volume) {
       // First "no fog at all" (no mist and no fog of war: the whole map seen, every unit drawn), then the saved
       // mist looks (looks/fog/README.md, in order).
-      static const char* kFog[9] = {"nuvens", "lençol", "bancos", "bloco", "bloco + giro", "mist4", "mist4 + giro", "bancos sem véu", "bancos, céu livre"};
+      const std::string kFog[9] = {tr("nuvens", "clouds"), tr("lençol", "sheet"), tr("bancos", "banks"), tr("bloco", "block"), tr("bloco + giro", "block + spin"), "mist4", tr("mist4 + giro", "mist4 + spin"), tr("bancos sem véu", "banks no veil"), tr("bancos, céu livre", "banks, clear sky")};
       int look = noFog_ ? 0 : static_cast<int>(fogLook_) + 1;
       const int count = static_cast<int>(std::count_if(fogLooks().begin(), fogLooks().end(), [](const FogLook& l) { return l.fogOfWar; }));
-      if (dropdown("Névoa", look, count + 1, [count](int i) {
+      if (dropdown(tr("Névoa", "Fog").c_str(), look, count + 1, [&, count](int i) {
             if (i == 0) return std::string("OFF");
-            return count == 9 ? std::string(kFog[i - 1]) : std::string(fogLooks()[i - 1].note);
+            return count == 9 ? kFog[i - 1] : std::string(fogLooks()[i - 1].note);
           })) {
         noFog_ = look == 0;
         if (!noFog_) fogLook_ = static_cast<uint32_t>(look - 1);
       }
     }
+    }  // Weather
+    ImGui::SeparatorText(tr("Sol, lua e estrelas", "Sun, moon and stars").c_str());
+    {
+      const std::string kLayers[4] = {tr("sol / lua", "sun / moon"), tr("sombras", "shadows"), tr("luz do céu", "sky light"), tr("tochas e fogo", "torches & fire")};
+      for (uint32_t i = 0; i < 4; ++i) {
+        bool on = (layers_ >> i) & 1u;
+        if (i) ImGui::SameLine();
+        if (ImGui::Checkbox(kLayers[i].c_str(), &on)) layers_ ^= 1u << i;
+      }
+    }
+    if (scene_ && (!ember::timeOfDay(scene_->timeOfDay).moon || clockOn()) && scene_->environment != "indoor") {
+      const std::string kSun[4] = {tr("real", "real"), tr("cinema", "cinema"), "001", "002"};
+      dropdown(tr("Sol", "Sun").c_str(), sunSize_, 4, [&](int i) { return kSun[i]; });
+    }
+    if (scene_ && (ember::timeOfDay(scene_->timeOfDay).moon || clockOn())) {
+      const std::string kPaths[3] = {"Ember", tr("atrás", "behind"), tr("na frente", "in front")};
+      int moon = moonOff_ ? 0 : moonPath_ + 1;
+      if (dropdown(tr("Lua", "Moon").c_str(), moon, 4, [&](int i) { return i == 0 ? std::string("OFF") : kPaths[i - 1]; })) {
+        moonOff_ = moon == 0;
+        if (!moonOff_) moonPath_ = moon - 1;
+      }
+      // moonPhase.ts MOON_PHASE_LABEL, in kMoonPhases order
+      const std::string kPhases[9] = {tr("nova", "new"), tr("crescente", "waxing crescent"), tr("quarto cresc.", "first quarter"), tr("gibosa cresc.", "waxing gibbous"), tr("cheia", "full"),
+                                      tr("gibosa ming.", "waning gibbous"), tr("quarto ming.", "last quarter"), tr("minguante", "waning crescent"), tr("sangue", "blood")};
+      int phase = moonPhase_ + 1;
+      if (dropdown(tr("Fase da lua", "Moon phase").c_str(), phase, 10,
+                   [&](int i) { return i == 0 ? tr("do céu", "from sky") : kPhases[i - 1]; }))
+        moonPhase_ = phase - 1;
+      const std::string kSizes[4] = {tr("pequena", "small"), tr("média", "medium"), tr("grande", "large"), tr("enorme", "huge")};
+      dropdown(tr("Tamanho da lua", "Moon size").c_str(), moonSize_, 4, [&](int i) { return kSizes[i]; });
+      // (only where the old light still runs, a locked ground: under the real sky the moon's light is the real one)
+      if (lightingMode_ == 3 && lockedGround()) {
+        const std::string kMoonLight[2] = {tr("físico", "physical"), tr("cinema", "cinema")};
+        dropdown(tr("Luar", "Moonlight").c_str(), moonLight_, 2, [&](int i) { return kMoonLight[i]; });
+      }
+      const std::string kStars[kStarLooks] = {tr("quadradas", "square"), tr("poucas", "few"), tr("muitas", "many"), "real", tr("andrômeda", "andromeda")};
+      int star = starsOff_ ? 0 : starLook_;
+      if (dropdown(tr("Estrelas", "Stars").c_str(), star, kStarLooks + 1, [&](int i) { return i == 0 ? std::string("OFF") : kStars[i - 1]; })) {
+        starsOff_ = star == 0;
+        if (!starsOff_) starLook_ = star;
+      }
+    }
+    ImGui::PopStyleVar(3);
     ImGui::PopItemWidth();
     ImGui::PopFont();
     ImGui::End();
@@ -2695,6 +2836,7 @@ class MapStage final : public Stage {
       unitPos_[i] = anchorWorld(u, {u.x, u.y});
       unitMoved_[i] = 1;
       unitFacing_[i] = u.facing < 0 ? -1 : 1;
+      if (i < unitIdleFacing_.size()) unitIdleFacing_[i] = 0;  // the loaded fight: the idle takes the side it is saved at
       if (!u.alive) unitDiedAt_[i] = -1000.0f;  // the fallen of the saved fight are gone
     }
     std::unordered_map<std::string, int> byId;
@@ -4345,6 +4487,30 @@ class MapStage final : public Stage {
     s.flags = flags | (mirror ? kSpriteMirrored : 0u);
     s.uvScale = {static_cast<float>(c.contentWidth) / c.width, static_cast<float>(c.contentHeight) / c.height};
     s.right = {right.x, right.z};
+    // The art's normal map (the clip's "<clip>~n" twin; the user, 2026-11-30: the Chain-Bound Penitent's Hydra sheets "a normal map for
+    // us to try"): lit pixel by pixel with it, only when the twin has the very same layout (same frames, same trimmed picture)
+    // Opções > Gráficos > Normal maps (GamePrefs::normalMaps) off: every card lit as before
+    if (const SpriteClipId nclip = sprites_.normalOf(clip); nclip != kNoSpriteClip && (flags & kSpriteLit) && gamePrefs().normalMaps) {
+      const SpriteClipHeader& n = sprites_.header(nclip);
+      const bool same = n.frames == c.frames && n.width == c.width && n.height == c.height && n.contentWidth == c.contentWidth &&
+                        n.contentHeight == c.contentHeight && n.cropX == c.cropX && n.cropY == c.cropY;
+      int state = 0;  // the game log says once per clip what the normal map did (the user, 2026-11-30: "estão implementados mesmo?")
+      if (same) {
+        if (!sprites_.isPinned(nclip)) sprites_.request(nclip, SpriteSystem::kOnScreen);
+        if (const SpriteSystem::Texture nt = sprites_.texture(nclip); nt.index != kNoTexture) {
+          s.normalTexture = nt.index;
+          s.flags |= kSpriteNormalMap;
+          state = 1;
+        }
+      } else {
+        state = 2;
+      }
+      if (normalLogged_.size() <= nclip) normalLogged_.resize(nclip + 1, 0);
+      if (normalLogged_[nclip] != state + 1 && state != 0) {
+        normalLogged_[nclip] = static_cast<uint8_t>(state + 1);
+        logInfo("normal map {} {}", c.name, state == 1 ? "drawn" : "left out: its layout differs from the art's");
+      }
+    }
     if (emit) {
       // The light's place on the art (full-image uv, v up) in this texture's uv, and texture uv -> card heights.
       s.emitColor = emit->emitColor;
@@ -4431,8 +4597,9 @@ class MapStage final : public Stage {
                        : e.categoryId == "difficult" ? IM_COL32(226, 150, 70, 255) : IM_COL32(181, 74, 50, 255);
     r.lines.push_back({label, tone});
     r.lines.push_back({std::format("{} {}/{} · ATK {} · MAG {} · DEF {} · DEX {} · PA {}/{}", tr("Vida", "HP"), f.hp, f.maxHp, f.atk, f.mag, f.def, f.dex, f.ap, ember::apMax(*battle_, f)), fg});
+    const bool foeFem = f.isFemale();
     r.lines.push_back({std::format("{}: {} ({}%)  ·  {}: {} ({}%)", tr("Seu golpe", "Your blow"), e.dmgOut, static_cast<int>(std::round(e.hitOut)),
-                                   tr("O dele", "Its blow"), e.dmgIn, static_cast<int>(std::round(e.hitIn))), muted});
+                                   foeFem ? tr("O dela", "Its blow") : tr("O dele", "Its blow"), e.dmgIn, static_cast<int>(std::round(e.hitIn))), muted});
     r.lines.push_back({std::format("{}: {} · {} {} · {} {} · {} {}", tr("Arma", "Weapon"), e.weaponCategory, tr("ataque", "attack"), apLabel(e.attackCost),
                                    tr("contra-ataque", "counter"), apLabel(e.counterCost), tr("PA máx.", "max AP"), e.apMaxTarget), muted});
     std::string resist;
@@ -4618,7 +4785,11 @@ class MapStage final : public Stage {
       if (ui < unitDiedAt_.size() && unitDiedAt_[ui] >= 0.0f) {
         // the Inn's (locked) keep their old hold when they have no death pose
         const float deathLength = hasPose(ui, "death") || innFloor() ? poseSeconds(ui, "death") / unitShot_[ui].rate : 0.0f;
-        corpseFade = std::clamp((time - unitDiedAt_[ui] - deathLength) / kCorpseSeconds, 0.0f, 1.0f);
+        // a death pose ends held on its last frame for kDeathHoldSeconds before the fade (the user, 2026-11-27: "eu não quero frames
+        // parados eu posso repetir eles se eu quiser que durem", "é o que deve acontecer ao final de cada morte segurar no último frame
+        // por 4 segundos"): the still frames are the game's, never the cut's
+        const float deathHold = hasPose(ui, "death") ? kDeathHoldSeconds : 0.0f;
+        corpseFade = std::clamp((time - unitDiedAt_[ui] - deathLength - deathHold) / kCorpseSeconds, 0.0f, 1.0f);
         // A "fallen" actor of one of this map's scenes keeps its body on the board (Vora, Stone Bridge: the victory scene plays round it).
         if (corpseFade > 0.0f && !keptBodies_.empty() && ui < unitBattle_.size() && unitBattle_[ui] >= 0 &&
             keptBodies_.contains(battle_->units()[static_cast<size_t>(unitBattle_[ui])].name))
@@ -4634,9 +4805,19 @@ class MapStage final : public Stage {
       if (unitFoldAt_.size() <= ui) unitFoldAt_.resize(ui + 1, -1.0f), unitWasWalking_.resize(ui + 1, 0);
       if (walking) unitWasWalking_[ui] = 1, unitFoldAt_[ui] = -1.0f;
       else if (unitWasWalking_[ui]) unitWasWalking_[ui] = 0, unitFoldAt_[ui] = entry && entry->find("fold") ? time : -1.0f;
-      OneShot shotNow;  // this frame's (the stored one may move on to its next pose below)
+      advanceUnitShot(ui, time);
+      // The selector uses the gameplay queue/clock, including its shared F0.
+      if (entry && sharedZeroUnit(ui) && !walking) {
+        if (unitPreviewChoice_.size() <= ui) unitPreviewChoice_.resize(ui + 1, kIdle);
+        const bool changed = unitPreviewChoice_[ui] != chosen;
+        unitPreviewChoice_[ui] = chosen;
+        if (chosen != kIdle && entry->find(chosen) && (changed || unitShot_[ui].pose.empty()))
+          playUnitShot(ui, {chosen, time, false, 1.0f});
+      }
+      OneShot shotNow;  // resolve the pose after advancing at its exact boundary
       const OneShot* shot = nullptr;
-      if (ui < unitShot_.size() && !unitShot_[ui].pose.empty()) shotNow = unitShot_[ui], shot = &shotNow;
+      if (ui < unitShot_.size() && !unitShot_[ui].pose.empty() && (unitShot_[ui].visibleAt < 0.0f || time >= unitShot_[ui].visibleAt))
+        shotNow = unitShot_[ui], shot = &shotNow;
       if (shot && entry) {
         // Ember UnitActor.play: the left-facing cut when it faces left and has one.
         const std::string left = shot->pose + "Left";
@@ -4644,10 +4825,11 @@ class MapStage final : public Stage {
         p = l && !l->pace.empty() ? l : entry->find(shot->pose);
         if (p && p->pace.empty()) p = nullptr;
         if (p) shown = p == l ? left : shot->pose;
+        if (!sharedZeroUnit(ui)) {
         const bool over = shot->until >= 0.0f ? time > shot->until : time - shot->start > poseSeconds(ui, shot->pose) / shot->rate;
         if (!shot->hold && over) {
           OneShot& s = unitShot_[ui];
-          if (!s.next.empty()) s = {s.next, time, false, s.next == "turnBack" ? kTurnRate : s.rate, -1.0f, s.then, s.thenUntil};  // the turn, whole, then the back still
+          if (!s.next.empty()) s = {s.next, time, false, s.next == "turnBack" ? turnRateOf(ui) : s.pose == "turnBack" ? kClipRate : s.rate, -1.0f, s.then, s.thenUntil};  // the turn, whole, then the back still (Voss EX: the back cast after the turn, at its own speed)
           else if (!s.then.empty() && time < s.thenUntil) s = {s.then, time, false, s.rate, s.thenUntil};  // drawn from the next frame
           // the pose's own follow-up in the roster ("then": the fold after a skill that ends with the limbs open), played whole
           else if (const ember::HeroPose* next = p && !p->then.empty() && p->then != shot->pose ? entry->find(p->then) : nullptr;
@@ -4655,10 +4837,13 @@ class MapStage final : public Stage {
             s = {p->then, time, false, s.rate};
           else s.pose.clear();
         }
+        }
       } else if (walking && entry) {
         p = walkPose(*entry, unitWalk_[ui].dir, unitFacing_[ui], u.sprite, shown);
-        if (unitWalk_[ui].towardCamera && unitWalk_[ui].dir == ember::SpriteFacing4::Left)
+        if (unitWalk_[ui].towardCamera && unitWalk_[ui].dir == ember::SpriteFacing4::Left) {
           if (const ember::HeroPose* dl = entry->find("walkDownLeft"); dl && !dl->pace.empty()) p = dl, shown = "walkDownLeft";
+          else if (const ember::HeroPose* dw = entry->find("walkDown"); dw && !dw->pace.empty()) p = dw, shown = "walkDown";
+        }
         // A sheet with an "unfold" pose (the Birolho's limbs coming out of his floating body, the user, 2026-11-19: "just before he walks")
         // plays it whole, at its own speed, where he stands (updateUnits holds the first step until it is over), then the walk
         if (const ember::HeroPose* uf = entry->find("unfold"); uf && !uf->pace.empty()) {
@@ -4668,7 +4853,7 @@ class MapStage final : public Stage {
       } else if (unitFoldAt_[ui] >= 0.0f && entry && entry->find("fold") && !entry->find("fold")->pace.empty() &&
                  time - unitFoldAt_[ui] < poseSeconds(ui, "fold")) {
         p = entry->find("fold"), shown = "fold", unfoldClock = time - unitFoldAt_[ui];
-      } else if (chosen != kIdle && entry) {
+      } else if (chosen != kIdle && entry && !sharedZeroUnit(ui)) {
         p = entry->find(chosen);
         if (p && p->pace.empty()) p = nullptr;
         if (p) shown = chosen;
@@ -4691,8 +4876,16 @@ class MapStage final : public Stage {
         float walkClock = 0.0f;
         // the clip at its video's own speed: the ground covered over the speed the unit moves at is the seconds walked
         // ... 25 % faster than the video (the user, 2026-11-26 4:12 AM: "fazer os movimentos 25% mais rápidos")
-        if (walking && !shot)
-          walkClock = static_cast<float>(unitWalk_[ui].travelled / walkSpeed(*p, entry ? entry->key : u.key, entry && entry->group == "npc"));  // the video's own speed
+        // The walk as it was while Neera antiga (neera-hydra) walked (the user, 2026-11-27: "só existe o holy grail e você vai ter que
+        // acertar de acordo com ela", "esse sprite ficou mais tempo parado que todos os outros combinados porque funcionava"): the
+        // clip timed by the ground covered, each walk clip holding its own number of full strides (content/data/walk-strides.json,
+        // one number a clip: every unit its own), a stride kWalkStride of ground; the body at the game's step (walkSpeed).
+        // The user, 2026-12-04: "the speed and playtime was fine before i only asked to play the whole videos instead of clip": this
+        // clock and the game's step as they were; the walk cuts hold the whole video.
+        if (walking && !shot) {
+          const double cycle = p->doneAt >= 0 ? static_cast<double>(p->doneAt) : paceLoop(p->pace, p->frames).period;
+          walkClock = static_cast<float>(unitWalk_[ui].travelled / (p->strides * kWalkStride) * cycle / 240.0);
+        }
         // Every tier on the video's own clock (the user, 2026-11-27, choosing between the two: "a"): a pose lasts what it lasts in
         // its video in Alta, Média and Leve alike; the copies with fewer frames show fewer pictures over the same time (mapped
         // below). The rule of one pace a tier (24 / 14 / 8 pictures a second, dc70da02) made every Média / Leve pose last its
@@ -4716,9 +4909,22 @@ class MapStage final : public Stage {
           if (!unitWasIdle_[ui]) unitIdleAt_[ui] = time;
           idleClock = time - unitIdleAt_[ui];
         }
-        frame = loopFrame(u.pace, u.frames, static_cast<double>(idleClock) * 240.0);
+        double idleTick = static_cast<double>(idleClock) * 240.0;
+        // Its own frame zero (Kael's 128, the user 2026-12-01): the clock starts where the pace first shows that frame; after a pose
+        // with its own seam (its idleReturn, the user 2026-12-02: "different moves have a different seam") it starts at that frame.
+        const int from = ui < unitIdleFrom_.size() && unitIdleFrom_[ui] >= 0 ? unitIdleFrom_[ui] : (idle ? idle->zeroFrame : 0);
+        if (idle && idle->fromZero && from > 0) {
+          const auto at = std::find(u.pace.begin(), u.pace.end(), from);
+          if (at != u.pace.end()) idleTick += static_cast<double>(at - u.pace.begin());
+        }
+        frame = loopFrame(u.pace, u.frames, idleTick);
       }
       if (ui < unitWasIdle_.size()) unitWasIdle_[ui] = (!p && !u.pace.empty()) ? 1 : 0;
+      // the last pose shown before the idle decides where the idle comes back in (its idleReturn; -1 = the idle's zeroFrame)
+      if (p) {
+        if (unitIdleFrom_.size() <= ui) unitIdleFrom_.resize(ui + 1, -1);
+        unitIdleFrom_[ui] = p->idleReturn;
+      }
       // A copy with fewer frames (Voss's 64 / 36-frame Média / Leve, the user 2026-10-22) plays on the full clip's timing: the
       // full clip's frame mapped to the copy's, so the pose keeps its length and its blow lands at the same moment. A copy cut
       // with an integer step (every Nth frame: Voss's Leve, the user 2026-10-27) shows frame f / N: one fixed time a frame.
@@ -4737,7 +4943,7 @@ class MapStage final : public Stage {
       glm::vec3 anchor = static_cast<int>(ui) == hero_ && path_.size() > 1 ? heroAt_ : unitWorld(ui);
       // The hit react: knocked back along the blow, squashed (a little wider as it is shorter).
       float squash = 1.0f;
-      anchor += recoilOffset(ui, time, boxH, squash) + leapOffset(ui, time);
+      anchor += (sharedZeroUnit(ui) ? glm::vec3(0.0f) : recoilOffset(ui, time, boxH, squash)) + leapOffset(ui, time);
       boxW *= 1.0f + (1.0f - squash) * 0.6f, boxH *= squash;
       // Ember's mirroring: the art's facing against the unit's, except cuts drawn for the left (and directional
       // walks while moving), which are never mirrored.
@@ -4748,14 +4954,15 @@ class MapStage final : public Stage {
       const bool diagonalWalk = shown == "walkUp" || shown == "walkDown";
       const bool verticalWalk = shown == "walkBack" || shown == "walkFront";
       const bool leftCut = shown == "walkLeft" || shown == "walkDownLeft" || shown == "attackLeft" || shown == "attack2Left" || shown == "castLeft" ||
-                           verticalWalk || (walking && kDirectionalWalk.contains(u.sprite)) || ownSides;
+                           verticalWalk || (walking && kDirectionalWalk.contains(u.sprite)) || (ownSides && u.sprite != "lancer");
       // Ember UnitActor.drawnReversed: Kael Final's idle is drawn turned left, but his walk and attacks face right
       // (and the old Kael's attacks), so those poses are not reversed: reading his idle for them walked him backwards.
       static const std::unordered_set<std::string> kAttackPoses = {"attack", "attackLeft", "attack2", "attack2Left", "attackShort",
-                                                                   "cast", "castLeft", "heal", "counter", "counterStaff",
+                                                                   "cast", "castHoly", "castLeft", "heal", "counter", "counterStaff",
                                                                    "specialAttack", "specialAttackHigh"};
       const bool attackPose = kAttackPoses.contains(shown);
-      const bool drawnRight = (u.sprite == "kaelFinal" && (walking || attackPose)) || (u.sprite == "defaultWarrior" && attackPose);
+      const bool drawnRight = (u.sprite == "kaelFinal" && (walking || attackPose)) ||
+                              (u.sprite == "defaultWarrior" && attackPose) || (u.sprite == "lancer" && walking);
       // The Besteiro Salteador's shot (BrigandCrossbowman atk) is drawn aiming left while his idle stands as drawn right: read as his
       // idle, he shot away from his target (the user, 2026-10-28: "ele não está virando para o lado onde atira").
       // Isolde's counter-staff (counter-staff-r01) strikes right with the glowing red gem head, matching her idle.
@@ -4763,7 +4970,26 @@ class MapStage final : public Stage {
       const CastHand* leftHand = castHandFor(entry ? entry->key : u.key, shown);
       const bool drawnLeft = (u.sprite == "BrigandCrossbowman" && shown == "attack") || (leftHand && leftHand->aimsLeft);
       const bool reversed = drawnLeft || (unitReversed_[ui] != 0 && !drawnRight);
-      const bool mirror = diagonalWalk ? unitWalk_[ui].lean == -1 :!leftCut && ((unitFacing_[ui] == -1) != reversed);
+      const bool isSlime = u.sprite == "corrosive-slime" || u.sprite == "corrosive-slime-64" || u.sprite == "corrosive-slime-36";
+      // Every unit's idle faces the side of its last attack, mirrored as that attack was (the user, 2026-12-02, Kael's idle flipping
+      // after each walk: "mirror him properly according to which side he attacked"; "that should go for all characters"): walking never
+      // turns the idle; before its first attack it keeps the side it first stood at.
+      if (unitIdleFacing_.size() <= ui) unitIdleFacing_.resize(ui + 1, 0);
+      if (unitIdleFacing_[ui] == 0) unitIdleFacing_[ui] = unitFacing_[ui] == -1 ? -1 : 1;
+      // (the user, same day: "the idle goes mirrored to the side he just attacked"): only an attack changes it, and the idle after it is
+      // drawn turned exactly as the attack was ("he must go back to the same position he was before the ATT"): an attack drawn toward the
+      // art's left (Salazar's staff top, cast-hands.json "aims") keeps the idle as drawn, so it ends where it began.
+      if (attackPose && !leftCut) {
+        const bool attackMirror = (unitFacing_[ui] == -1) != reversed;
+        unitIdleFacing_[ui] = attackMirror != (unitReversed_[ui] != 0) ? -1 : 1;
+      } else if (attackPose) {
+        unitIdleFacing_[ui] = unitFacing_[ui] == -1 ? -1 : 1;
+      }
+      // The hit reactions start and end on the idle, so they are mirrored as the idle is (the user, 2026-12-02: "we need to mirror the hit
+      // react the same way to make them seamless").
+      const bool hitReact = shown == "hit" || shown == "hitHeavy" || shown == "hitMagic";
+      const int facing = shown == kIdle || hitReact ? unitIdleFacing_[ui] : unitFacing_[ui];
+      const bool mirror = diagonalWalk ? unitWalk_[ui].lean == -1 : isSlime && walking ? unitFacing_[ui] == 1 : !leftCut && ((facing == -1) != reversed);
       // Tática (Ember UnitActor.update with flatTop): flat over its own row's cards by half a row step, no shadow.
       if (flat_) anchor.y = flatY(anchor.z) + kFlatRowStep * 0.5f;
       uint32_t flags = flat_ ? kSpriteLit | kSpriteFlat : kSpriteLit | kSpriteFront | kSpriteCastsShadow;
@@ -4774,6 +5000,16 @@ class MapStage final : public Stage {
             return (a.x - anchor.x) * (a.x - anchor.x) + (a.z - anchor.z) * (a.z - anchor.z) < kWallNearSq;
           }))
         flags |= kSpriteFrontNear;
+      // A monster right against the camera turns see-through (the user, 2026-11-30, a picture of the Planta Carnívora blown up over
+      // the whole screen: "we need a bit of occlusion for monsters, so something like this doesnt happen"): as its figure, from where
+      // the eye stands, grows past kNearFadeFrom screen heights it fades, down to a ghost (kNearFadeLeft) at kNearFadeTo. The camera
+      // itself is left alone (it avoids nothing, the user 2026-10-25); the party's own figures never fade.
+      if (!flat_ && ui < unitBattle_.size() && unitBattle_[ui] >= 0 && battle_ && static_cast<size_t>(unitBattle_[ui]) < battle_->units().size() &&
+          battle_->units()[static_cast<size_t>(unitBattle_[ui])].side != "player") {
+        const float eyeDistance = std::max(glm::length(camera.position - (anchor + glm::vec3(0.0f, boxH * 0.5f, 0.0f))), 0.05f);
+        const float share = boxH / (2.0f * eyeDistance * std::tan(glm::radians(kFov * 0.5f)));
+        corpseFade = std::max(corpseFade, glm::smoothstep(kNearFadeFrom, kNearFadeTo, share) * (1.0f - kNearFadeLeft));
+      }
       if (corpseFade > 0.0f) flags |= static_cast<uint32_t>(std::lround(corpseFade * 255.0f)) << kSpriteFadeShift;
       const bool movingUnit = (static_cast<int>(ui) == hero_ && path_.size() > 1) ||
                               (ui < unitWalk_.size() && unitWalk_[ui].active()) ||
@@ -4782,7 +5018,11 @@ class MapStage final : public Stage {
       const size_t cardsBefore = drawList_.size();
       // Ember centerBody: a sheet that drifts sideways mid-swing (Neera's off-hand dagger) is held on its hex.
       // The set's "headShift" (apply_sprite_overrides.py) writes the same field: a pose's head moved to where the idle has it.
-      const float drift = p && fullFrame < p->bodyShift.size() ? p->bodyShift[fullFrame] * boxW : 0.0f;
+      // The idle has its shift drawn only when its set asks for it ("centerIdle": Neera, the user 2026-11-29), so it stands where her
+      // other poses stand.
+      const ember::HeroPose* idleShift = !p ? scenePose(u, entry) : nullptr;
+      const ember::HeroPose* shiftOf = p ? p : (idleShift && idleShift->centerIdle ? idleShift : nullptr);
+      const float drift = shiftOf && fullFrame < shiftOf->bodyShift.size() ? shiftOf->bodyShift[fullFrame] * boxW : 0.0f;
       // Ember UNIT_GLOW: art painted as glowing lights itself (the Cobalt Blue Deer's crystal antlers: colour, level 0.85, its
       // own mask in sprites.hlsl, flagged by a negative emitAt.z).
       // The familiars glow the same way (the user, 2026-10-18, Ember's screenshot: the familiar bright, lit, among dark stone).
@@ -4826,85 +5066,173 @@ class MapStage final : public Stage {
       }
     }
     const glm::vec3 eye = camera.position, fwd = camera.forward;
-    std::vector<std::pair<float, uint32_t>> order(drawList_.size());
-    for (uint32_t i = 0; i < drawList_.size(); ++i) order[i] = {glm::dot(drawList_[i].origin - eye, fwd), i};
-    // A decoration stands on its own axis (square to the hex rows), so under a turned camera a wide one (a house) runs obliquely
-    // and its one point says nothing about a figure beside its far or near end: the woodsman behind a hut was drawn over it (the
-    // user, 2026-10-29: "make sure characters dont stay in front of the 2D decorations"). A figure within a decoration's width on
-    // screen goes behind it when it stands on the far side of the card's plane, in front of it when on the camera's side.
-    if (!flat_) {
-      const glm::vec2 across{camera.right.x, camera.right.z}, eyeAt{eye.x, eye.z};
-      for (auto& [unitKey, ui] : order) {
-        const SpriteInstance& u = drawList_[ui];
-        if ((u.flags & kSpriteFront) == 0) continue;
-        const glm::vec2 at{u.origin.x, u.origin.z};
-        const float span = glm::dot(at, across), half = 0.5f * u.width;
-        for (const auto& [cardKey, di] : order) {
-          const SpriteInstance& d = drawList_[di];
-          if ((d.flags & (kSpriteFront | kSpriteFlat)) != 0 || glm::dot(d.right, d.right) == 0.0f) continue;
-          const glm::vec2 base{d.origin.x, d.origin.z}, normal{-d.right.y, d.right.x};
-          const float a = glm::dot(base - d.right * (0.5f * d.width), across), b = glm::dot(base + d.right * (0.5f * d.width), across);
-          if (span + half <= std::min(a, b) || span - half >= std::max(a, b)) continue;
-          const bool behind = (glm::dot(at - base, normal) > 0.0f) != (glm::dot(eyeAt - base, normal) > 0.0f);
-          unitKey = behind ? std::max(unitKey, cardKey + 1e-3f) : std::min(unitKey, cardKey - 1e-3f);
-        }
+    if (flat_) {
+      std::vector<std::pair<float, uint32_t>> order(drawList_.size());
+      for (uint32_t i = 0; i < drawList_.size(); ++i) order[i] = {glm::dot(drawList_[i].origin - eye, fwd), i};
+      std::sort(order.begin(), order.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
+      std::vector<SpriteInstance> sorted;
+      sorted.reserve(drawList_.size());
+      for (const auto& [key, i] : order) sorted.push_back(drawList_[i]);
+      drawList_.swap(sorted);
+      return;
+    }
+
+    const uint32_t n = static_cast<uint32_t>(drawList_.size());
+    const glm::vec3 camRight = glm::length(glm::vec3(camera.right.x, 0.0f, camera.right.z)) > 1e-4f
+                                   ? glm::normalize(glm::vec3(camera.right.x, 0.0f, camera.right.z))
+                                   : glm::vec3(1.0f, 0.0f, 0.0f);
+    const glm::vec3 camUp = glm::normalize(glm::cross(camRight, fwd));
+    glm::vec3 cardUp{0.0f, 1.0f, 0.0f};
+    if (cardStance_ == 1) {
+      const glm::vec3 v = glm::vec3(0.0f, 1.0f, 0.0f) - fwd * fwd.y;
+      if (glm::dot(v, v) > 1e-6f) cardUp = glm::normalize(v);
+    }
+    const glm::vec2 viewDir = glm::length(glm::vec2(fwd.x, fwd.z)) > 1e-4f ? glm::normalize(glm::vec2(fwd.x, fwd.z)) : glm::vec2(0.0f, 1.0f);
+    const glm::vec2 eyeAt{eye.x, eye.z};
+
+    std::vector<float> groundDepth(n, 0.0f);
+    std::vector<uint8_t> isFloor(n, 0), visible(n, 0);
+    std::vector<float> nx0(n, 0.0f), nx1(n, 0.0f), ny0(n, 0.0f), ny1(n, 0.0f);
+
+    for (uint32_t i = 0; i < n; ++i) {
+      const SpriteInstance& s = drawList_[i];
+      groundDepth[i] = glm::dot(glm::vec2(s.origin.x - eye.x, s.origin.z - eye.z), viewDir);
+      if ((s.flags & kSpriteFlat) != 0) {
+        isFloor[i] = 1;
+        continue;
       }
-      // That shift can carry a figure past another standing near it, and then the one behind was drawn over the one in front, at some
-      // camera angles only (the user, 2026-10-30: "every now and then the camera will make a card on the back draw in front of
-      // another", "if I move the camera a little it auto fixes"). Two figures overlapping on screen keep their own depth order.
-      // Moving units get visual preference: when passing in front or beside another, the moving unit stays in front (no ghosting);
-      // but when moving behind another card, the nearer card in front correctly covers it (user 2026-11-25).
-      std::vector<size_t> units;
-      for (size_t k = 0; k < order.size(); ++k)
-        if ((drawList_[order[k].second].flags & kSpriteFront) != 0) units.push_back(k);
-      const glm::vec2 viewDir = glm::length(glm::vec2(fwd.x, fwd.z)) > 1e-4f ? glm::normalize(glm::vec2(fwd.x, fwd.z)) : glm::vec2(0.0f, 1.0f);
-      for (int pass = 0; pass < 6; ++pass) {
-        bool moved = false;
-        for (size_t i = 0; i < units.size(); ++i) {
-          for (size_t j = i + 1; j < units.size(); ++j) {
-            const size_t a = units[i], b = units[j];
-            const SpriteInstance& ua = drawList_[order[a].second];
-            const SpriteInstance& ub = drawList_[order[b].second];
-            const float sa = glm::dot(glm::vec2(ua.origin.x, ua.origin.z), across), sb = glm::dot(glm::vec2(ub.origin.x, ub.origin.z), across);
-            if (std::abs(sa - sb) >= 0.5f * (ua.width + ub.width)) continue;
+      const glm::vec3 cRight = glm::dot(s.right, s.right) > 0.0f ? glm::vec3(s.right.x, 0.0f, s.right.y) : camRight;
+      const glm::vec3 halfR = cRight * (0.5f * s.width);
+      const glm::vec3 upH = cardUp * s.height;
+      const glm::vec3 corners[4] = {s.origin - halfR, s.origin + halfR, s.origin + halfR + upH, s.origin - halfR + upH};
 
-            const float depthA = glm::dot(glm::vec2(ua.origin.x - eye.x, ua.origin.z - eye.z), viewDir);
-            const float depthB = glm::dot(glm::vec2(ub.origin.x - eye.x, ub.origin.z - eye.z), viewDir);
-            const bool aMoving = (ua.flags & kSpriteMoving) != 0;
-            const bool bMoving = (ub.flags & kSpriteMoving) != 0;
-
-            size_t behindIdx = a;
-            size_t frontIdx = b;
-
-            const float diff = depthA - depthB;
-            if (std::abs(diff) < 0.05f && (aMoving != bMoving)) {
-              // When two figures cross at virtually identical depth (< 5 cm), mover gets visual preference to prevent flickering.
-              behindIdx = aMoving ? b : a;
-              frontIdx = aMoving ? a : b;
-            } else {
-              // True ground depth along view direction governs all other cases: larger depth is farther from camera (in the background).
-              if (depthA > depthB) {
-                behindIdx = a;
-                frontIdx = b;
-              } else {
-                behindIdx = b;
-                frontIdx = a;
-              }
-            }
-
-            if (order[behindIdx].first <= order[frontIdx].first) {
-              order[behindIdx].first = order[frontIdx].first + 1e-3f;
-              moved = true;
-            }
-          }
+      std::vector<glm::vec3> poly;
+      poly.reserve(6);
+      auto toCam = [&](const glm::vec3& p) {
+        const glm::vec3 d = p - eye;
+        return glm::vec3{glm::dot(d, camRight), glm::dot(d, camUp), glm::dot(d, fwd)};
+      };
+      constexpr float kClipZ = 0.1f;
+      glm::vec3 prev = toCam(corners[3]);
+      bool prevIn = prev.z >= kClipZ;
+      for (int k = 0; k < 4; ++k) {
+        const glm::vec3 cur = toCam(corners[k]);
+        const bool curIn = cur.z >= kClipZ;
+        if (curIn != prevIn) {
+          const float t = (kClipZ - prev.z) / (cur.z - prev.z);
+          poly.push_back(prev + (cur - prev) * t);
         }
-        if (!moved) break;
+        if (curIn) poly.push_back(cur);
+        prev = cur;
+        prevIn = curIn;
+      }
+      if (poly.size() < 3) continue;
+      float xMin = 1e30f, xMax = -1e30f, yMin = 1e30f, yMax = -1e30f;
+      for (const glm::vec3& p : poly) {
+        const float invZ = 1.0f / p.z;
+        const float nx = p.x * invZ, ny = p.y * invZ;
+        xMin = std::min(xMin, nx), xMax = std::max(xMax, nx);
+        yMin = std::min(yMin, ny), yMax = std::max(yMax, ny);
+      }
+      visible[i] = 1;
+      nx0[i] = xMin, nx1[i] = xMax, ny0[i] = yMin, ny1[i] = yMax;
+    }
+
+    auto depthAtMidNx = [&](uint32_t idx, float midNx, glm::vec2 sight2) -> float {
+      const SpriteInstance& s = drawList_[idx];
+      const glm::vec3 cRight = glm::dot(s.right, s.right) > 0.0f ? glm::vec3(s.right.x, 0.0f, s.right.y) : camRight;
+      const glm::vec3 rel = s.origin - eye;
+      const glm::vec3 spanVec = cRight * s.width;
+      const float ox = glm::dot(rel, camRight), oz = glm::dot(rel, fwd);
+      const float denom = glm::dot(spanVec, camRight - fwd * midNx);
+      const float u = std::abs(denom) > 1e-5f ? std::clamp((midNx * oz - ox) / denom, -0.5f, 0.5f) : 0.0f;
+      const glm::vec2 foot{s.origin.x + u * spanVec.x, s.origin.z + u * spanVec.z};
+      return glm::dot(foot - eyeAt, sight2);
+    };
+
+    std::vector<std::vector<uint32_t>> adj(n);
+    std::vector<uint32_t> inDegree(n, 0);
+    for (uint32_t i = 0; i < n; ++i) {
+      if (!visible[i]) continue;
+      for (uint32_t j = i + 1; j < n; ++j) {
+        if (!visible[j]) continue;
+        const float ox0 = std::max(nx0[i], nx0[j]), ox1 = std::min(nx1[i], nx1[j]);
+        const float oy0 = std::max(ny0[i], ny0[j]), oy1 = std::min(ny1[i], ny1[j]);
+        if (ox0 >= ox1 || oy0 >= oy1) continue;
+
+        const float midNx = 0.5f * (ox0 + ox1);
+        const glm::vec3 ray3 = fwd + camRight * midNx;
+        const glm::vec2 sight2 = glm::length(glm::vec2(ray3.x, ray3.z)) > 1e-5f ? glm::normalize(glm::vec2(ray3.x, ray3.z)) : viewDir;
+        const float di = depthAtMidNx(i, midNx, sight2);
+        const float dj = depthAtMidNx(j, midNx, sight2);
+
+        const bool bothUnits = ((drawList_[i].flags & kSpriteFront) != 0) && ((drawList_[j].flags & kSpriteFront) != 0);
+        const bool iMoving = (drawList_[i].flags & kSpriteMoving) != 0;
+        const bool jMoving = (drawList_[j].flags & kSpriteMoving) != 0;
+
+        uint32_t behind = i, front = j;
+        if (bothUnits && std::abs(di - dj) < 0.05f && (iMoving != jMoving)) {
+          behind = iMoving ? j : i;
+          front = iMoving ? i : j;
+        } else if (std::abs(di - dj) > 1e-4f) {
+          behind = (di > dj) ? i : j;
+          front = (di > dj) ? j : i;
+        } else {
+          continue;
+        }
+        adj[behind].push_back(front);
+        ++inDegree[front];
       }
     }
-    std::sort(order.begin(), order.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
+
     std::vector<SpriteInstance> sorted;
-    sorted.reserve(drawList_.size());
-    for (const auto& [key, i] : order) sorted.push_back(drawList_[i]);
+    sorted.reserve(n);
+
+    std::vector<uint32_t> floorOrder;
+    for (uint32_t i = 0; i < n; ++i)
+      if (isFloor[i]) floorOrder.push_back(i);
+    std::sort(floorOrder.begin(), floorOrder.end(), [&](uint32_t a, uint32_t b) { return groundDepth[a] > groundDepth[b]; });
+    for (uint32_t i : floorOrder) sorted.push_back(drawList_[i]);
+
+    uint32_t totalStanding = 0;
+    std::vector<uint8_t> emitted(n, 0);
+    auto cmp = [&](uint32_t a, uint32_t b) {
+      if (groundDepth[a] != groundDepth[b]) return groundDepth[a] < groundDepth[b];  // max-heap: farthest first
+      return a > b;
+    };
+    std::priority_queue<uint32_t, std::vector<uint32_t>, decltype(cmp)> pq(cmp);
+    for (uint32_t i = 0; i < n; ++i) {
+      if (isFloor[i]) continue;
+      ++totalStanding;
+      if (inDegree[i] == 0) pq.push(i);
+    }
+
+    uint32_t emittedStanding = 0;
+    auto emitStanding = [&](uint32_t u) {
+      emitted[u] = 1;
+      sorted.push_back(drawList_[u]);
+      ++emittedStanding;
+      for (uint32_t v : adj[u]) {
+        if (!emitted[v] && --inDegree[v] == 0) pq.push(v);
+      }
+    };
+    while (emittedStanding < totalStanding) {
+      if (pq.empty()) {
+        uint32_t best = 0;
+        float bestDepth = -1e30f;
+        for (uint32_t i = 0; i < n; ++i) {
+          if (!isFloor[i] && !emitted[i] && groundDepth[i] > bestDepth) {
+            bestDepth = groundDepth[i];
+            best = i;
+          }
+        }
+        emitStanding(best);
+      } else {
+        const uint32_t u = pq.top();
+        pq.pop();
+        if (!emitted[u]) emitStanding(u);
+      }
+    }
     drawList_.swap(sorted);
   }
 
@@ -5148,6 +5476,18 @@ class MapStage final : public Stage {
   }
   // A hero's form in this fight (world/HeroForms.h): tonight's moon's, else the Party screen's choice; decided once a map opens
   // (setUpPoses clears it) and kept for the whole fight. "" = a hero without forms.
+  // The form the map pins on the nth player spawn of this hero (MapSpawn::form; the WolfMoon test map: three Garams, one per form),
+  // else his form as always (formOf). The scene's and the battle's units follow the spawns in order, by side and name.
+  std::string spawnFormOf(const std::string& hero, size_t nth) {
+    size_t k = 0;
+    if (board_)
+      for (const ember::MapSpawn& sp : board_->draft().playerSpawns)
+        if (sp.name == hero && k++ == nth) {
+          if (!sp.form.empty() && ember::heroForm(hero, sp.form)) return sp.form;
+          break;
+        }
+    return formOf(hero);
+  }
   const std::string& formOf(const std::string& hero) {
     if (const auto it = heroFormNow_.find(hero); it != heroFormNow_.end()) return it->second;
     const auto chosen = options_.heroForm.find(hero);
@@ -5685,10 +6025,11 @@ class MapStage final : public Stage {
     // A hero's form (world/HeroForms.h, decided again on each map): drawn with that form's art (Garam's werewolf: garamWerewolf);
     // a form whose art is not in the catalog yet keeps the hero's own.
     heroFormNow_.clear();
+    std::map<std::string, size_t> nthScene;  // the nth unit of a hero's name: its own spawn's pinned form (three Garams, WolfMoon)
     for (ember::SceneUnit& su : scene_->units) {
       if (su.side != "player") continue;
       if (ember::heroForms(su.name)) heroOwnKey_.emplace(su.name, su.key);  // the hero's own art, for Transformar back to it
-      const ember::HeroForm* f = ember::heroForm(su.name, formOf(su.name));
+      const ember::HeroForm* f = ember::heroForm(su.name, spawnFormOf(su.name, nthScene[su.name]++));
       if (!f || f->art.empty()) continue;
       if (byKey.contains(f->art)) su.key = f->art;
       else logWarn("{}: form {}: its art {} is not in the catalog yet; drawn as before", su.name, f->id, f->art);
@@ -5743,11 +6084,12 @@ class MapStage final : public Stage {
     // Extra baixa (the user, 2026-11-06: "resolução extra baixa com a metade da resolução da baixa e frames de 36 normais"):
     // Leve's copies, every clip pinned as two versions with the light one asked, so each is held from kBaseFirstMip: half of
     // Leve's resolution, the same frames.
-    // (2026-11-18, the user: "o extra Leve que eu já pedi diversas vezes"): Invocações and Inimigos have it too. The sprite system's
-    // half resolution is one choice for the whole fight (SpriteSystem::setLight): any of the three asking for it asks for it.
+    // (2026-11-18, the user: "o extra Leve que eu já pedi diversas vezes"): Invocações and Inimigos have it too. Each group's own
+    // (2026-12-05, the user: Invocações in Cinemática Leve drew Vespera at half with Personagens in Alta, "como se não tivesse carregado
+    // inteiro"): every clip is pinned with its group's halving (pinArt), never the whole fight's; SpriteSystem::setLight stays off.
     const auto halved = [](const std::string& v) { return v == "extra" || v == "cine-leve"; };
     extraLowArt_ = halved(gamePrefs().characters) || halved(gamePrefs().summons) || halved(gamePrefs().enemies);
-    sprites_.setLight(extraLowArt_);
+    sprites_.setLight(false);
     // A pose with a Leve copy of its own (HeroPose::light: Voss's 36-frame cut, the user 2026-10-22: "36 is on with LEVE, 64 is
     // on with Medium, High plays the full version") draws it in Leve.
     // Three choices (the user, 2026-11-12: "Summon Resolution should have its own toggle in the graphics options", "we should also
@@ -5795,12 +6137,12 @@ class MapStage final : public Stage {
   void pinArt(const ember::SceneUnit& u, const ember::Hero* entry) {
     const ArtTier& t = artTier(u, entry);
     const std::string& own = sceneArtSet(u, entry);
-    sprites_.pin(own, u.clip, t.halve || own == u.set);
+    sprites_.pin(own, u.clip, t.halve || own == u.set, t.halve);
     if (entry)
       for (const ember::HeroPose& p : entry->poses) {
         if (p.cutscene) continue;  // an emote: never held with the fight, a cutscene streams it in (requestScenePoses)
         const std::string& set = artSet(p, t);
-        sprites_.pin(set, p.clip, t.halve || set == p.set);
+        sprites_.pin(set, p.clip, t.halve || set == p.set, t.halve);
       }
   }
   struct Cutscene;  // the on-map cutscene in play (defined with cutscene_ below)
@@ -5900,9 +6242,11 @@ class MapStage final : public Stage {
   // Every scene unit's live state: where it stands, its facing, its art's own facing (from the scene's mirror rule).
   void initUnits() {
     const size_t n = scene_->units.size();
-    unitPos_.resize(n), unitMoved_.assign(n, 0), unitFacing_.resize(n), unitReversed_.resize(n);
+    unitPos_.resize(n), unitMoved_.assign(n, 0), unitFacing_.resize(n), unitReversed_.resize(n), unitIdleFacing_.assign(n, 0);
     unitWalk_.assign(n, {}), unitCard_.assign(n, {}), unitBattle_.assign(n, -1);
     unitShot_.assign(n, {}), unitDiedAt_.assign(n, -1.0f), unitEnterAt_.assign(n, -1.0f), unitRecoil_.assign(n, {}), unitLeap_.assign(n, {});
+    unitShotQueue_.assign(n, {}), unitZeroBoundary_.assign(n, -1.0f), unitZeroUpdate_.assign(n, -1.0f);
+    unitPreviewChoice_.assign(n, kIdle);
     unitHitAction_.assign(n, -1);
     for (size_t i = 0; i < n; ++i) {
       const ember::SceneUnit& u = scene_->units[i];
@@ -5919,7 +6263,7 @@ class MapStage final : public Stage {
     for (size_t b = 0; b < battle_->units().size(); ++b) {
       if (std::find(unitBattle_.begin(), unitBattle_.end(), static_cast<int>(b)) != unitBattle_.end()) continue;
       const ember::BattleUnit& bu = battle_->units()[b];
-      if (!bu.summoned || !bu.alive || bu.side != "player") continue;
+      if (!bu.summoned || !bu.alive) continue;
       const ember::Hero* entry = nullptr;
       for (const ember::Hero& h : catalog_)
         if (h.key == bu.classId) entry = &h;
@@ -6084,17 +6428,26 @@ class MapStage final : public Stage {
     blockEmberProps();
     explores_ = battle_->explore();
     // Every map with fog of war is explored freely until the party sees an enemy (the user, 2026-10-17), like an explore mission.
-    roams_ = explores_ || fog_.has_value();
+    const bool watchtowerFloor = board_ && board_->draft().id.starts_with("watchtower-");
+    roams_ = explores_ || fog_.has_value() || interiorMap() || watchtowerFloor;
     if (roams_ && !battle_->roaming()) battle_->resumeRoaming();
     battle_->setWaypointsOnly(roams_);  // and it ends only at a waypoint: no "Encerrar missão" when every foe is down
     arrangeBattle();
     if (options_.partyRoster) {  // the same on the battle's units (their sounds follow them), each hero once
       std::vector<ember::BattleUnit>& units = battle_->units();
       while (unitSounds_.size() < units.size()) unitSounds_.push_back(ember::Json::object());
-      std::set<std::string> seen;
+      // each hero once, or as many times as the map itself seats him (the WolfMoon test map: three Garams, one per form; the user,
+      // 2026-11-30: "add Kael and Selene as playable characters in WolfMoon, to make my tester life easier")
+      std::map<std::string, int> seen;
+      const auto seats = [&](const std::string& name) {
+        int n = 0;
+        if (board_)
+          for (const ember::MapSpawn& sp : board_->draft().playerSpawns) n += sp.name == name;
+        return std::max(1, n);
+      };
       for (size_t b = 0; b < units.size();) {
         const ember::BattleUnit& u = units[b];
-        const bool leaves = (u.side == "player" && !u.summoned && (!options_.partyRoster->contains(u.name) || !seen.insert(u.name).second)) ||
+        const bool leaves = (u.side == "player" && !u.summoned && (!options_.partyRoster->contains(u.name) || ++seen[u.name] > seats(u.name))) ||
                             (u.side == "neutral" && options_.partyRoster->contains(u.name));
         if (!leaves) {
           ++b;
@@ -6133,8 +6486,11 @@ class MapStage final : public Stage {
       }
     }
     // A hero's form (world/HeroForms.h: Garam's): its stats over the class's for the whole fight, the moon's or the Party screen's
-    for (ember::BattleUnit& u : battle_->units())
-      if (u.side == "player" && !u.summoned) ember::applyHeroForm(u, formOf(u.name));
+    {
+      std::map<std::string, size_t> nthBattle;  // as the scene: each unit of a hero's name takes its own spawn's pinned form
+      for (ember::BattleUnit& u : battle_->units())
+        if (u.side == "player" && !u.summoned) ember::applyHeroForm(u, spawnFormOf(u.name, nthBattle[u.name]++));
+    }
     battle_->setAffinityScores(options_.affinityScores);  // the save's party affinities (none: no bonus yet)
     // The save's condition of each hero (Ember spawnUnit: hunger and disease off its stats, HP capped, its bag).
     for (ember::BattleUnit& u : battle_->units()) {
@@ -6173,6 +6529,14 @@ class MapStage final : public Stage {
           unitBattle_[i] = static_cast<int>(b), taken[b] = 1, ++matched;
           break;
         }
+    // Form-sized Garam wolf cards stand between their two occupied hexes from the first frame, not on the anchor hex.
+    for (size_t i = 0; i < unitBattle_.size(); ++i) {
+      if (unitBattle_[i] < 0 || i >= unitCatalog_.size() || !unitCatalog_[i]) continue;
+      const std::string& key = unitCatalog_[i]->key;
+      if (key != "garamWolfA" && key != "garamWolfB") continue;
+      const ember::BattleUnit& u = battle_->units()[static_cast<size_t>(unitBattle_[i])];
+      if (ember::Battle::footprint(u, u.x, u.y).size() > 1) unitPos_[i] = anchorWorld(u, {u.x, u.y});
+    }
     logInfo("battle {}: {} of {} units in play", battle_->map(), matched, scene_->units.size());
     for (size_t i = 0; i < unitBattle_.size(); ++i)
       if (unitBattle_[i] >= 0 && absent_.contains(battle_->units()[static_cast<size_t>(unitBattle_[i])].id)) unitDiedAt_[i] = -1000.0f;
@@ -6444,54 +6808,74 @@ class MapStage final : public Stage {
   void syncUnitFacing(size_t ui, auto& w) {  // w: a Walk (declared further down)
     if (ui >= unitFacing_.size()) return;
     const ember::HexStepMover& m = w.mover;
-    const glm::vec2 a = m.currentHex().worldPos, b = m.targetHex().worldPos;
+    const glm::vec2 a = m.currentHex().worldPos;
     w.hasBefore = w.steps > 0;
     if (w.hasBefore) w.before = w.from;
     w.from = a, ++w.steps;
-    glm::vec2 d = b - a;
-    if (w.hasBefore) d += a - w.before;
-    if (const ember::HexWaypoint* next = m.nextQueued()) d += next->worldPos - b;
-    if (glm::length(d) < 1e-3f) d = b - a;  // there and back: this step alone
+    walkView(ui, w);
+  }
+  // The walk view from the step in hand and the camera as it is THIS frame (the user, 2026-11-30: "acompanha a porra do boneco
+  // virando a camera"): called as each step starts and on every frame of the walk, so turning the camera turns the view at once.
+  void walkView(size_t ui, auto& w) {
+    if (ui >= unitFacing_.size()) return;
+    const ember::HexStepMover& m = w.mover;
+    const glm::vec2 a = m.currentHex().worldPos, b = m.targetHex().worldPos;
+    // This step alone decides, the same view every time for the same side (the user, 2026-11-27, pictures of Neera's six hexes:
+    // "para cada lado que ela andar tem um angulo e vai ser sempre esse o que importa é a frente da camera", "não é para ser
+    // random"): mixing in the step before and the next one, and holding the view on show past the line, gave one side different
+    // views from one walk to another.
+    const glm::vec2 d = b - a;
     const float dist = glm::length(d);
     if (dist < 1e-4f) return;
-    // the turn the camera is going to (its goal), not where its glide is this frame: a camera on its way behind a walker
-    // ("travelling") shows the view it is arriving at
-    const float yaw = flat_ ? 0.0f : yaw_;
-    const float across = d.x * std::cos(yaw) - d.y * std::sin(yaw);    // + right on screen
-    const float away = -(d.x * std::sin(yaw) + d.y * std::cos(yaw));   // + into the screen
-    // ... and never squeezed past 0.4663 (tan 25 degrees), whatever the tilt: the squeeze alone left the back / front walk only to
-    // headings within sin(tilt) of straight into the screen, 19 degrees with the camera at 20 and 5 with it lying low, and the
-    // user's low camera never showed them at all (2026-11-27: "será que em algum momento essa bosta vai mostrar o up and down ...
-    // tentei no máximo todos os ângulos NUNCA VI"). So: a heading within 25 degrees of straight into / out of the screen is the
-    // back / front walk at any tilt (held to 28 once on show); a hex diagonal with the board's rows level sits at 30 and stays the
-    // side walk ("deveriam aparecer de lado") until the camera is tilted past 35, where the squeeze widens the cone to take it.
-    const float climb = std::abs(away) * (flat_ ? 1.0f : std::max(std::sin(std::clamp(cam_.pitch, 0.0873f, 1.5708f)), 0.4663f));
-    const bool wasVertical = w.steps > 1 && (w.dir == ember::SpriteFacing4::Up || w.dir == ember::SpriteFacing4::Down);
-    const float hold = w.steps <= 1 ? 1.0f : wasVertical ? 1.0f / 1.15f : 1.15f;
-    const bool leans = std::abs(across) > dist * 0.2588f;  // over 15 degrees off straight into / out of the screen
-    if (climb > std::abs(across) * hold) {
-      w.dir = away > 0.0f ? ember::SpriteFacing4::Up : ember::SpriteFacing4::Down;
-      w.lean = leans ? (across > 0.0f ? 1 : -1) : 0;  // the back / front walk turned over on a heading that leans left
-      w.towardCamera = false;
-      if (leans) unitFacing_[ui] = across > 0.0f ? 1 : -1;
+    // BY THE CARD'S OWN SIDE, NEVER BY THE SCREEN (the user, 2026-12-07: "tem que ser baseado na posição do personagem já que pela
+    // tela não funciona"; "os personagens giram com a camera"; "sem precisar alterar nada, só seguir o lado dos cards", "sem
+    // precisar alterar o sistema de como os cards se posicionam"): the step read on the ground against the card's own right (the
+    // very vector addCard draws the card with: the camera's right, flat) and its front, the cards' placing untouched. Read off the
+    // screen instead (the step projected through the camera's tilt), the default camera put the six hexes at 0, +-79, +-101 and
+    // 180 degrees: none in the 3/4 walk's part, the lower-left hex walked left, the 3/4 only by chance on the hex straight down.
+    glm::vec2 side{1.0f, 0.0f};
+    if (!flat_ && glm::length(glm::vec2(lastCamera_.right.x, lastCamera_.right.z)) > 1e-4f)
+      side = glm::normalize(glm::vec2(lastCamera_.right.x, lastCamera_.right.z));
+    const float across = glm::dot(d, side);                      // + to the card's right
+    const float away = glm::dot(d, glm::vec2(side.y, -side.x));  // + behind the card (into the screen)
+    // THE STANDARD, for every unit (the user, 2026-11-27, six pictures of Neera's six hexes with the board's rows level, one hex
+    // picked in each: "walk right", "walk left", "andar 3/4 ou diagonal" down-left, "want front walk" down-right, "walk back"
+    // up-left, up-right "diagonal superior, pode ser costas ... deve ser mirror"; "esse tem que ser o padrão para todos, quem não
+    // tiver diagonal fica ótimo só andando left"). Seen from the camera's front, a step within 45 degrees of straight into the
+    // screen is the back walk, turned over when it leans left (the two upper hexes are each other's mirror); within 45 degrees
+    // of straight out of it, the front walk, or on a lean to the left the unit's diagonal walk ("walkDownLeft") and, without one,
+    // its left walk; everything else the side walk of its side. No tilt, no neighbouring step, no view held: one side, one view.
+    // EVERY CAMERA GIVES HIS TABLE (the user, 2026-11-30: "todas as cameras tem que dar exatamente a minha tabela ... não é para mudar
+    // nunca"; with the camera turned the old split in four 90-degree parts put some hexes in the wrong row): the six hexes around the
+    // unit are six parts of 60 degrees, each centred where its hex sits with the camera straight, so a turned camera only moves each
+    // hex within its own part and every step keeps its row of the table. Angle on the board from straight into the screen (+ = to
+    // the right): up-right 0..60 back, right 60..120 walk, down-right 120..180 front, down-left -180..-120 the 3/4 walk (walkLeft
+    // without one), left -120..-60 walkLeft, up-left -60..0 back turned over.
+    (void)dist;
+    const float deg = glm::degrees(std::atan2(across, away));
+    // A hex right on a border (the camera turned 30 degrees, its default: the six hexes at 0, +-60, +-120, 180 from the card) goes
+    // to the side walk at +-60 and to the lower part at +-120, so the lower-left hex is the 3/4 walk; a hair either way never flips it.
+    constexpr float kEdge = 0.5f;
+    w.lean = 0, w.towardCamera = false;
+    if (deg >= 0.0f && deg < 60.0f - kEdge) {              // up-right: back
+      w.dir = ember::SpriteFacing4::Up, w.lean = 1, unitFacing_[ui] = 1;
+    } else if (deg > -60.0f + kEdge && deg < 0.0f) {       // up-left: back, turned over
+      w.dir = ember::SpriteFacing4::Up, w.lean = -1, unitFacing_[ui] = -1;
+    } else if (deg >= 120.0f - kEdge) {                    // down-right: front
+      w.dir = ember::SpriteFacing4::Down, unitFacing_[ui] = 1;
+    } else if (deg <= -120.0f + kEdge) {                   // down-left: the 3/4 walk
+      w.dir = ember::SpriteFacing4::Left, w.towardCamera = true, unitFacing_[ui] = -1;
     } else {
-      const bool right = std::abs(across) > 1e-4f ? across > 0.0f : unitFacing_[ui] > 0;
+      const bool right = deg > 0.0f;                       // right 60..120, left -120..-60: the side walk
       w.dir = right ? ember::SpriteFacing4::Right : ember::SpriteFacing4::Left;
-      w.lean = 0;
       unitFacing_[ui] = right ? 1 : -1;
-      // more walking angles (the user, 2026-11-27, Neera: "ela agora vai ter também um andar diagonal com o left antigo, wire it all
-      // up for more walking angles"): a side heading leaning more than 15 degrees toward the camera walks the sheet's diagonal
-      // walk down that side when it has one ("walkDownLeft"), never turned over
-      w.towardCamera = away < -dist * 0.2588f;
       // A left walk filmed in three-quarters toward the camera (content/walk-left-front.json: Neera's, the user, 2026-11-27: "upper left
       // hex on Neera is mirrored wrong and she just glides", "faz ela andar de costas daquele ângulo") is drawn walking away from the
       // camera on a left heading into the screen: there it is the back walk, turned over to the left as every back walk on a left
       // heading is ("os mirror de costas").
-      if (!right && away > 0.0f && walkLeftFacesCamera(ui)) {
-        const ember::Hero* entry = ui < unitCatalog_.size() ? unitCatalog_[ui] : nullptr;
-        const ember::HeroPose* back = entry ? entry->find("walkUp") : nullptr;
-        if (back && !back->pace.empty()) w.dir = ember::SpriteFacing4::Up, w.lean = -1;
-      }
+      // ... that rule is gone (2026-11-27): it took ANY left step that went into the screen by a hair, a straight left one by
+      // rounding, and showed the back sliding sideways (the user: "quando vira to the left side continua de costas deslizando ao
+      // invés de atualizar"). The standard above already gives the upper-left hex the back walk turned over, for every unit.
     }
   }
   bool walkLeftFacesCamera(size_t ui) const {
@@ -6601,6 +6985,7 @@ class MapStage final : public Stage {
       const float feet = w.speedScale == 1.0f ? feetSpeed(i, w.dir) : 0.0f;
       const bool stepChanged = w.mover.update(dt, feet > 0.0f ? feet : baseSpeed * w.speedScale);
       if (stepChanged) syncUnitFacing(i, w);
+      else if (w.mover.active()) walkView(i, w);  // the camera turned mid-step: the view follows at once
       const glm::vec2 at = walkPoint(w);
       w.travelled += glm::length(at - unitPos_[i]);  // the ground really covered: the feet keep to it round the corners
       unitPos_[i] = at;
@@ -6640,7 +7025,7 @@ class MapStage final : public Stage {
   // own walk video cover the ground (walk-speeds.json: world units a second at size 1, walk_speed.py; times the unit's own size), and
   // its walk clip plays at the video's own speed, so the planted foot stays planted. A clip with no measure takes its set's side walk
   // ("<set>/move"); one with none at all (fliers) the game's step.
-  float walkSpeed(const ember::HeroPose& p, const std::string& key, bool npc) const {
+  float walkSpeed(const ember::HeroPose& p, const std::string& key, bool npc) {
     static const std::map<std::string, float> feet = [] {
       std::map<std::string, float> out;
       std::ifstream in("content/data/walk-speeds.json", std::ios::binary);
@@ -6651,8 +7036,14 @@ class MapStage final : public Stage {
     }();
     auto it = feet.find(p.set + "/" + p.clip);
     if (it == feet.end()) it = feet.find(p.set + "/move");
-    if (it == feet.end() || it->second <= 0.0f) return std::sqrt(3.0f) / walkStepSeconds();
-    return it->second * unitSize(key, npc);
+    (void)it, (void)key, (void)npc;
+    // The whole walk video at the speed it was made (the user, 2026-12-04: "show the whole fucking video at the rate its created"):
+    // the walk is drawn by the ground covered (walkClock: strides x kWalkStride a loop), so the body crosses that ground in the loop's
+    // own seconds and every frame of the video plays at its own pace, every unit alike. A clip with no loop to read keeps the step.
+    // The user, 2026-12-04: "the speed and playtime was fine before" (slowed to the video "makes no sense to make it unatural"):
+    // every unit at the game's step, as before.
+    (void)p;
+    return std::sqrt(3.0f) / walkStepSeconds();
   }
   float walkStepSeconds() const { return stepSeconds(); }  // the game's step: "deslocar mais rápido de lugar" (the user, 2026-11-26)
   // The seconds a unit's walk along a route takes at its own feet's speed (each hex in the direction it is walked), the old fixed
@@ -6686,7 +7077,14 @@ class MapStage final : public Stage {
       if (const ember::HeroPose* p = has("walkSide")) return p;
     }
     const int sideFacing = facing;  // the unit's side on screen (syncUnitFacing), never the board's left / right
-    const bool wantLeft = sprite == "lancer" || sprite == "lancerZero" ? sideFacing == 1 : sideFacing == -1;
+    // the swapped cuts belong to the old Lanceiro ART (set "lancer"), not to the name "lancer": the Sentinela, the Templário and the
+    // Lanceiro keep the sprite name "lancer" but draw the old Aldric art (set "aldric"), whose walk and walk-left are not swapped, so they
+    // walked facing away from where they went (the user, 2026-11-30: "the units sentinel and Templar are always walking with theirs backs",
+    // "its the 4th time i ask")
+    const ember::HeroPose* sideWalk = h.find("walk");
+    const bool lancerArt = (sprite == "lancer" || sprite == "lancerZero") && sideWalk && sideWalk->set == "lancer";
+    const bool swappedSides = lancerArt || sprite == "RoccoTheBird";
+    const bool wantLeft = swappedSides ? sideFacing == 1 : sideFacing == -1;
     if (wantLeft)
       if (const ember::HeroPose* p = has("walkLeft")) return p;
     if (const ember::HeroPose* p = has("walk")) return p;
@@ -7682,7 +8080,9 @@ class MapStage final : public Stage {
             spellZone_.push_back(h);
           }
         }
-        tip_ = tr("Inimigo selecionado. Escolha agora o hex livre para avançar.", "Enemy selected. Now select the adjacent free hex to step into.");
+        const bool foeFem = firstFoe >= 0 && battle_->units()[static_cast<size_t>(firstFoe)].isFemale();
+        tip_ = foeFem ? tr("Inimiga selecionada. Escolha agora o hex livre para avançar.", "Enemy selected. Now select the adjacent free hex to step into.")
+                      : tr("Inimigo selecionado. Escolha agora o hex livre para avançar.", "Enemy selected. Now select the adjacent free hex to step into.");
       } else {
         spellZone_.push_back(first);
         for (const ember::BattleHex& n : ember::Battle::neighbors(first.x, first.y)) {
@@ -7706,7 +8106,9 @@ class MapStage final : public Stage {
             spellZone_.push_back(h);
           }
         }
-        tip_ = tr("Inimigo selecionado. Escolha o hex de deslocamento.", "Enemy selected. Select destination hex.");
+        const bool foeFem = firstFoe >= 0 && battle_->units()[static_cast<size_t>(firstFoe)].isFemale();
+        tip_ = foeFem ? tr("Inimiga selecionada. Escolha o hex de deslocamento.", "Enemy selected. Select destination hex.")
+                      : tr("Inimigo selecionado. Escolha o hex de deslocamento.", "Enemy selected. Select destination hex.");
       } else {
         spellZone_.push_back(first);
         for (const ember::BattleHex& n : ember::Battle::neighbors(first.x, first.y)) {
@@ -7875,10 +8277,10 @@ class MapStage final : public Stage {
       const auto t = std::find_if(targets_.begin(), targets_.end(), [&](const auto& q) { return q.first == pendingFoe_; });
       if (t == targets_.end()) return void(pendingFoe_ = -1);
       const size_t db = static_cast<size_t>(unitBattle_[static_cast<size_t>(pendingFoe_)]);
-      title = tr("Atacar ", "Attack ") + battle_->units()[db].name;
+      title = tr("Atacar ", "Attack ") + tr(battle_->units()[db].name);
       hit = forecastFor(ab, db, t->second).hitOut;
     } else if (!spellMode_.empty() && spellArmed_) {
-      title = potionOf(spellMode_) ? ember::potionName(*potionOf(spellMode_)) : ember::spellName(spellMode_);
+      title = potionOf(spellMode_) ? tr(ember::potionName(*potionOf(spellMode_))) : ember::spellNameIn(spellMode_, uiEnglish());
       ready = aimValid(ab, *spellArmed_);
       if (spellMode_ == "arcaneBanquet" && ready) {
         const int target = battle_->unitAt(spellArmed_->x, spellArmed_->y);
@@ -8178,7 +8580,9 @@ class MapStage final : public Stage {
     turnUnit_ = active;
     logInfo("battle turn: round {} {} ({})", battle_->round(), battle_->units()[static_cast<size_t>(active)].name,
             battle_->units()[static_cast<size_t>(active)].side);
+    const size_t unitsBeforeTurn = battle_->units().size();
     battle_->beginTurn(static_cast<size_t>(active));
+    if (battle_->units().size() != unitsBeforeTurn) syncSummons();
     {
       // The start of its own turn: a lightning echo, the ground's flames, our zones and conditions, a Meteoro it called.
       std::vector<ember::BattleEffect> fx;
@@ -8529,8 +8933,11 @@ class MapStage final : public Stage {
 
   // A "pose" step's pose played once (its last frame kept with "hold").
   void playScenePose(Cutscene& c, size_t ui, const ember::CutsceneStep& st) {
-    unitShot_[ui] = {st.text, now_, st.flag, 1.0f};
-    if (st.flag) c.heldPoses.insert(ui);
+    const auto* p = shotPose(ui, st.text);
+    const bool held = st.flag && !(sharedZeroUnit(ui) && p && p->frameZeroOut);
+    playUnitShot(ui, {st.text, now_, held, 1.0f});
+    c.poseUntil = sharedZeroUnit(ui) ? queuedShotEnd(ui).first : -1.0f;
+    if (held) c.heldPoses.insert(ui);
     logInfo("cutscene {}: step {} pose {} {}{}", c.script.id, c.step, st.actor, st.text, st.flag ? " (held)" : "");
   }
 
@@ -8601,6 +9008,7 @@ class MapStage final : public Stage {
             c.poseLoading = false;
             playScenePose(c, it->second, st);
           }
+          if (c.poseUntil >= 0.0f && now_ < c.poseUntil) return;
           break;
       }
       c.waiting = false;
@@ -8610,6 +9018,7 @@ class MapStage final : public Stage {
     // The next step begins.
     const ember::CutsceneStep& st = c.script.steps[c.step];
     c.stepStart = now_;
+    c.poseUntil = -1.0f;
     c.waiting = true;
     auto fail = [&](const std::string& why) { stopCutscene(why); };
     auto unitOf = [&](const std::string& actor) -> std::optional<size_t> {
@@ -8792,7 +9201,7 @@ class MapStage final : public Stage {
         return;
       }
       case ember::CutsceneStep::Kind::Shake:
-        fx_.shakeAt = now_, fx_.shakeSeconds = st.seconds, fx_.shakeStrength = st.strength;
+        fx_.shakeAt = now_, fx_.shakeSeconds = st.seconds, fx_.shakeStrength = st.strength, fx_.shakeDir = glm::vec3(0.0f);
         logInfo("cutscene {}: step {} shake {:.2f} s x {:.2f}", c.script.id, c.step, st.seconds, st.strength);
         return;
       case ember::CutsceneStep::Kind::Fade:
@@ -8836,7 +9245,8 @@ class MapStage final : public Stage {
         const std::optional<size_t> ui = unitOf(st.actor);
         if (!ui) return fail("actor \"" + st.actor + "\" is not standing on the map");
         if (st.text == "idle") {
-          unitShot_[*ui] = {};
+          if (sharedZeroUnit(*ui) && !unitShot_[*ui].pose.empty() && !unitShot_[*ui].hold) c.poseUntil = queuedShotEnd(*ui).first;
+          else clearUnitShot(*ui);
           logInfo("cutscene {}: step {} pose {} idle", c.script.id, c.step, st.actor);
           return;
         }
@@ -8992,7 +9402,11 @@ class MapStage final : public Stage {
     if (fx_.shakeAt >= 0.0f && now_ - fx_.shakeAt < fx_.shakeSeconds) {
       const float left = 1.0f - (now_ - fx_.shakeAt) / fx_.shakeSeconds;
       const float a = fx_.shakeStrength * left * (0.4f + 0.6f * std::abs(std::sin(now_ * 97.0f)));
-      v.target += glm::vec3(a * std::sin(now_ * 61.0f), a * 0.5f * std::sin(now_ * 83.0f + 1.3f), a * std::cos(now_ * 71.0f + 0.7f));
+      if (glm::dot(fx_.shakeDir, fx_.shakeDir) > 0.01f) {
+        v.target += fx_.shakeDir * (a * std::sin(now_ * 78.0f)) + glm::vec3(0.0f, a * 0.25f * std::sin(now_ * 97.0f), 0.0f);
+      } else {
+        v.target += glm::vec3(a * std::sin(now_ * 61.0f), a * 0.5f * std::sin(now_ * 83.0f + 1.3f), a * std::cos(now_ * 71.0f + 0.7f));
+      }
     }
     return v;
   }
@@ -9001,7 +9415,7 @@ class MapStage final : public Stage {
     fx_.barsGoal = 0.0f;
     if (fx_.fadeGoal > 0.0f || fx_.fade > 0.0f) fx_.fadeFrom = fx_.fade, fx_.fadeGoal = 0.0f, fx_.fadeT0 = now_, fx_.fadeOver = 0.5f;
     if (fx_.tintGoal > 0.0f || fx_.tint > 0.0f) fx_.tintFrom = fx_.tint, fx_.tintGoal = 0.0f, fx_.tintT0 = now_, fx_.tintOver = 0.5f;
-    fx_.captionAt = -1.0f, fx_.shakeAt = -1.0f, fx_.flashAt = -1.0f;
+    fx_.captionAt = -1.0f, fx_.shakeAt = -1.0f, fx_.flashAt = -1.0f, fx_.shakeDir = glm::vec3(0.0f);
   }
   // A scene's screen effects (drawPanel: over the board, under the dialogue box and the bars' own panels): the darkening, the cinema
   // bars, the white flash, the fade to black and the caption. Drawn every frame, since each glides on and off.
@@ -9245,6 +9659,7 @@ class MapStage final : public Stage {
 
   void startCombatIntro(const std::vector<int>& enemyBattleUnits, bool opening) {
     if (!scene_ || !battle_) return;
+    if (!combatIntroActive_) combatIntroBack_ = distance_;  // the zoom the player had: the camera goes back to it by itself (updateCombatIntro)
     std::unordered_set<int> enemies(enemyBattleUnits.begin(), enemyBattleUnits.end());
     std::vector<glm::vec3> points;
     for (size_t ui = 0; ui < scene_->units.size(); ++ui) {
@@ -9273,13 +9688,20 @@ class MapStage final : public Stage {
       const float width = screenMaxX - screenMinX + 2.5f;
       const float depth = screenMaxY - screenMinY + 3.0f;
       const float fit = std::max({width / (2.0f * std::max(aspect_, 0.75f) * tanHalf), depth / (2.0f * tanHalf), closeDistance(2.4f, 0.0f) * 1.25f});
-      target_ = {cx, pivotHeight({cx, 0.0f, cz}), cz};
-      distance_ = std::clamp(fit, kMinDistance, maxDistance_);
+      // No zoom at the start of a battle (the user, 2026-12-05: "quantas vezes eu já pedi sem esse zoom demente"): the camera only
+      // slides to the fight; the zoom stays the one the player had.
+      if (fit > distance_) {
+        const std::optional<glm::vec3> focus = partyFocus();
+        target_ = focus ? *focus : glm::vec3{cx, pivotHeight({cx, 0.0f, cz}), cz};
+      } else {
+        target_ = {cx, pivotHeight({cx, 0.0f, cz}), cz};
+      }
       clampGoal();
     }
     combatOpeningPending_ = false;
     combatIntroActive_ = true;
     combatIntroOpening_ = opening;
+    combatIntroSet_ = distance_;
     modeSwitchAt_ = now_;
     combatIntroMinEnd_ = now_ + 2.2f;
     combatIntroMaxEnd_ = now_ + 3.3f;
@@ -9296,7 +9718,17 @@ class MapStage final : public Stage {
   }
 
   void updateCombatIntro() {
-    if (combatIntroActive_ && now_ >= combatIntroMinEnd_ && (combatCameraSettled() || now_ >= combatIntroMaxEnd_)) combatIntroActive_ = false;
+    if (!(combatIntroActive_ && now_ >= combatIntroMinEnd_ && (combatCameraSettled() || now_ >= combatIntroMaxEnd_))) return;
+    combatIntroActive_ = false;
+    // The wide view of the fight is a presentation, not where the camera stays (the user, 2026-11-30: "ela fica esperando eu dar zoom
+    // não é para ser assim, ela precisa sair sozinha disso"): once it is over the camera glides back by itself to the zoom the player
+    // had, never past the wheel's limit, over the unit whose turn it is (else the party). Not if the player took the zoom meanwhile.
+    if (std::abs(distance_ - combatIntroSet_) > 1e-3f) return;
+    distance_ = std::clamp(combatIntroBack_, cameraConfig_.minDistance, playerMaxDistance());
+    const int ui = battle_ && !battle_->roaming() && turnUnit_ >= 0 ? sceneUnitOf(turnUnit_) : -1;
+    if (ui >= 0 && static_cast<size_t>(ui) < unitPos_.size() && unitOnLitHex(static_cast<size_t>(ui))) target_ = unitWorld(static_cast<size_t>(ui));
+    else if (const std::optional<glm::vec3> focus = partyFocus()) target_ = *focus;
+    clampGoal();
   }
 
   void updateRoaming() {
@@ -9511,7 +9943,7 @@ class MapStage final : public Stage {
           const size_t vs = static_cast<size_t>(vu);
           const std::string pose = hasPose(vs, "specialAttack") ? "specialAttack" : "attack";
           const float at = now_ + walkLead(ui) + routeSeconds(ui, route);
-          unitShot_[vs] = {pose, at, false, kClipRate};
+          playUnitShot(vs, {pose, at, false, kClipRate});
           const float lands = at + poseSeconds(vs, pose) * poseImpact(vs, pose) / kClipRate;
           const SpellEffects::Spot hit = hexSpot(route.back());
           const float height = cardHeightOf(unitSpot(ui));
@@ -9605,6 +10037,7 @@ class MapStage final : public Stage {
     std::string then;    // played next, as this one ends, until `thenUntil` (the cast pose, then its back still)
     float thenUntil = -1.0f;
     std::string next;    // played whole as this one ends, before `then` (the turn after the cast pose, then the back still)
+    float visibleAt = -1.0f; // a queued F0 handoff; its source clock can begin before this boundary
   };
   // An action in play (Ember's queue): its steps one after another (a strike and its counter, a spell's hits, a
   // heal), each a pose with the rules applied at its impact.
@@ -9612,14 +10045,19 @@ class MapStage final : public Stage {
     std::vector<ember::BattleStep> steps;
     size_t step = 0;
     bool counter = false;  // the defender's strike back is playing
+    int counterIndex = 0, counterCount = 1;
     float impact = 0.0f, end = 0.0f;
+    float sharedReadyAt = -1.0f;
+    bool waitingSharedZero = false, sharedZeroReady = false, sharedSkipLead = false;
     float release = 0.0f;  // a spell's cast pose is over and its effect leaves the caster (0: no cast pose to wait for)
+    float poseEnd = 0.0f;  // the striker's whole pose has played (the camera never leaves a caster before it)
     bool landed = false;   // this step's roll is in
     size_t owner = 0;      // the scene unit whose action this is
     bool affinityDone = false;  // the action's first step is over: its neighbours' affinity was built
     bool bolt = false;     // this strike is an Arcano bolt (CombatFx): it lands when the bolt arrives
     std::string element;   // the bolt's element (its palette)
     float boltStrength = 1.0f;  // Voss's plain bolt is a lesser one than his Míssil Mágico (the user, 2026-10-20); Isolde's ember bolt too
+    bool emberShot = false;     // Isolde's ranged blow from her staff's ruby (vfx/EmberFx staffShot): its own hit on the body
     bool magicStaff = false;    // Isolde's / Voss's staff blow: a magical hit (the impact in their colour, the staff glowing), no bolt
     bool arrow = false;    // this strike is a bow shot: the arrow flies and lands on the hit
     bool interrupt = false;  // a sentinel's thrust out of its turn (Vigília da Sentinela): nothing of the owner's turn is spent
@@ -9639,7 +10077,7 @@ class MapStage final : public Stage {
     if (w == "sword" || w == "dagger" || w == "axe" || w == "blade" || w == "scimitar" || w == "katana") return WeaponStyle::Blade;
     if (w == "spear" || w == "lance" || w == "pike" || w == "polearm" || w == "halberd") return WeaponStyle::Thrust;
     if (!w.empty()) return WeaponStyle::Blunt;
-    static const char* kBlades[] = {"miliciaV2", "milicia", "theButcher", "captain", "brigand", "rogue", "assassin", "swordsman"};
+    static const char* kBlades[] = {"miliciaV2", "milicia", "theButcher", "captain", "brigand", "rogue", "assassin", "swordsman", "banditHorseman"};
     static const char* kSpears[] = {"basePikeman", "pikeman", "lancer", "lancerZero"};
     for (const char* c : kBlades)
       if (u.classId == c) return WeaponStyle::Blade;
@@ -9686,7 +10124,11 @@ class MapStage final : public Stage {
     if (!counter) return s.customDice;
     const ember::BattleUnit& actor = battle_->units()[s.def];
     const ember::BattleUnit& target = battle_->units()[s.att];
-    return actor.combat.offHandWeapon && ember::Battle::distance({actor.x, actor.y}, {target.x, target.y}) <= actor.combat.offMaxRange;
+    const bool isNeera = actor.name == "Neera" || actor.sprite == "neera";
+    if (!actor.combat.offHandWeapon && !isNeera) return false;
+    const int minRange = actor.combat.offHandWeapon ? actor.combat.offMinRange : 1;
+    const int maxRange = actor.combat.offMaxRange > 0 ? actor.combat.offMaxRange : 1;
+    return ember::hitFrom(*battle_, actor, minRange, maxRange, actor.atkBlows ? 0 : actor.mag, {actor.x, actor.y}, target, {target.x, target.y}, false, true);
   }
 
   // A strike is a bow shot (Combat.cpp resolveStrike arrowShot: an archer's plain attack or counter, never off-hand).
@@ -9728,6 +10170,212 @@ class MapStage final : public Stage {
     if (!p || p->pace.empty()) return 0.8f;
     return static_cast<float>(p->doneAt >= 0 ? p->doneAt : static_cast<int>(p->pace.size())) / 240.0f;
   }
+  const ember::HeroPose* shotPose(size_t ui, const std::string& pose) const {
+    const ember::Hero* entry = ui < unitCatalog_.size() ? unitCatalog_[ui] : nullptr;
+    if (!entry) return nullptr;
+    if (ui < unitFacing_.size() && unitFacing_[ui] == -1)
+      if (const auto* left = entry->find(pose + "Left"); left && !left->pace.empty()) return left;
+    return entry->find(pose);
+  }
+  bool sharedZeroUnit(size_t ui) const {
+    const auto* idle = shotPose(ui, "idle");
+    return idle && idle->fromZero && idle->frameZeroIn && idle->frameZeroOut;
+  }
+  int shotDrawnFrames(size_t ui, const ember::HeroPose& p) const {
+    if (!scene_ || ui >= scene_->units.size()) return p.frames;
+    const auto* entry = ui < unitCatalog_.size() ? unitCatalog_[ui] : nullptr;
+    const auto clip = sprites_.find(artSet(p, artTier(scene_->units[ui], entry)), p.clip);
+    return clip == kNoSpriteClip ? p.frames : static_cast<int>(sprites_.header(clip).frames);
+  }
+  float shotZeroLead(size_t ui, const std::string& pose, float rate = 1.0f) const {
+    const auto* p = shotPose(ui, pose);
+    if (!p || !p->frameZeroIn || p->pace.empty()) return 0.0f;
+    return static_cast<float>(ember::sharedZeroLead(p->pace, p->frames, shotDrawnFrames(ui, *p), p->frameZeroLead)) /
+           (240.0f * std::max(rate, 1e-6f));
+  }
+  float shotZeroRedundantLead(size_t ui, const std::string& pose, float rate = 1.0f) const {
+    const auto* p = shotPose(ui, pose);
+    if (!p || !p->frameZeroIn || p->pace.empty()) return 0.0f;
+    return static_cast<float>(ember::sharedZeroRedundantLead(p->pace, p->frames, p->frameZeroLead)) /
+           (240.0f * std::max(rate, 1e-6f));
+  }
+  float shotEnd(size_t ui, const OneShot& s, bool sharedDestination = false) const {
+    if (s.until >= 0.0f) return s.until;
+    const auto* p = shotPose(ui, s.pose);
+    if (!s.next.empty()) { const auto* next=shotPose(ui,s.next); sharedDestination=next && next->frameZeroIn; }
+    else if (!s.then.empty() && s.thenUntil > s.start + poseSeconds(ui,s.pose)/std::max(s.rate,1e-6f)) {
+      const auto* next=shotPose(ui,s.then); sharedDestination=next && next->frameZeroIn;
+    } else if (p && !p->then.empty() && p->then != s.pose) {
+      const auto* next=shotPose(ui,p->then); sharedDestination=next && next->frameZeroIn;
+    }
+    const float ticks = p && p->frameZeroOut && !p->pace.empty()
+                            ? static_cast<float>(sharedDestination
+                                  ? ember::sharedZeroArrival(p->pace,p->frames,shotDrawnFrames(ui,*p),p->frameZeroTail)
+                                  : ember::sharedZeroEnd(p->pace,p->frames,shotDrawnFrames(ui,*p),p->frameZeroTail))
+                            : poseSeconds(ui, s.pose) * 240.0f;
+    return s.start + ticks / (240.0f * std::max(s.rate, 1e-6f));
+  }
+  void sharedShotSlots(size_t ui) {
+    if (unitShotQueue_.size() <= ui) unitShotQueue_.resize(ui + 1);
+    if (unitZeroBoundary_.size() <= ui) unitZeroBoundary_.resize(ui + 1, -1.0f), unitZeroUpdate_.resize(ui + 1, -1.0f);
+  }
+  void preloadShot(size_t ui, const std::string& pose) {
+    if (!scene_ || ui >= scene_->units.size()) return;
+    const auto* entry = ui < unitCatalog_.size() ? unitCatalog_[ui] : nullptr;
+    if (!entry) return;
+    for (const std::string& name : {pose, pose + "Left"})
+      if (const auto* p = entry->find(name)) {
+        const auto clip = sprites_.find(artSet(*p, artTier(scene_->units[ui], entry)), p->clip);
+        if (clip != kNoSpriteClip && !sprites_.isPinned(clip)) sprites_.request(clip, SpriteSystem::kSoon);
+      }
+  }
+  bool shotTextureReady(size_t ui, const std::string& pose) const {
+    const auto* p = shotPose(ui, pose);
+    if (!p || !scene_ || ui >= scene_->units.size()) return false;
+    const auto* entry = ui < unitCatalog_.size() ? unitCatalog_[ui] : nullptr;
+    const auto clip = sprites_.find(artSet(*p, artTier(scene_->units[ui], entry)), p->clip);
+    return clip != kNoSpriteClip && sprites_.texture(clip).full;
+  }
+  OneShot connectedShot(size_t ui, OneShot next, float boundary, bool shared, float zeroAlreadyShown = 0.0f) const {
+    float lead = shotZeroRedundantLead(ui, next.pose, next.rate);
+    if (shared) lead += std::clamp(zeroAlreadyShown, 0.0f, std::max(0.0f,shotZeroLead(ui,next.pose,next.rate)-lead));
+    const float source = boundary - lead, delta = source - next.start;
+    next.start = source;
+    next.visibleAt = boundary;
+    if (next.until >= 0.0f) next.until += delta;
+    if (next.thenUntil >= 0.0f) next.thenUntil += delta;
+    return next;
+  }
+  std::optional<OneShot> followingShot(size_t ui, const OneShot& s, float end) const {
+    const auto* entry = ui < unitCatalog_.size() ? unitCatalog_[ui] : nullptr;
+    const auto* p = shotPose(ui, s.pose);
+    std::optional<OneShot> next;
+    if (!s.next.empty()) next = OneShot{s.next, end, false, s.next == "turnBack" ? turnRateOf(ui) : s.pose == "turnBack" ? kClipRate : s.rate, -1.0f, s.then, s.thenUntil};
+    else if (!s.then.empty() && end < s.thenUntil) next = OneShot{s.then, end, false, s.rate, s.thenUntil};
+    else if (const auto* q = p && !p->then.empty() && p->then != s.pose && entry ? entry->find(p->then) : nullptr; q && !q->pace.empty())
+      next = OneShot{p->then, end, false, s.rate};
+    if (next) *next = connectedShot(ui, *next, end, p && p->frameZeroOut);
+    return next;
+  }
+  std::pair<float, bool> shotChainEnd(size_t ui, OneShot s, bool sharedDestination = false) const {
+    for (int n = 0; n < 64; ++n) {
+      const float end = shotEnd(ui, s, sharedDestination);
+      if (auto next = followingShot(ui, s, end); next && !s.hold) { s = *next; continue; }
+      const auto* p = shotPose(ui, s.pose);
+      return {end, p && p->frameZeroOut};
+    }
+    return {shotEnd(ui, s, sharedDestination), false};
+  }
+  std::pair<float, bool> queuedShotEnd(size_t ui, std::optional<bool> finalDestination = std::nullopt) const {
+    if (ui >= unitShot_.size() || unitShot_[ui].pose.empty()) return {now_, false};
+    const auto* idle=shotPose(ui,"idle");
+    const auto* next=ui<unitShotQueue_.size() && !unitShotQueue_[ui].empty() ? shotPose(ui,unitShotQueue_[ui].front().pose) : idle;
+    const bool hasQueue = ui < unitShotQueue_.size() && !unitShotQueue_[ui].empty();
+    auto end = shotChainEnd(ui, unitShot_[ui], !hasQueue && finalDestination ? *finalDestination : next && next->frameZeroIn);
+    if (ui < unitShotQueue_.size())
+      for (size_t k=0;k<unitShotQueue_[ui].size();++k) {
+        const auto* after=k+1<unitShotQueue_[ui].size() ? shotPose(ui,unitShotQueue_[ui][k+1].pose) : idle;
+        const bool last = k + 1 == unitShotQueue_[ui].size();
+        end = shotChainEnd(ui, connectedShot(ui,unitShotQueue_[ui][k],end.first,end.second),last && finalDestination ? *finalDestination : after && after->frameZeroIn);
+      }
+    return end;
+  }
+  float idleZeroBoundary(size_t ui, float at) {
+    const auto* idle = shotPose(ui, "idle");
+    if (!idle || idle->pace.empty() || ui >= unitIdleAt_.size() || ui >= unitWasIdle_.size() || !unitWasIdle_[ui]) return at;
+    return static_cast<float>(ember::sharedZeroIdleBoundary(idle->pace, idle->zeroFrame, paceLoop(idle->pace, idle->frames).period,
+                                                           unitIdleAt_[ui], at, 240.0, idle->frames, shotDrawnFrames(ui, *idle)));
+  }
+  float sharedStartBoundary(size_t ui, float at, bool& share, bool destinationIn = true) {
+    sharedShotSlots(ui);
+    advanceUnitShot(ui, at);
+    share = false;
+    if (!unitShot_[ui].pose.empty()) {
+      auto end = queuedShotEnd(ui, destinationIn);
+      share = end.second && destinationIn;
+      return end.first;
+    }
+    if (!destinationIn) {
+      // An unverified successor cannot consume the outgoing F0. If the prior
+      // pose just returned this update, let its one idle zero picture appear.
+      if (unitZeroUpdate_[ui] == at && unitZeroBoundary_[ui] >= 0.0f)
+        return std::max(at, unitZeroBoundary_[ui] + shotZeroLead(ui, "idle"));
+      return at;
+    }
+    if (unitZeroUpdate_[ui] == at && unitZeroBoundary_[ui] >= 0.0f) {
+      share = true;
+      return unitZeroBoundary_[ui];
+    }
+    share = ui < unitWasIdle_.size() && unitWasIdle_[ui];
+    return share ? idleZeroBoundary(ui, at) : at;
+  }
+  OneShot& playUnitShot(size_t ui, OneShot s) {
+    if (!sharedZeroUnit(ui)) return unitShot_[ui] = std::move(s);
+    sharedShotSlots(ui);
+    advanceUnitShot(ui, now_);
+    if (unitShot_[ui].hold && unitShot_[ui].pose != "death" && now_ >= shotEnd(ui, unitShot_[ui])) {
+      unitShot_[ui].hold = false;
+      advanceUnitShot(ui, now_);
+    }
+    preloadShot(ui, s.pose);
+    if (!s.next.empty()) preloadShot(ui, s.next);
+    if (!s.then.empty()) preloadShot(ui, s.then);
+    if (!unitShot_[ui].pose.empty()) {
+      const auto* incoming = shotPose(ui, s.pose);
+      const auto end = queuedShotEnd(ui, incoming && incoming->frameZeroIn);
+      unitShotQueue_[ui].push_back(connectedShot(ui, std::move(s), end.first, end.second));
+      return unitShotQueue_[ui].back();
+    }
+    if (const auto* p = shotPose(ui, s.pose); p && p->frameZeroIn) {
+      const bool justConnected = unitZeroUpdate_[ui] == now_ && unitZeroBoundary_[ui] >= 0.0f;
+      const float zeroAt = justConnected ? unitZeroBoundary_[ui] : idleZeroBoundary(ui, s.start);
+      const float boundary = justConnected ? zeroAt : std::max(s.start,zeroAt);
+      const bool idleShown = ui < unitWasIdle_.size() && unitWasIdle_[ui];
+      s = connectedShot(ui, std::move(s), boundary, justConnected || idleShown, justConnected ? 0.0f : std::max(0.0f,boundary-zeroAt));
+    }
+    return unitShot_[ui] = std::move(s);
+  }
+  void clearUnitShot(size_t ui) {
+    unitShot_[ui] = {};
+    if (ui < unitShotQueue_.size()) unitShotQueue_[ui].clear();
+    if (ui < unitZeroBoundary_.size()) unitZeroBoundary_[ui] = unitZeroUpdate_[ui] = -1.0f;
+  }
+  // Advance BEFORE selecting the card. Carry the exact end time into the next
+  // pose/idle, including any elapsed fraction of a frame; never redraw the old
+  // pose once more or restart the successor's clock at the current update.
+  void advanceUnitShot(size_t ui, float time) {
+    if (ui >= unitShot_.size() || !sharedZeroUnit(ui)) return;
+    const ember::Hero* entry = ui < unitCatalog_.size() ? unitCatalog_[ui] : nullptr;
+    OneShot& s = unitShot_[ui];
+    for (size_t transitions = 0; !s.pose.empty() && !s.hold && transitions < 64; ++transitions) {
+      if (s.visibleAt >= 0.0f && time < s.visibleAt) break;
+      const auto* destination=ui<unitShotQueue_.size() && !unitShotQueue_[ui].empty() ? shotPose(ui,unitShotQueue_[ui].front().pose) : shotPose(ui,"idle");
+      const float end = shotEnd(ui, s, destination && destination->frameZeroIn);
+      if (time < end) break;
+      const ember::HeroPose* p = shotPose(ui, s.pose);
+      if (auto next = followingShot(ui, s, end)) {
+        s = *next;
+      } else if (ui < unitShotQueue_.size() && !unitShotQueue_[ui].empty()) {
+        s = connectedShot(ui, unitShotQueue_[ui].front(), end, p && p->frameZeroOut);
+        unitShotQueue_[ui].pop_front();
+        if (s.pose == "death" && ui < unitDiedAt_.size()) unitDiedAt_[ui] = s.start;
+      } else {
+        if (const ember::HeroPose* idle = entry ? entry->find("idle") : nullptr; idle && idle->fromZero) {
+          if (unitIdleAt_.size() <= ui) unitIdleAt_.resize(ui + 1, 0.0f), unitWasIdle_.resize(ui + 1, 0);
+          if (unitIdleFrom_.size() <= ui) unitIdleFrom_.resize(ui + 1, -1);
+          unitIdleAt_[ui] = end - (p && p->frameZeroOut ? shotZeroRedundantLead(ui, "idle") : 0.0f);
+          unitWasIdle_[ui] = 1;
+          unitIdleFrom_[ui] = p && p->frameZeroOut && idle->frameZeroIn ? idle->zeroFrame : (p ? p->idleReturn : -1);
+          if (p && p->frameZeroOut && idle->frameZeroIn) {
+            sharedShotSlots(ui);
+            unitZeroBoundary_[ui] = end;
+            unitZeroUpdate_[ui] = time;
+          }
+        }
+        s.pose.clear();
+      }
+    }
+  }
   // How far into a unit's strike pose the blow lands: the pose's own moment (art cut from video), else kImpactShare.
   float poseImpact(size_t ui, const std::string& pose) const {
     const ember::Hero* entry = ui < unitCatalog_.size() ? unitCatalog_[ui] : nullptr;
@@ -9764,7 +10412,26 @@ class MapStage final : public Stage {
     if (u.x == v.x && u.y == v.y) return;
     const auto [hx, hy] = ember::heading({u.x, u.y}, {v.x, v.y});
     u.faceDx = hx, u.faceDy = hy;
-    const glm::vec2 d = unitPos_[otherUi] - unitPos_[ui];
+    glm::vec2 d = unitPos_[otherUi] - unitPos_[ui];
+    // Garam's Full Wolf occupies two hexes. Aim its side-facing card from the body part nearest the foe,
+    // otherwise the footprint's midpoint can put a close target on the wrong side of the sprite.
+    const ember::Hero* art = ui < unitCatalog_.size() ? unitCatalog_[ui] : nullptr;
+    if (art && art->key == "garamWolfA" && board_) {
+      float nearest = 1e30f;
+      const auto own = ember::Battle::footprint(u, u.x, u.y);
+      const auto foe = ember::Battle::footprint(v, v.x, v.y);
+      for (const ember::BattleHex& a : own) {
+        if (!battle_->inBounds(a.x, a.y)) continue;
+        const ember::Cell& ac = board_->cell(a.x, a.y);
+        for (const ember::BattleHex& b : foe) {
+          if (!battle_->inBounds(b.x, b.y)) continue;
+          const ember::Cell& bc = board_->cell(b.x, b.y);
+          const glm::vec2 candidate{static_cast<float>(bc.x - ac.x), static_cast<float>(bc.z - ac.z)};
+          const float distance = glm::dot(candidate, candidate);
+          if (distance < nearest) nearest = distance, d = candidate;
+        }
+      }
+    }
     const float yaw = flat_ ? 0.0f : cam_.yaw;
     const float screenX = d.x * std::cos(yaw) - d.y * std::sin(yaw);
     if (std::abs(screenX) > 0.05f) unitFacing_[ui] = screenX > 0.0f ? 1 : -1;
@@ -9790,8 +10457,40 @@ class MapStage final : public Stage {
       if (const std::optional<ember::BattleStep> off = ember::offHandStep(*battle_, strike.att, strike.def)) strike = *off;
     }
     offHandMode_ = false;
+    std::vector<ember::BattleStep> steps = {strike};
+    const ember::BattleUnit& attUnit = battle_->units()[strike.att];
+    // Bandit Horseman always strikes twice according to his video animation:
+    // the first slash connects, followed by a second thrust/cut which hits an adjacent foe if one is beside him,
+    // or strikes the same primary target a second time.
+    if (!offHand && strike.kind.empty() && attUnit.classId == "banditHorseman") {
+      steps[0].noCounter = true;
+      ember::BattleStep secondStrike = strike;
+      secondStrike.noCounter = false;
+      size_t secondDef = strike.def;
+      int lowestHp = 1 << 20;
+      for (size_t i = 0; i < battle_->units().size(); ++i) {
+        if (i == strike.def) continue;
+        const ember::BattleUnit& v = battle_->units()[i];
+        if (!v.alive || v.side == attUnit.side) continue;
+        if (ember::canHitFrom(*battle_, strike.att, {attUnit.x, attUnit.y}, i)) {
+          if (v.hp < lowestHp) {
+            lowestHp = v.hp;
+            secondDef = i;
+          }
+        }
+      }
+      secondStrike.def = secondDef;
+      steps.push_back(secondStrike);
+    }
+    // Neera dagger attack: always strikes twice against the same target according to her animation (slashes and thrust)
+    if (offHand && strike.kind.empty() && attUnit.name == "Neera") {
+      steps[0].noCounter = true;
+      ember::BattleStep secondStrike = strike;
+      secondStrike.noCounter = false;
+      steps.push_back(secondStrike);
+    }
     // Action Points: an unaffordable blow is refused here, before any pose, sound or roll (play's commit would refuse it too)
-    if (const int cost = ember::apStepsCost(*battle_, strike.att, {strike}); !ember::apCanAfford(battle_->units()[strike.att], cost)) {
+    if (const int cost = ember::apStepsCost(*battle_, strike.att, steps); !ember::apCanAfford(battle_->units()[strike.att], cost)) {
       if (battle_->units()[strike.att].side == "player") tip_ = tr("Sem PA para atacar", "Not enough AP to attack") + " (" + apLabel(cost) + ").", tipAt_ = now_;
       else {
         logInfo("battle: {} cannot pay {} AP for its blow (has {})", battle_->units()[strike.att].name, cost, battle_->units()[strike.att].ap);
@@ -9799,7 +10498,7 @@ class MapStage final : public Stage {
       }
       return;
     }
-    play({strike}, attackerUi);
+    play(std::move(steps), attackerUi);
   }
 
   // Whether the plain attack of the picked unit on this foe, from where it stands, is made with the off-hand weapon: the
@@ -9807,16 +10506,39 @@ class MapStage final : public Stage {
   // with a dagger strikes with it by default whenever the foe is in its reach, it always outhits the arrow).
   bool offHandWanted(size_t unitBattle, size_t foeBattle) const {
     const ember::BattleUnit& u = battle_->units()[unitBattle];
-    if (!u.combat.offHandWeapon && !u.combat.offHandShield) return false;
+    const bool isNeera = u.name == "Neera" || u.sprite == "neera";
+    if (!u.combat.offHandWeapon && !u.combat.offHandShield && !isNeera) return false;
     if (!ember::canOffHandAct(*battle_, unitBattle, {u.x, u.y}, foeBattle)) return false;
-    return offHandMode_ || (u.combat.arrow && u.combat.offHandWeapon);
+    return offHandMode_ || ((u.combat.arrow || isNeera) && (u.combat.offHandWeapon || isNeera));
   }
   // The forecast of a plain attack (or of the off-hand action when it is the one wanted): a shield's bash is the main weapon's blow
   // without its mastery (Ember makeForecast useWeaponSkill false).
   ember::Forecast forecastFor(size_t unitBattle, size_t foeBattle, ember::BattleHex from) const {
     const bool off = offHandFrom(unitBattle, foeBattle, from);
     const bool shield = off && battle_->units()[unitBattle].combat.offHandShield;
-    return ember::forecast(*battle_, unitBattle, from, foeBattle, off && !shield, !shield);
+    ember::Forecast f = ember::forecast(*battle_, unitBattle, from, foeBattle, off && !shield, !shield);
+    if (!off && battle_->units()[unitBattle].classId == "banditHorseman") {
+      bool otherReachable = false;
+      const std::string& side = battle_->units()[unitBattle].side;
+      for (size_t i = 0; i < battle_->units().size(); ++i) {
+        if (i == foeBattle) continue;
+        const ember::BattleUnit& v = battle_->units()[i];
+        if (!v.alive || v.side == side) continue;
+        if (ember::canHitFrom(*battle_, unitBattle, from, i)) {
+          otherReachable = true;
+          break;
+        }
+      }
+      if (!otherReachable) {
+        f.dmgOut *= 2;
+        if (foeBattle < battle_->units().size() && f.dmgOut >= battle_->units()[foeBattle].hp) f.kill = true;
+      }
+    }
+    if (off && battle_->units()[unitBattle].name == "Neera") {
+      f.dmgOut *= 2;
+      if (foeBattle < battle_->units().size() && f.dmgOut >= battle_->units()[foeBattle].hp) f.kill = true;
+    }
+    return f;
   }
   // The forecast's off-hand flag for a strike from `from`: only the hex the unit stands on can be struck with the off hand.
   bool offHandFrom(size_t unitBattle, size_t foeBattle, ember::BattleHex from) const {
@@ -9910,8 +10632,35 @@ class MapStage final : public Stage {
     if (striker >= 0 && s.type == StepType::Spell && s.centerId) {
       if (const int c = sceneUnitOf(static_cast<int>(*s.centerId)); c >= 0 && c != striker) target = c;
     }
+    const std::string strikerKey = striker >= 0 && static_cast<size_t>(striker) < unitCatalog_.size() && unitCatalog_[static_cast<size_t>(striker)]
+                                       ? unitCatalog_[static_cast<size_t>(striker)]->key : std::string();
+    const bool doubleStrikeStep = s.type == StepType::Combat && !x.counter && s.kind == "doubleStrike" && striker >= 0;
+    const bool horsemanComboStep = s.type == StepType::Combat && !x.counter && s.kind.empty() && striker >= 0 && strikerKey == "banditHorseman";
+    // ... never her backstab (offHandStep "backStab": one strike from behind, its own pose "backStab" by the art's data below)
+    const bool neeraDaggerComboStep = s.type == StepType::Combat && !(s.kind == "backStab" && !x.counter) &&
+                                      ((!x.counter && strikeIsOffHand(s, false)) || (x.counter && strikeIsOffHand(s, true))) &&
+                                      striker >= 0 && strikerKey == "neera";
+    const bool comboStep = (doubleStrikeStep && hasPose(static_cast<size_t>(striker), "doubleStrike")) ||
+                           (horsemanComboStep && hasPose(static_cast<size_t>(striker), "attack")) ||
+                           (neeraDaggerComboStep && hasPose(static_cast<size_t>(striker), "attackShort"));
+    size_t comboIndex = 0, comboCount = 0;
+    if (doubleStrikeStep) {
+      for (size_t k = 0; k < x.steps.size(); ++k)
+        if (x.steps[k].type == StepType::Combat && x.steps[k].kind == "doubleStrike" && x.steps[k].att == s.att) comboIndex += k < x.step ? 1 : 0, ++comboCount;
+    } else if (horsemanComboStep) {
+      for (size_t k = 0; k < x.steps.size(); ++k)
+        if (x.steps[k].type == StepType::Combat && x.steps[k].kind.empty() && x.steps[k].att == s.att) comboIndex += k < x.step ? 1 : 0, ++comboCount;
+    } else if (neeraDaggerComboStep) {
+      if (!x.counter) {
+        for (size_t k = 0; k < x.steps.size(); ++k)
+          if (x.steps[k].type == StepType::Combat && strikeIsOffHand(x.steps[k], false) && x.steps[k].att == s.att) comboIndex += k < x.step ? 1 : 0, ++comboCount;
+      } else {
+        comboIndex = static_cast<size_t>(x.counterIndex);
+        comboCount = static_cast<size_t>(x.counterCount);
+      }
+    }
     if (striker >= 0 && target >= 0 && striker != target) {
-      if ((!isMissile || missileIndex == 0) && !aimedFace) {
+      if ((!isMissile || missileIndex == 0) && !aimedFace && (!comboStep || comboIndex == 0)) {
         faceToward(static_cast<size_t>(striker), static_cast<size_t>(target));
       }
       if (!support && !s.rearSure) faceToward(static_cast<size_t>(target), static_cast<size_t>(striker));  // Salto de Vara: struck from behind, unseen
@@ -9970,6 +10719,10 @@ class MapStage final : public Stage {
       else if (hasPose(su, "attack2")) pose = "attack2";
       else if (hasPose(su, "cast")) pose = "cast";
     }
+    // A skill plays the unit's own pose named after it when its art has one (Golpe de Escudo: Garam's shield bash, the user 2026-11-29;
+    // then each of his skills its own frame zero video, 2026-11-30: "well try them all for diferent Moves"): by the art's data, any
+    // unit, over the special above
+    if (striker >= 0 && !x.counter && !s.kind.empty() && hasPose(static_cast<size_t>(striker), s.kind)) pose = s.kind;
     // Transformar (world/HeroForms.h; the user, 2026-11-28: "the transformation sequence could be the loading sequence too give is extra
     // seconds waiting around if needed"): the form he is in plays its transformation (the human's "transform", the werewolf's its own
     // back to the man) while the other form's art is asked for; the step ends when both are over (finishFormSwap)
@@ -9983,23 +10736,16 @@ class MapStage final : public Stage {
     if (striker >= 0 && pose == "specialAttack" && !x.counter && !s.kind.empty() && ember::spellTierNumber(s.kind) >= 6 &&
         hasPose(static_cast<size_t>(striker), "specialAttackHigh"))
       pose = "specialAttackHigh";
-    // Golpe Duplo with its own clip (Kael's "doubleStrike", the overhead cut then the low sweep): the first blow starts the clip, the
-    // next blows of the skill play on, each landing on its cut
-    const bool doubleStrikeStep = s.type == StepType::Combat && !x.counter && s.kind == "doubleStrike" && striker >= 0;
-    const bool comboStep = doubleStrikeStep && hasPose(static_cast<size_t>(striker), "doubleStrike");
-    size_t comboIndex = 0, comboCount = 0;
-    if (doubleStrikeStep) {
-      for (size_t k = 0; k < x.steps.size(); ++k)
-        if (x.steps[k].type == StepType::Combat && x.steps[k].kind == "doubleStrike" && x.steps[k].att == s.att) comboIndex += k < x.step ? 1 : 0, ++comboCount;
+    if (comboStep) {
+      if (doubleStrikeStep) pose = comboIndex == 0 ? "doubleStrike" : "";
+      else if (horsemanComboStep) pose = comboIndex == 0 ? "attack" : "";
+      else if (neeraDaggerComboStep) pose = comboIndex == 0 ? "attackShort" : "";
     }
-    if (comboStep) pose = comboIndex == 0 ? "doubleStrike" : "";
     // A counter on a foe beside it: the unit's staff blow when it has one (Voss; the user, 2026-10-17: "he will counter with
     // his staff when the enemy is close ranged, and ... the regular mage ATT when in distance"). No bolt flies from it.
     // Isolde also strikes with it when she attacks a foe beside her (the user, 2026-10-25: "when she is too close for a bolt, them
     // she hits with the staff for fun effects, doesnt change her DMG"): only the look; the rules' blow is the same.
-    const std::string strikerKey = striker >= 0 && static_cast<size_t>(striker) < unitCatalog_.size() && unitCatalog_[static_cast<size_t>(striker)]
-                                       ? unitCatalog_[static_cast<size_t>(striker)]->key : std::string();
-    const bool isolde = strikerKey == "isolde";
+    const bool isolde = strikerKey == "isolde" || strikerKey == "isoldeV1";  // Isolde V1 (the original) as Isolde (2026-12-01)
     // Every unit with that staff blow strikes with it a foe beside it, its attacks as well as its counters (the user, 2026-11-25: "o ataque de
     // staff de voss não está wired in the game, talvez no counter de perto mas se seu chegar perto eu quero ataque de staff").
     const bool staffCounter = s.type == StepType::Combat && (x.counter || s.kind.empty()) && striker >= 0 &&
@@ -10013,7 +10759,8 @@ class MapStage final : public Stage {
     // A spell that leaves the caster's hands (Mãos Flamejantes, Sopro Venenoso; since 2026-10-18 also Míssil Mágico, Bola de Fogo,
     // Veneno Cáustico, Frost: the user, "para o resto usar a mesma regra do burning hands"; not Relâmpago, it falls from the sky).
     const bool fromHands = s.kind == "burningHands" || s.kind == "poisonBreath" || s.kind == "magicMissile" || s.kind == "magicMissileV2" ||
-                           s.kind == "fireball" || s.kind == "causticVenom" || s.kind == "frost" || s.kind == "waterJet" || s.kind == "tidalWave";
+                           s.kind == "fireball" || s.kind == "causticVenom" || s.kind == "frost" || s.kind == "waterJet" || s.kind == "tidalWave" ||
+                           s.kind == "tsunami";
     // Aimed into the board, not at the camera (into the screen and to the side both; the user, 2026-10-17: "mesmo deste angulo ele
     // precisa virar de costas", then "de lado fica de costas tbm"): within 60 degrees of straight toward the camera keeps the front.
     auto aimedAway = [&](const std::vector<SpellEffects::Spot>& at) {
@@ -10063,41 +10810,97 @@ class MapStage final : public Stage {
         turnToCast = true;
       }
     }
+    const auto* connectionPose = striker >= 0 && !pose.empty() ? shotPose(static_cast<size_t>(striker), pose) : nullptr;
+    const bool sharedActor = striker >= 0 && !pose.empty() && sharedZeroUnit(static_cast<size_t>(striker));
+    const bool sharedConnection = sharedActor && connectionPose && connectionPose->frameZeroIn;
+    if (sharedActor) {
+      const size_t su = static_cast<size_t>(striker);
+      preloadShot(su, pose);
+      if (!x.sharedZeroReady) {
+        bool share = false;
+        const float ready = sharedStartBoundary(su, now_, share, sharedConnection);
+        x.sharedSkipLead = share;
+        x.sharedReadyAt = ready;
+        if (ready > now_ + 1e-6f) {
+          x.waitingSharedZero = true;
+          x.sharedReadyAt = ready;
+          return;
+        }
+      }
+      if (!shotTextureReady(su, pose)) {
+        x.waitingSharedZero = true;
+        x.sharedZeroReady = false;
+        x.sharedReadyAt = now_ + 1.0f / 240.0f;
+        return; // the current idle keeps moving while the requested frames arrive
+      }
+    } else x.sharedSkipLead = false;
+    const bool queuedConnection = sharedActor && x.sharedZeroReady;
+    const float connectionAt = queuedConnection ? x.sharedReadyAt : now_;
+    float animationAt = connectionAt;
+    if (sharedConnection) {
+      const size_t su = static_cast<size_t>(striker);
+      const float redundant = shotZeroRedundantLead(su, pose, poseRate);
+      const float shown = x.sharedSkipLead && !queuedConnection
+                              ? std::clamp(now_ - x.sharedReadyAt, 0.0f, std::max(0.0f, shotZeroLead(su, pose, poseRate) - redundant))
+                              : 0.0f;
+      animationAt = connectionAt - redundant - shown;
+    }
+    x.waitingSharedZero = x.sharedZeroReady = false;
+    const float exchangeGap = sharedConnection && connectionPose->frameZeroOut ? 0.0f : kExchangeGap;
     // the whole turn after the whole cast pose: the spell, the step's end and the camera wait for it
-    const float turnLead = turnToCast ? poseSeconds(static_cast<size_t>(striker), "turnBack") / kTurnRate : 0.0f;
+    const float turnLead = turnToCast ? poseSeconds(static_cast<size_t>(striker), "turnBack") / turnRateOf(static_cast<size_t>(striker)) : 0.0f;
     const float length = (isMissile && missileAimedAway && missileIndex > 0)
                              ? (0.12f / actionRate())
                              : ((striker >= 0 && !pose.empty() ? poseSeconds(static_cast<size_t>(striker), pose) : 0.6f) / poseRate);
-    x.impact = now_ + length * (striker >= 0 && !pose.empty() ? poseImpact(static_cast<size_t>(striker), pose) : kImpactShare);
-    x.end = now_ + length + turnLead + kExchangeGap / actionRate();
+    x.impact = animationAt + length * (striker >= 0 && !pose.empty() ? poseImpact(static_cast<size_t>(striker), pose) : kImpactShare);
+    const float ending = sharedConnection && connectionPose->frameZeroOut
+                             ? (shotEnd(static_cast<size_t>(striker), OneShot{pose, animationAt, false, poseRate}, !turnToCast) - animationAt)
+                             : length;
+    x.end = animationAt + ending + turnLead + exchangeGap / actionRate();
+    x.poseEnd = animationAt + ending + turnLead;
+    // `turnFirst` (the set's castTurnFirst; the user, 2026-12-07, Voss EX: "he will turn around first, then play his back casting
+    // video"): the turn, then the castBack clip whole; the spell leaves at the castBack clip's impact, the step ends with it
+    const bool turnFirst = turnToCast && turnFirstCast(static_cast<size_t>(striker));
+    if (turnFirst) {
+      const size_t su = static_cast<size_t>(striker);
+      const float backLength = poseSeconds(su, "castBack") / poseRate;
+      x.impact = animationAt + turnLead + backLength * poseImpact(su, "castBack");
+      x.end = animationAt + turnLead + backLength + kExchangeGap / actionRate();
+      x.poseEnd = animationAt + turnLead + backLength;
+    }
     // The pose's own follow-up (the roster's "then": the fold after a skill that ends with the limbs open) plays whole before
     // anything else happens (the user, 2026-11-25: "he can take all the time in the world doing his moves ... everything runs
     // fast or gets cut short").
     if (striker >= 0 && !pose.empty()) x.end += poseThenSeconds(static_cast<size_t>(striker), pose) / poseRate;
-    if (formSwap_ && s.kind == "shiftForm" && !x.counter) formSwap_->at = now_ + length + turnLead;  // the new art from the clip's end
+    if (formSwap_ && s.kind == "shiftForm" && !x.counter) formSwap_->at = animationAt + length + turnLead;  // the new art from the clip's end
     if (comboStep) {
       const size_t su = static_cast<size_t>(striker);
-      if (comboIndex == 0 || x.comboStart < 0.0f) x.comboStart = now_, x.comboLength = poseSeconds(su, "doubleStrike") / kClipRate;
+      const std::string clipPose = doubleStrikeStep ? "doubleStrike" : neeraDaggerComboStep ? "attackShort" : "attack";
+      if (comboIndex == 0 || x.comboStart < 0.0f) x.comboStart = animationAt, x.comboLength = poseSeconds(su, clipPose) / kClipRate;
       // the overhead cut at the clip's own impact (its cut.json impactFrame), the low sweep at 66 % (frame ~42 of 64)
-      const float first = poseImpact(su, "doubleStrike"), last = std::max(first, 0.66f);
+      // for Bandit Horseman: first slash at impact (frame 48 / 0.288), second thrust/cut at 60 % (frame ~86 of 124)
+      // for Neera dagger: first slash reaches peak at frame 52 (0.423), second thrust connects at impact (frame 72 / 0.585)
+      const float first = neeraDaggerComboStep ? 0.423f : poseImpact(su, clipPose);
+      const float last = doubleStrikeStep ? std::max(first, 0.66f) : (neeraDaggerComboStep ? poseImpact(su, clipPose) : 0.60f);
       const float share = comboCount <= 1 ? first : first + (last - first) * static_cast<float>(comboIndex) / static_cast<float>(comboCount - 1);
-      x.impact = std::max(now_, x.comboStart + x.comboLength * share);
-      x.end = comboIndex + 1 >= comboCount ? x.comboStart + x.comboLength + kExchangeGap / actionRate() : x.impact + 0.01f;
+      x.impact = std::max(animationAt, x.comboStart + x.comboLength * share);
+      x.end = comboIndex + 1 >= comboCount ? x.comboStart + x.comboLength + exchangeGap / actionRate() : x.impact + 0.01f;
     }
     x.landed = false;
     x.release = 0.0f;
+    x.emberShot = false;
     // A pose whose art throws a bolt from the hands (content/fx/hand-bolts.json; the Aparição's attack, the user 2026-11-10: the old 2D
     // ApparitionLightningV1 in 3D, only to the foe she strikes): arcs while her glow gathers, the bolt as her hands let go, and the blow
     // (the roll, the numbers, the hit react) lands when it reaches the body, no longer at the pose's default share.
     if (s.type == StepType::Combat && striker >= 0 && target >= 0 && !staffCounter && !pose.empty()) {
       if (const HandBoltFx::Track* hb = handBoltFor(strikerKey, pose)) {
         const size_t su = static_cast<size_t>(striker);
-        x.impact = now_ + length * HandBoltFx::releaseShare(*hb) + HandBoltFx::kFlight / actionRate();
-        x.end = std::max(x.end, x.impact + 0.5f / actionRate() + kExchangeGap / actionRate());
+        x.impact = animationAt + length * HandBoltFx::releaseShare(*hb) + HandBoltFx::kFlight / actionRate();
+        x.end = std::max(x.end, x.impact + 0.5f / actionRate() + exchangeGap / actionRate());
         const SpellEffects::Spot to = unitSpot(static_cast<size_t>(target));
         const HandBoltFx::Card card = su < unitBoltCard_.size() ? unitBoltCard_[su] : HandBoltFx::Card{unitWorld(su)};
-        spellFx_.handBolts().start(striker, *hb, card, to.feet, cardHeightOf(to), now_, length, x.impact,
-                                   static_cast<uint32_t>(now_ * 1000.0f) ^ (static_cast<uint32_t>(striker) * 0x9e37u));
+        spellFx_.handBolts().start(striker, *hb, card, to.feet, cardHeightOf(to), animationAt, length, x.impact,
+                                   static_cast<uint32_t>(animationAt * 1000.0f) ^ (static_cast<uint32_t>(striker) * 0x9e37u));
       } else if (const CastHand* hand = castHandFor(strikerKey, pose); hand && hand->projectile > 0.0f && hand->releaseFrame > 0) {
         // A plain attack thrown from the palm (cast-hands.json "projectile" on the attack pose; the Bruxa's, the user 2026-11-26: "also a
         // smaller version for her ranged ATT"): a small ball of fire kindles in her hand, flies straight to the body as the hand lets go,
@@ -10108,9 +10911,9 @@ class MapStage final : public Stage {
           const SpellEffects::Spot to = unitSpot(static_cast<size_t>(target));
           const glm::vec3 palm = palmOf(*hp, *hand, unitSize(strikerKey), unitWorld(su), to.feet);
           const glm::vec3 body = to.feet + glm::vec3(0.0f, cardHeightOf(to) * 0.55f, 0.0f);
-          const float release = now_ + length * static_cast<float>(hand->releaseFrame - 1) / static_cast<float>(hp->frames);
+          const float release = animationAt + length * static_cast<float>(hand->releaseFrame - 1) / static_cast<float>(hp->frames);
           x.impact = release + FireBolt::flightSeconds(palm, body);
-          x.end = std::max(x.end, x.impact + 0.5f / actionRate() + kExchangeGap / actionRate());
+          x.end = std::max(x.end, x.impact + 0.5f / actionRate() + exchangeGap / actionRate());
           spellFx_.fireBolt(palm, body, release - 0.3f, release, x.impact, hand->projectile, true);
         }
       }
@@ -10126,30 +10929,30 @@ class MapStage final : public Stage {
       const glm::vec2 from = unitPos_[ui], to = anchorWorld(bu, s.path.back());
       const float hexes = static_cast<float>(ember::Battle::distance(s.path.front(), s.path.back()));
       const float flight = (vault ? 0.5f : 0.34f + 0.05f * hexes) / actionRate();
-      unitLeap_[ui] = {now_, now_ + flight, from, to, vault ? 2.0f : 1.2f + 0.25f * hexes};
+      unitLeap_[ui] = {animationAt, animationAt + flight, from, to, vault ? 2.0f : 1.2f + 0.25f * hexes};
       unitPos_[ui] = to, unitWalk_[ui] = Walk{}, unitMoved_[ui] = 1;
       const glm::vec2 d = to - from;
       const float yaw = flat_ ? 0.0f : cam_.yaw;
       if (const float screenX = d.x * std::cos(yaw) - d.y * std::sin(yaw); std::abs(screenX) > 0.05f) unitFacing_[ui] = screenX > 0.0f ? 1 : -1;
       if (vault) {
         const int foe = x.step + 1 < x.steps.size() ? sceneUnitOf(static_cast<int>(x.steps[x.step + 1].def)) : -1;
-        spellFx_.vaultFlight(takeOff, foe >= 0 ? unitSpot(static_cast<size_t>(foe)) : hexSpot(s.path.back()), hexSpot(s.path.back()), now_, now_ + flight, striker);
+        spellFx_.vaultFlight(takeOff, foe >= 0 ? unitSpot(static_cast<size_t>(foe)) : hexSpot(s.path.back()), hexSpot(s.path.back()), animationAt, animationAt + flight, striker);
       } else {
-        spellFx_.leapFlight(takeOff, hexSpot(s.path.back()), now_, now_ + flight, striker);
+        spellFx_.leapFlight(takeOff, hexSpot(s.path.back()), animationAt, animationAt + flight, striker);
       }
-      x.impact = now_;
-      x.end = now_ + flight + 0.04f;
+      x.impact = animationAt;
+      x.end = animationAt + flight + 0.04f;
       return;
     }
     if (s.type == StepType::Spell && s.kind == "leapingStrike") {  // the Salto's shockwave: lands at once after the blow, no pose of its own
-      x.impact = now_;
-      x.end = now_ + 0.3f / actionRate();
+      x.impact = animationAt;
+      x.end = animationAt + 0.3f / actionRate();
       return;
     }
     if (s.type == StepType::Move) {  // a charge: the rules play at once (the unit is on its last hex), the card dashes the route
       const float dash = striker >= 0 ? animateAlong(static_cast<size_t>(striker), s.path, stepSeconds() * 0.5f) : 0.0f;
-      x.impact = now_;
-      x.end = now_ + dash + kExchangeGap / actionRate();
+      x.impact = animationAt;
+      x.end = animationAt + dash + exchangeGap / actionRate();
       return;
     }
     if (striker >= 0 && !pose.empty()) {
@@ -10157,8 +10960,13 @@ class MapStage final : public Stage {
         OneShot& shot = unitShot_[static_cast<size_t>(striker)];
         shot.pose = "castBack";
         shot.then = "castBack";
+      } else if (turnFirst) {  // the turn first, then the back cast whole (its rate the clip's own: followingShot / the draw)
+        unitShot_[static_cast<size_t>(striker)] = {"turnBack", animationAt, false, turnRateOf(static_cast<size_t>(striker))};
+        unitShot_[static_cast<size_t>(striker)].visibleAt = connectionAt;
+        unitShot_[static_cast<size_t>(striker)].next = "castBack";
       } else {
-        unitShot_[static_cast<size_t>(striker)] = {pose, now_, false, poseRate};
+        unitShot_[static_cast<size_t>(striker)] = {pose, animationAt, false, poseRate};
+        unitShot_[static_cast<size_t>(striker)].visibleAt = connectionAt;
         if (turnToCast) unitShot_[static_cast<size_t>(striker)].next = "turnBack";
       }
     }
@@ -10166,7 +10974,7 @@ class MapStage final : public Stage {
     // Salazar and Voss in their own); swings, shoves and arrow shots are not casts (NOT_CASTS). Malrec alone also lights his attacks
     // and counters, in yellow.
     if (striker >= 0 && !pose.empty()) {
-      static const std::unordered_set<std::string> kNotCasts = {"doubleStrike", "cleave", "piercingThrust", "sweep", "trip", "shoulderSmash",
+      static const std::unordered_set<std::string> kNotCasts = {"doubleStrike", "cleave", "swipe", "piercingThrust", "sweep", "trip", "shoulderSmash",
                                                                 "stampede", "tendrilSwipe", "longShot", "bloodyShot", "multiShot", "piercing",
                                                                 "bullRush", "shieldBash", "executionerStrike"};
       const size_t su = static_cast<size_t>(striker);
@@ -10174,35 +10982,53 @@ class MapStage final : public Stage {
       const bool malrec = hero == "malrec";
       const bool attack = s.type == StepType::Combat || x.counter || pose.rfind("attack", 0) == 0 || pose.rfind("counter", 0) == 0 ||
                           (!s.kind.empty() && ember::spellPose(s.kind) == "attack");  // a weapon skill played in the cast pose (Neera's) is no spell light
-      const bool cast = !attack && s.type != StepType::Potion && s.type != StepType::Move && !kNotCasts.contains(s.kind);
+      // The lightning spells put nothing on the caster, not even the casting light; Cadeia de Raios alone keeps it (the user, 2026-11-27:
+      // "tirar o lighting do caster de todas as magias de lighting menos chain lighting"; 2026-11-29, the Birolho: "raio não tem efeito no caster").
+      static const std::unordered_set<std::string> kNoCasterLight = {"lightning", "lightningTier3", "shock", "thunderstorm", "wrathOfTheSkies"};
+      const bool cast = !attack && s.type != StepType::Potion && s.type != StepType::Move && !kNotCasts.contains(s.kind) &&
+                        !kNoCasterLight.contains(s.kind);
       const bool heal = s.type == StepType::Heal || s.type == StepType::CureDisease || s.type == StepType::Food;
-      if (cast || (attack && malrec) || x.magicStaff) glows_.push_back({su, now_, now_ + length, castTint(s.kind, heal, hero, attack)});
+      if (cast || (attack && malrec) || x.magicStaff) glows_.push_back({su, animationAt, animationAt + length, castTint(s.kind, heal, hero, attack)});
     }
     // A spell waits for its caster's whole cast pose (the user, 2026-10-17: "as magias esperem a animação dos sprites de
     // casting antes de aparecerem em todos os casos"): its effect, its sound and its hit come after the pose. Weapon skills,
     // plain blows and potions keep the blow inside the pose.
     const bool magic = striker >= 0 && !x.counter && !s.kind.empty() && !pose.empty() && s.type != StepType::Combat &&
                        s.type != StepType::Potion && ember::spellPose(s.kind) != "attack";
-    const float fxStart = magic ? now_ + length + turnLead : now_;
+    const float fxStart = magic ? animationAt + length + turnLead : animationAt;
     x.release = magic ? fxStart : 0.0f;  // Câmera de ação: on the caster until then, then on the target / area
     auto afterPose = [&](ember::Json cues) {
-      if (magic && cues.is_array())
+      // Embered Zombie's cast sound starts with his casting pose; the spell effect and hit still wait for the pose to finish.
+      const bool emberedZombie = striker >= 0 && static_cast<size_t>(striker) < unitCatalog_.size() && unitCatalog_[static_cast<size_t>(striker)] &&
+                                 unitCatalog_[static_cast<size_t>(striker)]->key == "emberedZombie";
+      if (magic && !emberedZombie && cues.is_array())
         for (ember::Json& c : cues) c["delay"] = c.value("delay", 0.0f) + length + turnLead;
       return cues;
     };
     // The Arcano attack: energy gathers at the hand while the pose winds up, the bolt leaves at the pose's release and
     // the blow lands (the roll, the numbers, the hit react) when it arrives.
+    // An ember sword's plain blow and counter (a sword whose attack element is Brasa; the user's Ember spec of 2026-11-27): the charge
+    // on the blade while the pose winds up, the arc on the swing, the burst at its end, the sparks left floating (vfx/EmberFx)
+    if (striker >= 0 && target >= 0 && target != striker && !pose.empty() && s.type == StepType::Combat && (x.counter || s.kind.empty()) && !strikeIsOffHand(s, x.counter)) {
+      const ember::BattleUnit& by = battle_->units()[x.counter ? s.def : s.att];
+      if (by.weaponType == "sword" && by.combat.staff && by.combat.staffElement == "ember") {
+        const SpellEffects::Spot me = unitSpot(static_cast<size_t>(striker)), foe = unitSpot(static_cast<size_t>(target));
+        spellFx_.embers().swordAttack({me.feet, cardHeightOf(me)}, {foe.feet, cardHeightOf(foe)}, animationAt, x.impact);
+      }
+    }
     x.bolt = striker >= 0 && target >= 0 && !staffCounter && strikeIsBolt(s, x.counter, x.element);
+    float boltLeaves = animationAt;  // when a bolt leaves the hand (Voss's counterspell sound starts there)
     if (x.bolt) {
       const SpellEffects::Spot from = unitSpot(static_cast<size_t>(striker)), to = unitSpot(static_cast<size_t>(target));
       const float release = x.impact;
+      boltLeaves = release;
       x.impact = release + CombatFx::flightSeconds(from.feet, to.feet);
-      x.end = std::max(x.end, x.impact + 0.6f + kExchangeGap / actionRate());
+      x.end = std::max(x.end, x.impact + 0.6f + exchangeGap / actionRate());
       const size_t su = static_cast<size_t>(striker);
       const std::string hero = su < unitCatalog_.size() && unitCatalog_[su] ? unitCatalog_[su]->key : std::string();
       // Isolde's plain attack and counter (the user, 2026-10-24: like Voss's, "a different visual spell FX, weaker than regular
       // spells ... matching her ember colors"): the ember bolt, its impact in the ember palette, a lesser blow like his
-      const bool ember = hero == "isolde";
+      const bool ember = hero == "isolde" || hero == "isoldeV1";
       if (ember) x.element = "ember";
       // Every plain bolt is a small one: only the high tiers' spells are big (the user, 2026-11-25, of the Cultista Negro's: "bem grande
       // para um efeito de counter", "eu já falei que só magias de tier alto são grandes").
@@ -10219,19 +11045,38 @@ class MapStage final : public Stage {
       // "quando é que vai fazer um efeito na MÃO do cultista", "aparece uma bolha no inimigo eu quero na mão dele também"): it gathers
       // on the palm as drawn from the frame the hand starts up ("chargeFrame") until the release, then flies from it.
       if (hero == "voss" || (handArt && !handArt->hands.empty())) {
-        float gather = now_;
+        float gather = animationAt;
         if (handArt && handArt->releaseFrame > 1) {
-          const float perFrame = (release - now_) / static_cast<float>(handArt->releaseFrame - 1);
-          gather = now_ + perFrame * static_cast<float>(std::clamp(handArt->chargeFrame, 1, handArt->releaseFrame) - 1);
+          const float perFrame = (release - animationAt) / static_cast<float>(handArt->releaseFrame - 1);
+          gather = animationAt + perFrame * static_cast<float>(std::clamp(handArt->chargeFrame, 1, handArt->releaseFrame) - 1);
         }
         // the palm keeps its energy until the pose is over, at the Míssil Mágico's own size (the user, 2026-11-26: "nao pode nunca ficar
         // vazia"; "eu peço para não exagerar e ele faz a coisa mais minimalista possível")
         const bool palm = handArt && !handArt->hands.empty();
-        spellFx_.arcaneAttack(from.feet, cardHeightOf(from), to.feet, cardHeightOf(to), gather, release, x.impact, x.boltStrength, striker,
-                              palm ? now_ + length : 0.0f, palm ? kPalmScale : 0.0f);
+        // Voss's own (the user, 2026-11-27: "crie um efeito novo para o ATT de Voss usando as novas texturas arcanas, mantenha o tamanho
+        // do efeito menor do que o atual"): the arcane texture kit's bolt at the plain blow's size; the old energy stays the Cultista's
+        if (hero == "voss" && !palm)
+          spellFx_.arcaneKitAttack(from.feet, cardHeightOf(from), to.feet, cardHeightOf(to), gather, release, x.impact);
+        else
+          spellFx_.arcaneAttack(from.feet, cardHeightOf(from), to.feet, cardHeightOf(to), gather, release, x.impact, x.boltStrength, striker,
+                                palm ? animationAt + length : 0.0f, palm ? kPalmScale : 0.0f);
       } else {
-        spellFx_.combat().bolt(from.feet, cardHeightOf(from), to.feet, cardHeightOf(to), now_, release, x.impact, CombatPalette::of(x.element.c_str()),
-                               x.boltStrength, ember ? CombatFx::BoltLook::Ember : CombatFx::BoltLook::Arcane, striker);
+        // Isolde's own (the user, 2026-12-05: "o efeito especial do ATT a distancia de Isolde com o efeito de ember mais apurado", "ela sai
+        // do cajado dela, no ponto central que tem um ruby", "vale para o contra attaque dela tbm"): the Ember element's shot from the ruby
+        // as her pose draws it (content/fx/cast-hands.json "ember"), gathering while the art's own glow is on the gem. The older ember
+        // bolt (CombatFx) stays for whoever has no such point.
+        const CastHand* gem = ember ? castHandFor(hero, pose) : nullptr;
+        const ember::HeroPose* gemPose = gem && gem->ember && su < unitCatalog_.size() && unitCatalog_[su] ? unitCatalog_[su]->find(pose) : nullptr;
+        if (gemPose && gemPose->frames > 0) {
+          const float perFrame = length / static_cast<float>(gemPose->frames);
+          const float charge = animationAt + perFrame * static_cast<float>(std::clamp(gem->chargeFrame, 1, gemPose->frames) - 1);
+          spellFx_.embers().staffShot(palmOf(*gemPose, *gem, unitSize(hero), from.feet, to.feet), {from.feet, cardHeightOf(from)}, {to.feet, cardHeightOf(to)},
+                                      std::min(charge, release - 0.1f), release, x.impact);
+          x.emberShot = true;
+        } else {
+          spellFx_.combat().bolt(from.feet, cardHeightOf(from), to.feet, cardHeightOf(to), animationAt, release, x.impact, CombatPalette::of(x.element.c_str()),
+                                 x.boltStrength, ember ? CombatFx::BoltLook::Ember : CombatFx::BoltLook::Arcane, striker);
+        }
       }
     }
     // The palm is never empty (the user, 2026-11-26, of the Cultista Negro: "nao pode nunca ficar vazia"): every other pose that plays the
@@ -10251,11 +11096,11 @@ class MapStage final : public Stage {
         }
         const float perFrame = length / static_cast<float>(palmArt->hands.size());
         const int releaseFrame = std::clamp(palmArt->releaseFrame, 1, static_cast<int>(palmArt->hands.size()));
-        const float gather = now_ + perFrame * static_cast<float>(std::clamp(palmArt->chargeFrame, 1, releaseFrame) - 1);
-        const float release = now_ + perFrame * static_cast<float>(releaseFrame - 1);
+        const float gather = animationAt + perFrame * static_cast<float>(std::clamp(palmArt->chargeFrame, 1, releaseFrame) - 1);
+        const float release = animationAt + perFrame * static_cast<float>(releaseFrame - 1);
         if (unitBoltRelease_.size() <= su) unitBoltRelease_.resize(su + 1);
         unitBoltRelease_[su] = std::move(palmArt);
-        spellFx_.arcaneCharge(from.feet, cardHeightOf(from), toward, gather, release, now_ + length, kPalmScale, striker);
+        spellFx_.arcaneCharge(from.feet, cardHeightOf(from), toward, gather, release, animationAt + length, kPalmScale, striker);
       }
     }
     // A bow's plain attack or counter shoots the arrow Tiro Longo already flies (SpellEffects::arrow), landing on the hit.
@@ -10266,18 +11111,20 @@ class MapStage final : public Stage {
       const SpellEffects::Spot from = unitSpot(static_cast<size_t>(striker)), to = unitSpot(static_cast<size_t>(target));
       if (const std::optional<float> release = arrowRelease(static_cast<size_t>(striker), pose)) {
         const float flight = std::clamp(glm::length(to.body - from.body) / 22.0f, 0.12f, 0.4f);
-        x.impact = now_ + *release / kClipRate + flight;
-        x.end = std::max(x.end, x.impact + 0.5f + kExchangeGap / actionRate());
+        x.impact = animationAt + *release / kClipRate + flight;
+        x.end = std::max(x.end, x.impact + 0.5f + exchangeGap / actionRate());
         // Neera's bow (the user, 2026-10-22, with her new attack): Bow2-Balanced-High at the release, in place of her old cue
         ember::Json cues = neeraBow(static_cast<size_t>(striker))
                             ? ember::Json::array({{{"file", "Bow2-Balanced-High.mp3"}, {"volume", 0.55}, {"offset", 0}, {"delay", 0}, {"exclusive", true}}})
                             : sounds(x.counter ? s.def : s.att, "release");
-        if (cues.is_array())
+        // Neera's as her ATT starts (the user, 2026-11-29: "the sound of neeras arrow takes too long to start playing it should play right
+        // when the ATT starts"); the others' at the release
+        if (cues.is_array() && !neeraBow(static_cast<size_t>(striker)))
           for (ember::Json& c : cues) c["delay"] = c.value("delay", 0.0f) + *release / kClipRate;
         playCues(cues);
       }
       spellFx_.cast("plainShot", std::max(spellLook("longShot", static_cast<size_t>(striker)), 1), unitSpot(static_cast<size_t>(striker)),
-                    {unitSpot(static_cast<size_t>(target))}, now_, x.impact, striker);
+                    {unitSpot(static_cast<size_t>(target))}, animationAt, x.impact, striker);
     }
     // Its sound as the pose begins (engine.ts startSeq; a counter's cue as the counter begins, stepCombat; the cures and
     // Criar Comida e Água: healBy).
@@ -10285,8 +11132,8 @@ class MapStage final : public Stage {
       const size_t sb = x.counter ? s.def : s.att;
       const std::string key = static_cast<size_t>(striker) < unitCatalog_.size() && unitCatalog_[static_cast<size_t>(striker)]
                                   ? unitCatalog_[static_cast<size_t>(striker)]->key : std::string();
-      auto cue = [](const char* file) {
-        return ember::Json::array({{{"file", file}, {"volume", 0.55}, {"offset", 0}, {"delay", 0}, {"exclusive", true}}});
+      auto cue = [](const char* file, float offset = 0.0f) {
+        return ember::Json::array({{{"file", file}, {"volume", 0.55}, {"offset", offset}, {"delay", 0}, {"exclusive", true}}});
       };
       const bool neeraDagger = s.type == StepType::Combat && strikeIsOffHand(s, x.counter) && key == "neera";
       // The crossbowmen's bolt (the user, 2026-10-20: Arrow1 on every attack and skill), besides their own cues.
@@ -10296,7 +11143,8 @@ class MapStage final : public Stage {
       // spell's own cue still follows), her dagger on her attack, the other dagger cut on her counter
       const bool selene = key == "selene";
       if (selene && magic) playCues(cue("CastingSeleneBalanced-Medium.mp3"));
-      if (selene && s.type == StepType::Combat) playCues(cue(x.counter ? "SelenesDagger.mp3" : "DaggerMasteredSelene.mp3"));
+      // (DaggerMasteredSelene was too loud, the user 2026-11-30: SelenesDagger in its place)
+      if (selene && s.type == StepType::Combat) playCues(cue("SelenesDagger.mp3"));
       else if (s.kind == "witchStitch") playCues(afterPose(cue("Spellcast01.mp3")));
       else if (s.kind == "witchStitchRupture") playCues(cue("BladeSlash1Dagger.mp3"));
       else if (s.kind == "burialWeight") playCues(afterPose(cue("ATT01Blunt.mp3")));
@@ -10309,18 +11157,54 @@ class MapStage final : public Stage {
         playCues(afterPose(cue("CultistV2Spellcast.mp3")));
       }
       else if (staffCounter) playCues(cue("ATT01Blunt.mp3"));  // the staff's blow, not his cast (the user, 2026-10-20: Blunt01)
-      else if (neeraDagger || ember::daggerStrikeKind(s.kind)) playCues(cue("BladeSlash1Dagger.mp3"));  // her off-hand dagger (the user, 2026-10-20: Dagger1); a Nuvem's dagger
+      // her second slash: a different dagger (the user, 2026-11-30: "for neeras second dagger slash, can you use a diferent shorter
+      // dagger sound"; then DaggerMasteredSelene "too loud", SelenesDagger in its place): its quiet first 1.03 s skipped and held until the
+      // slash connects (x.impact)
+      else if (neeraDagger && comboIndex > 0) {
+        ember::Json second = cue("SelenesDagger.mp3", 1.03f);
+        second[0]["delay"] = std::max(0.0f, x.impact - animationAt);
+        playCues(second);
+      }
+      // Voss's counter from a distance, against a cast or a ranged attack (the user, 2026-11-30: "counterspell for Voss castings and
+      // distance att, will add a non counter later"): CounterSpell, its sound (1.02 s into the file) starting as the bolt leaves; his
+      // counter beside the foe keeps the staff's blow above
+      else if ((key == "voss" || key == "vossFinal") && x.counter && x.bolt) {  // VossFinal: the same Voss, his new art
+        constexpr float kCounterSpellStarts = 1.02f;
+        const float lead = boltLeaves - animationAt - kCounterSpellStarts;
+        ember::Json counterSpell = cue("CounterSpell.mp3", std::max(0.0f, -lead));
+        counterSpell[0]["delay"] = std::max(0.0f, lead);
+        playCues(counterSpell);
+      }
+      else if (neeraDagger) playCues(cue("BladeSlash1Dagger.mp3", 0.25f));  // skip its 0.25 s silent lead-in so Neera's dagger slash lands with the pose
+      else if (ember::daggerStrikeKind(s.kind)) playCues(cue("BladeSlash1Dagger.mp3"));  // a Nuvem's dagger
       else if (s.type == StepType::Potion) playCues(cue("Healing01-Balanced-High.mp3"));  // every potion (the user, 2026-10-20)
+      // Every lightning spell, whoever casts it, an electric cast of its own (the user, 2026-11-29: "make sure all lighting spells have
+      // the same sound FX ... the black mage casts it and it makes proper eletrical sound"; then "you cant have all lighjting use the exact
+      // same sound"): Salazar's electric cast (the black mage's), and the two Birolhos' mouth lightning cut from their cast videos
+      else if (const char* bolt = s.kind == "lightning" || s.kind == "lightningTier3" ? "ElecticCasting01-Balanced-High.mp3"
+                                  : s.kind == "shock"                                   ? "BirolhoLegs2Cast001.mp3"
+                                  : s.kind == "chainLightning" || s.kind == "thunderstorm" || s.kind == "wrathOfTheSkies" ? "BirolhoLegsCast001.mp3"
+                                                                                        : nullptr)
+        playCues(afterPose(cue(bolt)));
+      // A special or a skill's own pose plays the sound cut from its own video, with the pose (the user, 2026-12-05: "sons de magias e
+      // de especiais também"; BattleExport.cpp Cues::all "poses"): Aldric's, Vespera's, Garam's, the Armored Lancer's specials
+      else if (const ember::Json& own = sounds(sb, "poses");
+               !x.counter && s.kind != "tendrilSwipe" && pose != "attack" && pose != "cast" && (!comboStep || comboIndex == 0) &&
+               own.is_object() && own.contains(pose) && own[pose].is_array() && !own[pose].empty())
+        playCues(own[pose]);
       else if (key == "voss" && (s.kind == "magicMissile" || s.kind == "magicMissileV2")) playCues(afterPose(cue("Spellcast01.mp3")));  // the default cast
       else if (s.kind == "twinResonance") playCues(afterPose(cue("Spellcast01.mp3")));
       else if (ember::isLightingSpell(s.kind)) playCues(afterPose(cue("Spellcast01.mp3")));
       else if (s.kind == "tendrilSwipe") playCues(cue("BladeSlash1Dagger.mp3"));
       else if (s.kind == "secondWind") playCues(afterPose(cue("Healing01-Balanced-High.mp3")));
       else if (s.type == StepType::Combat) {
-        if (!(x.arrow && neeraBow(static_cast<size_t>(striker)))) playCues(sounds(sb, x.counter ? "counter" : "attack"));  // hers plays at the release
+        if (!(x.arrow && neeraBow(static_cast<size_t>(striker))) && (!comboStep || comboIndex == 0))
+          playCues(sounds(sb, x.counter ? "counter" : "attack"));  // hers plays at the release
       }
       else if (s.type == StepType::Heal || s.type == StepType::CureDisease || s.type == StepType::Food) playCues(afterPose(sounds(sb, "heal")));
-      else if (const ember::Json& spells = sounds(sb, "spells"); spells.is_object() && spells.contains(s.kind)) playCues(afterPose(spells[s.kind]));
+      else if (const ember::Json& spells = sounds(sb, "spells");
+               spells.is_object() && spells.contains(s.kind) && spells[s.kind].is_array() && !spells[s.kind].empty())
+        playCues(afterPose(spells[s.kind]));
       else if (s.kind == "iceStorm" && spells.is_object()) {  // a cultist's Tempestade de Gelo (ours: Ember records none for it): its own cast
         for (const char* other : {"lightning", "magicMissile", "frost"})
           if (spells.contains(other)) {
@@ -10328,6 +11212,11 @@ class MapStage final : public Stage {
             break;
           }
       }
+      // A poison spell with no sound of its own (Praga Rastejante, Peste Negra, Névoa Ácida, a Sopro Venenoso / Veneno Cáustico the fight
+      // recorded none for): the sound cut from Neera's hit react video (the user, 2026-11-30: "that sound she is using as her react right
+      // now should go to some of these poison spells that have zero sound")
+      else if (ember::elementOf(s.kind) == "poison" && s.type != StepType::Combat)
+        playCues(afterPose(cue("NeeraHit001.mp3")));
     }
     // Kael's Riposta (a counter that is a technique): the parry's sparks on him, his blade snapping back down the attacker's line
     if (striker >= 0 && target >= 0 && x.counter && x.special) {
@@ -10387,7 +11276,9 @@ class MapStage final : public Stage {
         }
       } else if (s.kind == "circleOfHealing" || s.kind == "judgment" || s.kind == "boneLance" || s.kind == "detonateSummon" || s.kind == "nightmare" ||
                  s.kind == "shoulderSmash" || s.kind == "stampede" || s.kind == "divineWrath" || s.kind == "spectralBolt" || s.kind == "piercingThrust" ||
-                 s.kind == "piercing" || s.kind == "dispelMagic") {
+                 s.kind == "piercing" || s.kind == "dispelMagic" || s.kind == "emberRain" || s.kind == "emberBurst" ||
+                 s.kind == "emberCataclysm" || s.kind == "deluge" || s.kind == "maelstrom" || s.kind == "brineGeysers" ||
+                 s.kind == "hail" || s.kind == "iceAge" || s.kind == "frostNova") {
         // the Curandeiro's and the Conjurador's areas: the hexes; only the units it reaches (`ids`, and the summon that blows up) keep their card height
         for (const ember::BattleHex& h : s.tiles) {
           SpellEffects::Spot spot = hexSpot(h);
@@ -10432,7 +11323,13 @@ class MapStage final : public Stage {
       // A spell leaves the caster's hands at their height in the pose it lets go in (content/fx/cast-hands.json: the cast pose, or the
       // back still after the turn), not at the body's middle, the hip. The spells thrown from the hands (fromHands); the lightning keeps
       // the look the user chose (its charge on the hand is placed by vfx/StormBolt).
-      const std::string fxKind = s.kind == "witchStitchRupture" ? "witchStitch" : s.kind;
+      // Rocco The Bird's Mãos Flamejantes is his Burning Beak: its own look (vfx/Blaze BurningBeak; the user, 2026-11-29: "faz um efeito
+      // novo para a magia do Rocco Burning Beak in 3D no mesmo espirito"), everyone else's Mãos Flamejantes as it was
+      const bool roccoBeak = s.kind == "burningHands" && s.att < battle_->units().size() && battle_->units()[s.att].classId == "roccoTheBird";
+      const bool slimeAcid = s.kind == "acidArrow" && s.att < battle_->units().size() &&
+                             (battle_->units()[s.att].classId == "corrosiveSlime" || battle_->units()[s.att].classId == "corrosiveSlimeLarge" ||
+                              battle_->units()[s.att].classId == "corrosiveSlime36" || battle_->units()[s.att].classId == "corrosiveSlime64");
+      const std::string fxKind = s.kind == "witchStitchRupture" ? "witchStitch" : roccoBeak ? "burningBeak" : slimeAcid ? "corrosiveOoze" : s.kind;
       float spellStart = fxStart;  // when the effect starts: as the pose ends, or so it lets go on the art's own release frame
       float projectileArrive = -1.0f;  // a ball of fire thrown from the palm (cast-hands.json "projectile"): when it lands
       float beamRelease = -1.0f;       // a spell thrown from the mouth (cast-hands.json "beam"): it strikes on this moment
@@ -10458,8 +11355,8 @@ class MapStage final : public Stage {
           casterSpot.fromBody = hand->beam;
           // the spell's own gathering ends on the art's release frame (the pose's whole length still plays; the step waits for it)
           if (hand->releaseFrame > 0 && !turnToCast && hp->frames > 0) {
-            const float release = now_ + length * static_cast<float>(hand->releaseFrame - 1) / static_cast<float>(hp->frames);
-            x.release = std::min(x.release, release);
+            const float release = animationAt + length * static_cast<float>(hand->releaseFrame - 1) / static_cast<float>(hp->frames);
+            x.release = std::min(x.release, release);  // from here the framing holds the caster and what he strikes until x.poseEnd (planShot)
             if (hand->projectile > 0.0f) {
               // the Bruxa's Ignite (the user, 2026-11-26: "a fire ball ... a projetile for her ignite only"): a ball of fire her cast's
               // size kindles in her palm, flies straight to the aimed hex as her hand lets go, and the area catches fire as it lands
@@ -10469,7 +11366,7 @@ class MapStage final : public Stage {
             } else if (hand->beam) {
               beamRelease = release;  // the Birolho's lightning leaves his mouth at the glow's peak in the art
             } else {
-              spellStart = std::max(now_, release - (fxKind == "waterJet" ? WaterSpell::kJetGather : 0.0f));
+              spellStart = std::max(animationAt, release - (fxKind == "waterJet" ? WaterSpell::kJetGather : 0.0f));
             }
           }
         }
@@ -10477,14 +11374,14 @@ class MapStage final : public Stage {
       int look = spellLook(fxKind, static_cast<size_t>(striker));
       if (s.kind == "abyssalSwap" && s.att < battle_->units().size())
         look = battle_->units()[s.att].level >= 20 ? 3 : battle_->units()[s.att].level >= 12 ? 2 : 1;
-      if (projectileArrive >= 0.0f) spellStart = std::max(now_, projectileArrive - spellFx_.leadIn(fxKind, look, casterSpot, spots));
-      if (beamRelease >= 0.0f) spellStart = std::max(now_, beamRelease - spellFx_.leadIn(fxKind, look, casterSpot, spots));
+      if (projectileArrive >= 0.0f) spellStart = std::max(animationAt, projectileArrive - spellFx_.leadIn(fxKind, look, casterSpot, spots));
+      if (beamRelease >= 0.0f) spellStart = std::max(animationAt, beamRelease - spellFx_.leadIn(fxKind, look, casterSpot, spots));
       if (magic) {  // the effect starts as the pose ends and runs its own lead to the hit
         x.impact = spellStart + spellFx_.leadIn(fxKind, look, casterSpot, spots);
-        x.end = std::max(x.end, x.impact + 0.8f + kExchangeGap / actionRate());
+        x.end = std::max(x.end, x.impact + 0.8f + exchangeGap / actionRate());
       } else if (const float delay = spellFx_.impactDelay(fxKind, look, casterSpot, spots); delay > 0.0f) {
-        x.impact = now_ + delay;
-        x.end = std::max(x.end, x.impact + 0.8f + kExchangeGap);
+        x.impact = animationAt + delay;
+        x.end = std::max(x.end, x.impact + 0.8f + exchangeGap);
       }
       if (s.kind == "arcaneBanquet" && !spots.empty() && s.ids.size() > 0 && s.att < battle_->units().size() && s.ids.front() < battle_->units().size()) {
         const ember::BattleUnit& familiar = battle_->units()[s.att];
@@ -10498,7 +11395,7 @@ class MapStage final : public Stage {
         const auto& b = battle_->units()[s.ids[1]];
         const int tier = battle_->units()[s.att].level >= 60 ? 5 : battle_->units()[s.att].level >= 46 ? 4 : battle_->units()[s.att].level >= 31 ? 3 : battle_->units()[s.att].level >= 16 ? 2 : 1;
         const auto old = twinResonanceFx_.find(static_cast<int>(s.att));
-        if (old != twinResonanceFx_.end()) spellFx_.conjurer().twinResonanceEnd(old->second, now_);
+        if (old != twinResonanceFx_.end()) spellFx_.conjurer().twinResonanceEnd(old->second, animationAt);
         twinResonanceFx_[static_cast<int>(s.att)] = spellFx_.conjurer().twinResonanceStart(
             {spots[0].feet, a.size >= 4 ? 3.0f : 1.8f}, {spots[1].feet, b.size >= 4 ? 3.0f : 1.8f}, s.resonancePercent, tier, x.impact);
       }
@@ -10509,7 +11406,7 @@ class MapStage final : public Stage {
       if (s.type == StepType::Potion && !spots.empty()) {
         // its colour by what it does (Ember POTIONS effect)
         const std::string effect = s.potion == "disease" ? "disease" : s.potion.starts_with("mana") ? "mana" : "heal";
-        spellFx_.potion(effect, look, spots.front(), now_, x.impact, striker);
+        spellFx_.potion(effect, look, spots.front(), animationAt, x.impact, striker);
       } else if (!(doubleStrikeStep && comboIndex > 0) && spellFx_.cast(fxKind, look, casterSpot, spots, spellStart, x.impact, striker) && storm) {
         iceFx_.push_back({storm->center, storm->casterId, spellFx_.newestStorm()});
         spellFx_.stormStand(spellFx_.newestStorm());
@@ -10527,7 +11424,9 @@ class MapStage final : public Stage {
       // A spell that leaves the caster's hands (fromHands above) not aimed at the camera: after the cast pose (or the turn, turnToCast)
       // the caster has its back to us (its "castBack" still, the user's own picture) and the spell leaves its hands into the board,
       // held until the effect is over. Aimed toward the camera it stays as it is.
-      if (magic && fromHands && !spots.empty() && !flat_ && hasPose(static_cast<size_t>(striker), "castBack")) {
+      // (not with `turnFirst`: its castBack is a clip played whole, never held as a still: "no need to play the back 2 seconds idle")
+      if (magic && fromHands && !spots.empty() && !flat_ && hasPose(static_cast<size_t>(striker), "castBack") &&
+          !(turnToCast && turnFirstCast(static_cast<size_t>(striker)))) {
         if (turnToCast || aimedAway(spots) || (isMissile && missileAimedAway)) {
           OneShot& shot = unitShot_[static_cast<size_t>(striker)];
           shot.then = "castBack";
@@ -11045,6 +11944,10 @@ class MapStage final : public Stage {
     float projectile = 0.0f;
     // "beam": the spell leaves from this point itself and strikes on the release frame (the Birolhos' lightning from the mouth)
     bool beam = false;
+    // "ember": a plain ranged blow that leaves from this point as the Ember element's own shot (vfx/EmberFx staffShot: Isolde's staff's
+    // ruby), gathering on it from "chargeFrame" (the frame the art's own glow starts on)
+    bool ember = false;
+    int chargeFrame = 0;
     bool covers(const std::string& kind, bool fromHands) const {
       return spells.empty() ? fromHands : std::find(spells.begin(), spells.end(), kind) != spells.end();
     }
@@ -11077,6 +11980,8 @@ class MapStage final : public Stage {
                 for (const auto& sp : s["spells"]) if (sp.is_string()) h.spells.push_back(sp.get<std::string>());
               h.projectile = s.value("projectile", 0.0f);
               h.beam = s.value("beam", false);
+              h.ember = s.value("ember", false);
+              h.chargeFrame = s.value("chargeFrame", 0);
               out[k + "/" + p] = h;
             }
       return out;
@@ -11219,7 +12124,7 @@ class MapStage final : public Stage {
       const SpellEffects::Spot me = unitSpot(static_cast<size_t>(hero_)), them = unitSpot(target);
       const float start = static_cast<float>(cycle) * kFxTestCycle;
       logInfo("fx test: kael {} at {:.1f} s", kind, start);
-      if (hasPose(static_cast<size_t>(hero_), "specialAttack")) unitShot_[static_cast<size_t>(hero_)] = {"specialAttack", start, false, kClipRate};
+      if (hasPose(static_cast<size_t>(hero_), "specialAttack")) playUnitShot(static_cast<size_t>(hero_), {"specialAttack", start, false, kClipRate});
       if (kind == "riposte") spellFx_.vanguard().riposte({me.feet, me.cardHeight}, {them.feet, them.cardHeight}, start + 0.6f);
       else spellFx_.cast(kind, 1, me, {them}, start, start + 0.6f, static_cast<int>(hero_));
       if (kind == "crushAgainstStone") spellFx_.vanguard().stone({them.feet, them.cardHeight}, them.feet - me.feet, start + 0.7f);
@@ -12169,6 +13074,10 @@ class MapStage final : public Stage {
       testAcidZone_ = spellFx_.zoneStart("acidCloud", "poison", field, start + 0.4f);
       return;
     }
+    if (kind == "corrosiveOoze") {
+      spellFx_.cast(kind, 1, unitSpot(hero), spots, start, start + 0.45f, static_cast<int>(hero));
+      return;
+    }
     // The Globo's bubble, started here too (the user, 2026-11-27: "a magia globo de invulnerabilidade costumava ser absurdamente foda,
     // agora ela apenas fizzles"): in a fight the rules raise it (syncGlobes) and the spell test never runs them, so only the cast's flash
     // showed. The rules' own globe: radius 1 round the caster, its dome over the caster's card (globeHeight); the last test's ended.
@@ -12331,7 +13240,7 @@ class MapStage final : public Stage {
     if (kind == "arcaneAttack") {
       const float release = start + 0.45f;
       impact = release + CombatFx::flightSeconds(from.feet, to.feet);
-      spellFx_.arcaneAttack(from.feet, cardHeightOf(from), to.feet, cardHeightOf(to), start, release, impact, 0.55f);  // Voss's strength in play
+      spellFx_.arcaneKitAttack(from.feet, cardHeightOf(from), to.feet, cardHeightOf(to), start, release, impact);  // Voss's, as in play
       logInfo("fx test: Arcano bolt released at {:.2f} s, lands at {:.2f} s", release, impact);
     } else {
       spellFx_.combat().impact(kind == "hitHeavy" ? CombatFx::Kind::Heavy : kind == "slash" ? CombatFx::Kind::Slash : kind == "thrust" ? CombatFx::Kind::Thrust
@@ -12381,6 +13290,24 @@ class MapStage final : public Stage {
       if (e.miss) {  // "Errou", or what took the blow instead (Imagem Espelhada: "Ilusão")
         // in the English layout "MISS" (the user, 2026-11-26: "ao invés de ERROU escrevesse MISS quando estiver na versão com layout ingles")
         popups_.push_back({u, e.text.empty() ? tr("Errou", "Miss") : tr(e.text), e.text.empty() ? IM_COL32(200, 200, 200, 255) : IM_COL32(196, 150, 232, 255), now_, false});
+        // Garam blocks every blow that misses him (the user, 2026-11-29: "can you make him play block every time an enemy misses an
+        // attack ?"): his shield raised (the human's "block", the werewolf's "defend"), in any form; a plain miss only (not an illusion
+        // taking the blow), and never over his own fall. Kael the same (the user, 2026-12-02: KaelSwordGuard, "his guard when someone
+        // misses"): his "block", the sword's deflect
+        if (e.text.empty() && e.unit < battle_->units().size() && battle_->units()[e.unit].alive && unitShot_[u].pose != "death") {
+          const auto* entry = u < unitCatalog_.size() ? unitCatalog_[u] : nullptr;
+          const auto* guard = entry ? entry->missReaction() : nullptr;
+          // Preserve the existing guards; new reactions opt in through pose data.
+          if (!guard && entry && (battle_->units()[e.unit].name == "Garam" || battle_->units()[e.unit].name == "Kael"))
+            guard = entry->find("block") ? entry->find("block") : entry->find("defend");
+          if (guard) {
+            playUnitShot(u, {guard->pose, now_, false, kClipRate});
+            // with the sound cut from that guard's own video (the user, 2026-12-05: "aldric has a def"; BattleExport "poses")
+            if (const ember::Json& own = sounds(e.unit, "poses"); own.is_object() && own.contains(guard->pose) && own[guard->pose].is_array())
+              playCues(own[guard->pose]);
+            if (guard->onMiss && exchange_) exchange_->end = std::max(exchange_->end, queuedShotEnd(u).first);
+          }
+        }
         continue;
       }
       if (e.moved && !e.pushed && e.amount == 0 && !e.died) continue;  // a charge's walk: nothing to say
@@ -12434,8 +13361,7 @@ class MapStage final : public Stage {
       if (!e.died || sounds(e.unit, "hitOnDeath") != ember::Json(false)) playCues(sounds(e.unit, "hit"));
       if (e.died) playCues(sounds(e.unit, "death"));
       if (e.died) {
-        unitShot_[u] = {"death", now_, true, kClipRate};
-        unitDiedAt_[u] = now_;
+        unitDiedAt_[u] = playUnitShot(u, {"death", now_, true, kClipRate}).start;
       } else {
         // A second hit in a row (Golpe Duplo's second blow, a spell's next missile): it comes from the same action as the one
         // before it, or lands while that one's reaction still plays. A unit with art of its own for that (the Cultista
@@ -12450,13 +13376,13 @@ class MapStage final : public Stage {
         const bool sameAction = action >= 0 && u < unitHitAction_.size() && unitHitAction_[u] == action;
         if ((reacting || sameAction) && hasPose(u, "hit2")) {
           if (!(reacting && was.pose == "hit2")) {
-            unitShot_[u] = {"hit2", now_, false, kClipRate};
+            playUnitShot(u, {"hit2", now_, false, kClipRate});
             logInfo("{}: second hit in a row: pose hit2", battle_->units()[e.unit].name);
           }
         } else if (magic) {
-          if (!(reacting && was.pose == "hitMagic")) unitShot_[u] = {"hitMagic", now_, false, kClipRate};
+          if (!(reacting && was.pose == "hitMagic")) playUnitShot(u, {"hitMagic", now_, false, kClipRate});
         } else {
-          unitShot_[u] = {"hit", now_, false, kClipRate};
+          playUnitShot(u, {"hit", now_, false, kClipRate});
         }
         if (u < unitHitAction_.size()) unitHitAction_[u] = action;
       }
@@ -12468,6 +13394,14 @@ class MapStage final : public Stage {
   void updateExchange() {
     if (!exchange_) return;
     Exchange& x = *exchange_;
+    if (x.waitingSharedZero) {
+      if (now_ < x.sharedReadyAt) return;
+      x.waitingSharedZero = false;
+      x.sharedZeroReady = true;
+      startStep(x);
+      if (x.waitingSharedZero) return;
+      planShot(x);
+    }
     const ember::BattleStep& s = x.steps[x.step];
     if (!x.landed && now_ >= x.impact) {
       x.landed = true;
@@ -12475,6 +13409,13 @@ class MapStage final : public Stage {
         fx_.shakeAt = now_;
         fx_.shakeSeconds = cameraConfig_.impactShakeSeconds;
         fx_.shakeStrength = cameraConfig_.impactShakeStrength;
+        fx_.shakeDir = glm::vec3(0.0f);
+        if (scene_ && stepFace_[0] >= 0 && stepFace_[1] >= 0 &&
+            stepFace_[0] < static_cast<int>(scene_->units.size()) && stepFace_[1] < static_cast<int>(scene_->units.size())) {
+          const glm::vec3 d = unitWorld(static_cast<size_t>(stepFace_[1])) - unitWorld(static_cast<size_t>(stepFace_[0]));
+          const glm::vec3 flatD{d.x, 0.0f, d.z};
+          if (glm::dot(flatD, flatD) > 1e-4f) fx_.shakeDir = glm::normalize(flatD);
+        }
       }
       // stepCombat's strike cue (Kael's long swing) and emitMissileFx's arrow release (Tiro Longo).
       if (s.type == ember::BattleStep::Type::Combat) playCues(sounds(x.counter ? s.def : s.att, "strike"));
@@ -12596,7 +13537,9 @@ class MapStage final : public Stage {
         const ember::BattleUnit* attacker = striker >= 0 ? &battle_->units()[static_cast<size_t>(unitBattle_[static_cast<size_t>(striker)])] : nullptr;
         const bool enchantedSword = attacker && attacker->weaponType == "sword" && attacker->combat.staff &&
                                     s.type == ember::BattleStep::Type::Combat && (x.counter || s.kind.empty()) && !strikeIsOffHand(s, x.counter);
-        if (x.bolt || x.magicStaff) {  // a bolt's arrival, or Isolde's / Voss's magical staff hit
+        if (x.emberShot && !e.miss) {  // Isolde's ember shot found the body: sparks off it, then it smoulders a moment (vfx/EmberFx)
+          spellFx_.embers().hit({struck.feet, cardHeightOf(struck)}, from, now_, 1.4f);
+        } else if (x.bolt || x.magicStaff) {  // a bolt's arrival, or Isolde's / Voss's magical staff hit
           spellFx_.combat().impact(e.miss ? CombatFx::Kind::MagicalMiss : CombatFx::Kind::Magical, struck.feet, cardHeightOf(struck), from, now_,
                                    CombatPalette::of(x.element.c_str()), x.boltStrength);
         } else if ((x.arrow || bowSkill) && !e.miss) {
@@ -12604,7 +13547,10 @@ class MapStage final : public Stage {
         } else if (!magic && !e.miss && attacker) {
           // By the striker's weapon: a blade cuts, a spear stabs, a blunt weapon (or a beast's weight) knocks.
           const WeaponStyle style = weaponStyle(*attacker);
-          if (enchantedSword)
+          // An ember sword's blow has its own look (vfx/EmberFx, started with the pose): here its hit, the sparks off the body and the
+          // smouldering after
+          if (enchantedSword && attacker->combat.staffElement == "ember") spellFx_.embers().hit({struck.feet, cardHeightOf(struck)}, from, now_);
+          else if (enchantedSword)
             spellFx_.combat().impact(CombatFx::Kind::Magical, struck.feet, cardHeightOf(struck), from, now_,
                                      CombatPalette::of(attacker->combat.staffElement.c_str()), 0.55f);
           bool firstDoubleStrike = true;
@@ -12648,8 +13594,16 @@ class MapStage final : public Stage {
     if (now_ < x.end) return;
     if (s.type == ember::BattleStep::Type::Combat && !x.counter && ember::strikesBack(*battle_, s)) {
       x.counter = true;
+      x.counterIndex = 0;
+      const bool isNeeraDagger = strikeIsOffHand(s, true) && (battle_->units()[s.def].name == "Neera" || battle_->units()[s.def].sprite == "neera");
+      x.counterCount = isNeeraDagger ? 2 : 1;
       startStep(x);
       planShot(x);
+      return;
+    }
+    if (x.counter && x.counterIndex + 1 < x.counterCount && battle_->units()[s.att].alive && battle_->units()[s.def].alive) {
+      ++x.counterIndex;
+      startStep(x);
       return;
     }
     // The step is over (Ember finishCombat -> finishAction): the action is done, and fighting side by side builds affinity (+0.1)
@@ -12668,8 +13622,23 @@ class MapStage final : public Stage {
       planShot(x);
       return;
     }
+    // Reactions already queued on an actor are full recorded motions too. Do not
+    // release the action/turn while its last reaction is still returning to F0.
+    float lastConnection = now_;
+    for (const auto id : {s.att, s.def})
+      if (const int ui = sceneUnitOf(static_cast<int>(id)); ui >= 0 && sharedZeroUnit(static_cast<size_t>(ui)))
+        lastConnection = std::max(lastConnection, queuedShotEnd(static_cast<size_t>(ui)).first);
+    for (const auto id : s.ids)
+      if (const int ui = sceneUnitOf(static_cast<int>(id)); ui >= 0 && sharedZeroUnit(static_cast<size_t>(ui)))
+        lastConnection = std::max(lastConnection, queuedShotEnd(static_cast<size_t>(ui)).first);
+    if (lastConnection > now_ + 1e-6f) { x.end = std::max(x.end, lastConnection); return; }
     if (x.interrupt) {  // a sentinel's thrust out of its turn: nobody's action ends here
       exchange_.reset();
+      return;
+    }
+    // A combo whose remaining steps were skipped because the target fell: let the whole clip finish playing before ending the action
+    if (x.comboStart >= 0.0f && now_ < x.comboStart + x.comboLength) {
+      x.end = x.comboStart + x.comboLength + kExchangeGap / actionRate();
       return;
     }
     // Ember finishAction: it has acted; its turn ends unless it is a hero with movement left (it stays picked).
@@ -12714,6 +13683,8 @@ class MapStage final : public Stage {
     glm::vec3 anchor{0.0f};     // ... the pivot as the follow began (the depth is measured from it)
     bool aimed = false;         // camera type "travelling": `aimYaw` is set
     float aimYaw = 0.0f;        // ... the turn behind the walker's shoulder, taken as the walk began
+    std::vector<int> cast;      // the scene units in this action (who acts, who it lands on): a big one among them is kept whole in frame
+    bool zoomed = false;        // the frame was pulled back for a big unit (bigUnitDistance)
     // The view the player had (restored when the shot ends), and the goal as the shot left it last frame (a goal that differs
     // at the next frame was moved by the player: the shot is dropped).
     glm::vec3 playerTarget{0.0f}, wroteTarget{0.0f};
@@ -12752,7 +13723,7 @@ class MapStage final : public Stage {
       s.playerTarget = target_, s.playerYaw = yaw_, s.playerPitch = pitch_, s.playerDistance = distance_;
       shot_ = s;
     }
-    shot_->keys.clear(), shot_->key = 0, shot_->follow = -1, shot_->keep = false, shot_->anchored = false, shot_->aimed = false, shot_->holdUntil = 0.0f;
+    shot_->keys.clear(), shot_->key = 0, shot_->follow = -1, shot_->keep = false, shot_->anchored = false, shot_->aimed = false, shot_->holdUntil = 0.0f, shot_->cast.clear();
     return *shot_;
   }
   static float wrapAngle(float a) { return std::remainder(a, 2.0f * std::numbers::pi_v<float>); }
@@ -12835,13 +13806,18 @@ class MapStage final : public Stage {
   // seguida ela se move para o alvo"): close on the caster for the whole pose, then the step's own framing from the moment the
   // spell leaves its hands (x.release).
   void planShot(const Exchange& x) {
-    if (!actionCameraOn()) return;
+    if (x.waitingSharedZero || !actionCameraOn()) return;
     const ember::BattleStep& s = x.steps[x.step];
     const int striker = sceneUnitOf(static_cast<int>(x.counter ? s.def : s.att));
     if (striker < 0 || !unitOnLitHex(static_cast<size_t>(striker))) return;
     const size_t su = static_cast<size_t>(striker);
     ActionShot& shot = openShot();
     frameStep(shot, x, su);
+    shot.cast.push_back(striker);
+    for (const size_t id : {s.att, s.def})
+      if (const int ui = sceneUnitOf(static_cast<int>(id)); ui >= 0) shot.cast.push_back(ui);
+    for (const size_t id : s.ids)
+      if (const int ui = sceneUnitOf(static_cast<int>(id)); ui >= 0) shot.cast.push_back(ui);
     // The enemy's full attack stays on screen after impact so the player can read the result before the next turn.
     const int battleUnit = unitBattle_[su];
     if (battleUnit >= 0 && battle_->units()[static_cast<size_t>(battleUnit)].side != "player")
@@ -12850,6 +13826,20 @@ class MapStage final : public Stage {
       for (ShotKey& k : shot.keys) k.at = std::max(k.at, x.release);
       const SpellEffects::Spot a = unitSpot(su);
       const float h = cardHeightOf(a);
+      // A cast whose art goes on after the spell has left (the Birolhos' lightning leaves the mouth 2.5 s into a 5.8 s cast; the user,
+      // 2026-11-29: "nunca fica na tela o tempo todo, sempre corta no meio como se ele tivesse terminado", "sem ficar cortando a câmera
+      // no meio"): from the release the frame holds the caster and what it strikes together, so his pose plays whole on screen.
+      if (x.poseEnd > x.release + 0.4f / actionRate()) {
+        std::vector<glm::vec3> pts{unitWorld(su)};
+        for (const ember::BattleHex& hex : s.tiles) pts.push_back(hexSpot(hex).feet);
+        for (size_t id : s.ids)
+          if (const int ui = sceneUnitOf(static_cast<int>(id)); ui >= 0) pts.push_back(unitWorld(static_cast<size_t>(ui)));
+        ActionShot both;
+        areaShot(both, unitWorld(su), std::move(pts), std::max(now_, x.impact));
+        for (ShotKey& k : both.keys) k.at = std::max(k.at, x.release);
+        shot.keys = both.keys;
+        shot.holdUntil = std::max(shot.holdUntil, x.poseEnd);
+      }
       shot.keys.insert(shot.keys.begin(), ShotKey{now_, a.feet, shot.keys.front().yaw, cameraConfig_.casterPitch, closeDistance(h, 0.0f), h * 0.4f});
     }
   }
@@ -12913,6 +13903,7 @@ class MapStage final : public Stage {
     const ShotKey last = shot_->keys.empty() ? ShotKey{now_, a.feet, yaw_, cameraConfig_.meleePitch, closeDistance(h, 0.0f), h * 0.35f} : shot_->keys.back();
     shot_->keys.push_back({now_ + 0.25f / actionRate(), a.feet, last.yaw, 0.1745f, closeDistance(h, 0.0f) * 1.1f, h * 0.35f});  // 10 deg
     shot_->holdUntil = std::max(shot_->holdUntil, actionEnd + cameraConfig_.deathHoldSeconds / actionRate());
+    shot_->cast.push_back(static_cast<int>(fallen));
   }
   // Every frame, after the player's input and clampGoal: the shot's keys become the goal; an enemy's walk is followed; the
   // player's hand on the camera drops the shot; the player's view comes back when the action is over.
@@ -12934,14 +13925,17 @@ class MapStage final : public Stage {
     if (!exchange_ && enemyTurn_ && !enemyTurn_->struck && enemyTurn_->unit < unitWalk_.size() && unitWalk_[enemyTurn_->unit].active() &&
         unitOnLitHex(enemyTurn_->unit)) {
       const int eu = static_cast<int>(enemyTurn_->unit);
-      if (!s || s->follow != eu) s = &openShot(), s->follow = eu;
+      if (!s || s->follow != eu) {
+        s = &openShot(), s->follow = eu, s->cast.push_back(eu);
+        if (enemyTurn_->target >= 0) s->cast.push_back(enemyTurn_->target);
+      }
     } else if (!exchange_ && !enemyTurn_ && cameraType != "original") {
       // The player's own unit walking is followed too, in every type but the first one ("original": the camera stays in the
       // player's hand on his own walk).
       const int pu = battle_ && !battle_->roaming() && turnUnit_ >= 0 ? sceneUnitOf(turnUnit_) : selected_;
       if (pu >= 0 && static_cast<size_t>(pu) < unitWalk_.size() && unitWalk_[static_cast<size_t>(pu)].mover.active() &&
           unitOnLitHex(static_cast<size_t>(pu)) && (!s || s->follow != pu))
-        s = &openShot(), s->follow = pu, s->keep = true;
+        s = &openShot(), s->follow = pu, s->keep = true, s->cast.push_back(pu);
     }
     if (!s) return;
     if (s->follow >= 0) {
@@ -12998,6 +13992,7 @@ class MapStage final : public Stage {
           }
           if (cameraType != "profundidade") target_ = unitWorld(fu);
         }
+        if (s->keep && s->zoomed) distance_ = s->playerDistance;  // the zoom the player had comes back, whatever the type
         return endShot(!s->keep);
       }
     } else {
@@ -13011,6 +14006,70 @@ class MapStage final : public Stage {
       if (!exchange_ && now_ >= s->holdUntil) return endShot(true);
     }
     clampGoal();
+    // A big unit in the action is kept whole in the frame: the zoom pulls back by what it takes, past the wheel's limit up to the
+    // big units' own ceiling, and comes back with the player's view when the shot ends (endShot).
+    // (never past where the floor image stays solid: clampGoal holds the goal to that every frame, and a goal it had to pull back
+    // would read as the player's hand and drop the shot)
+    if (const float need = std::min(bigUnitDistance(s->cast), solidGroundDistance()); need > distance_) distance_ = need, s->zoomed = true;
+  }
+  // How big a unit is to the camera: by its measure (its drawn figure, its hexes), or as content/camera.json "bigUnits" says for its
+  // class. `margin`: the share of the screen kept free round it.
+  bool bigUnit(size_t ui, float& margin) const {
+    if (!scene_ || ui >= scene_->units.size() || ui >= unitCard_.size()) return false;
+    const ember::Hero* entry = ui < unitCatalog_.size() ? unitCatalog_[ui] : nullptr;
+    const auto it = cameraConfig_.bigUnits.find(entry ? entry->key : scene_->units[ui].key);
+    margin = it != cameraConfig_.bigUnits.end() && it->second.margin >= 0.0f ? it->second.margin : cameraConfig_.bigMargin;
+    if (it != cameraConfig_.bigUnits.end() && it->second.mode != 0) return it->second.mode > 0;
+    const CardRect& c = unitCard_[ui];
+    const float tall = c.bodyTop > 0.0f ? c.bodyTop : c.height, wide = c.contentHalf > 0.0f ? 2.0f * c.contentHalf : c.width;
+    if (std::max(tall, wide) > cameraConfig_.bigFromUnits) return true;
+    const int b = ui < unitBattle_.size() ? unitBattle_[ui] : -1;
+    if (b < 0 || !battle_ || static_cast<size_t>(b) >= battle_->units().size()) return false;
+    const ember::BattleUnit& bu = battle_->units()[static_cast<size_t>(b)];
+    return ember::Battle::footprint(bu, bu.x, bu.y).size() > 1;
+  }
+  // The nearest distance at which every unit of `cast` stands whole inside the screen less its margin, as the camera is aimed now
+  // (pivot, turn, tilt); 0 when no big unit is among them or they fit already. Never past the big units' ceiling.
+  float bigUnitDistance(const std::vector<int>& cast) const {
+    float margin = cameraConfig_.bigMargin;
+    bool big = false;
+    for (const int u : cast) {
+      float m = margin;
+      if (u >= 0 && bigUnit(static_cast<size_t>(u), m)) big = true, margin = std::max(margin, m);
+    }
+    if (!big) return 0.0f;
+    const float tanV = std::tan(glm::radians(kFov * 0.5f)), tanH = tanV * std::max(aspect_, 0.1f), room = std::clamp(1.0f - 2.0f * margin, 0.2f, 1.0f);
+    const float pitch = std::max(pitch_, kMinEyePitch);
+    const glm::vec3 toEye{std::cos(pitch) * std::sin(yaw_), std::sin(pitch), std::cos(pitch) * std::cos(yaw_)};
+    const glm::vec3 right{std::cos(yaw_), 0.0f, -std::sin(yaw_)}, up = glm::cross(right, -toEye);
+    std::vector<glm::vec3> pts;
+    for (const int u : cast) {
+      if (u < 0 || static_cast<size_t>(u) >= unitCard_.size()) continue;
+      const CardRect& c = unitCard_[static_cast<size_t>(u)];
+      const float tall = c.bodyTop > 0.0f ? c.bodyTop : c.height, half = c.contentHalf > 0.0f ? c.contentHalf : c.width * 0.5f;
+      if (tall <= 0.0f) continue;
+      const glm::vec3 foot = c.origin - target_;
+      for (const float sx : {-half, half})
+        for (const float sy : {0.0f, tall}) pts.push_back(foot + right * sx + glm::vec3(0.0f, sy, 0.0f));
+    }
+    if (pts.empty()) return 0.0f;
+    auto fits = [&](float d) {
+      for (const glm::vec3& q : pts) {
+        const glm::vec3 v = q - toEye * d;
+        const float z = glm::dot(v, -toEye);
+        if (z <= 0.0f || std::abs(glm::dot(v, right)) > z * tanH * room || std::abs(glm::dot(v, up)) > z * tanV * room) return false;
+      }
+      return true;
+    };
+    if (fits(distance_)) return 0.0f;
+    const float ceiling = std::max(distance_, std::min(maxDistance_, cameraConfig_.maxZoomOut * cameraConfig_.bigCeiling));
+    if (!fits(ceiling)) return ceiling;
+    float lo = distance_, hi = ceiling;
+    for (int i = 0; i < 20; ++i) {
+      const float mid = 0.5f * (lo + hi);
+      (fits(mid) ? hi : lo) = mid;
+    }
+    return hi;
   }
   // A unit's turn begins (the user, 2026-10-26: "quando for a vez de determinado personagem se mover a camera deve centrar nele para
   // servir de aviso"): the pivot glides to it, the player's turn, tilt and zoom kept. During a shot (a death still held) the view the
@@ -13490,9 +14549,9 @@ class MapStage final : public Stage {
       ImGui::Begin("##forecast", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoInputs |
                                               ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoSavedSettings);
       ImGui::PushFont(nullptr, 20.0f);
-      ImGui::TextColored(ImVec4(1.0f, 0.88f, 0.7f, 1.0f), "%s  ->  %s", a.name.c_str(), d.name.c_str());
-      ImGui::Text("Vida %d / %d", d.hp, d.maxHp);
-      const std::string spName = potionOf(spellMode_) ? ember::potionName(*potionOf(spellMode_)) : ember::spellName(spellMode_);
+      ImGui::TextColored(ImVec4(1.0f, 0.88f, 0.7f, 1.0f), "%s  ->  %s", tr(a.name).c_str(), tr(d.name).c_str());
+      ImGui::Text("%s %d / %d", tr("Vida", "HP").c_str(), d.hp, d.maxHp);
+      const std::string spName = potionOf(spellMode_) ? tr(ember::potionName(*potionOf(spellMode_))) : ember::spellNameIn(spellMode_, uiEnglish());
       const int cost = potionOf(spellMode_) ? ember::apCost(*battle_, a, ember::ApAction::potion()) : ember::apCost(*battle_, a, ember::ApAction::cast(spellMode_));
       ImGui::TextColored(ImVec4(0.85f, 0.75f, 1.0f, 1.0f), "%s  ·  %s", spName.c_str(), apLabel(cost).c_str());
       const std::string scale = ember::spellScaleText(a, spellMode_, uiEnglish());
@@ -13529,9 +14588,9 @@ class MapStage final : public Stage {
     ImGui::Begin("##forecast", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoInputs |
                                             ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoSavedSettings);
     ImGui::PushFont(nullptr, 20.0f);
-    ImGui::TextColored(ImVec4(1.0f, 0.88f, 0.7f, 1.0f), "%s  ->  %s", a.name.c_str(), d.name.c_str());
-    ImGui::Text("Vida %d / %d", d.hp, d.maxHp);
-    ImGui::Text("Dano %d  ·  %.0f%%%s", f.dmgOut, f.hitOut, f.kill ? "  ·  mata" : "");
+    ImGui::TextColored(ImVec4(1.0f, 0.88f, 0.7f, 1.0f), "%s  ->  %s", tr(a.name).c_str(), tr(d.name).c_str());
+    ImGui::Text("%s %d / %d", tr("Vida", "HP").c_str(), d.hp, d.maxHp);
+    ImGui::Text("%s %d  ·  %.0f%%%s", tr("Dano", "Dmg").c_str(), f.dmgOut, f.hitOut, f.kill ? tr("  ·  mata", "  ·  kill").c_str() : "");
     // Action Points: what the blow costs (and the walk to the hex it is struck from), and the defender's counter and its cost
     {
       const bool off = offHandFrom(ab, db, target->second);
@@ -13542,7 +14601,7 @@ class MapStage final : public Stage {
       if (walk > 0) ImGui::Text("%s %s  ·  %s %s", tr("Golpe", "Blow").c_str(), apLabel(cost).c_str(), tr("caminho", "path").c_str(), apLabel(walk).c_str());
       else ImGui::Text("%s %s", tr("Golpe", "Blow").c_str(), apLabel(cost).c_str());
       ImGui::Text("%s %d / %d", tr("PA do alvo", "Target AP").c_str(), d.ap, ember::apMax(*battle_, d));
-      if (f.canCounter) ImGui::Text("Contra-ataque %d  ·  %.0f%%  ·  %s", f.dmgBack, f.hitBack, apLabel(ember::apCounterCost(*battle_, d, a, target->second)).c_str());
+      if (f.canCounter) ImGui::Text("%s %d  ·  %.0f%%  ·  %s", tr("Contra-ataque", "Counter").c_str(), f.dmgBack, f.hitBack, apLabel(ember::apCounterCost(*battle_, d, a, target->second)).c_str());
       else if (!ember::apCanCounter(*battle_, d, a, target->second)) ImGui::TextDisabled("%s", tr("Sem contra-ataque (sem PA)", "No counter (no AP)").c_str());
       else ImGui::TextDisabled("%s", tr("Sem contra-ataque", "No counter").c_str());
       if (battle_->examined(d.id)) {
@@ -13659,14 +14718,22 @@ class MapStage final : public Stage {
  public:
   // spellIconFileOf for any screen (the world map's status sheet), the art folder given.
   static std::filesystem::path spellIconFile(const std::filesystem::path& artRoot, const std::string& kind) {
-    if (kind == "witchStitch") return std::filesystem::path("content/ui/spells/witch-stitch-v01.png");
-    if (kind == "burialWeight") return std::filesystem::path("content/ui/spells/burial-weight-v01.png");
-    if (kind == "abyssalSwap") return std::filesystem::path("content/ui/spells/abyssal-swap-v01.png");
-    if (kind == "arcaneBanquet") return std::filesystem::path("content/ui/spells/arcane-banquet-v01.png");
-    if (kind == "twinResonance") return std::filesystem::path("content/ui/spells/twin-resonance-v01.png");
+    if (kind == "witchStitch") return std::filesystem::path("content/ui/spells/witchStitch.jpg");
+    if (kind == "burialWeight") return std::filesystem::path("content/ui/spells/burialWeight.jpg");
+    if (kind == "abyssalSwap") return std::filesystem::path("content/ui/spells/abyssalSwap.jpg");
+    if (kind == "arcaneBanquet") return std::filesystem::path("content/ui/spells/arcaneBanquet.jpg");
+    if (kind == "twinResonance") return std::filesystem::path("content/ui/spells/twinResonance.jpg");
     if (kind == "arcaneBeam") return std::filesystem::path("content/ui/spells/arcaneBeam.jpg");
     if (kind == "anchoredLight") return std::filesystem::path("content/ui/spells/anchoredLight.jpg");
     if (kind == "luminousHalo") return std::filesystem::path("content/ui/spells/luminousHalo.jpg");
+    if (kind == "waterJet") return std::filesystem::path("content/ui/spells/waterJet.jpg");
+    if (kind == "tidalWave") return std::filesystem::path("content/ui/spells/tidalWave.jpg");
+    if (kind == "acidCloud") return std::filesystem::path("content/ui/spells/acidCloud.jpg");
+    if (kind == "spectralBolt") return std::filesystem::path("content/ui/spells/spectralBolt.jpg");
+    if (kind == "ignite") return std::filesystem::path("content/ui/spells/ignite.jpg");
+    // the enemies' own T5 (no class): the user's icon all the same (Attachments/Icons/NewSpellIcons/p2, 2026-11-27)
+    if (kind == "brineGeysers") return std::filesystem::path("content/ui/spells/brineGeysers.jpg");
+    if (kind == "frostNova") return std::filesystem::path("content/ui/spells/frostNova.jpg");  // the same, ice (NewSpellIcons/p3)
     if (!ember::emberSpellClass(kind).empty()) {  // ours: the user's art when there is one (none yet for some: the initials)
       const std::filesystem::path own = std::filesystem::path("content/ui/spells") / (kind + ".jpg");
       std::error_code ec;
@@ -13674,8 +14741,8 @@ class MapStage final : public Stage {
     }
     if (const std::optional<std::string> potion = potionOf(kind)) return artRoot / "game/icons" / ("potion-" + *potion + ".png");
     static const std::pair<const char*, const char*> kIcons[] = {
-        {"doubleStrike", "refresh-001/spells/cleave-crossed-blades.png"}, {"cleave", "refresh-001/spells/cleave.png"},
-        {"fireball", "refresh-001/spells/fireball.png"}, {"ignite", "refresh-001/spells/fireball.png"}, {"frost", "frost.jpg"}, {"iceStorm", "ice-storm.jpg"},
+        {"doubleStrike", "refresh-001/spells/cleave-crossed-blades.png"}, {"cleave", "refresh-001/spells/cleave.png"}, {"swipe", "refresh-001/spells/cleave.png"},
+        {"fireball", "refresh-001/spells/fireball.png"}, {"ignite", "refresh-001/spells/fireball.png"}, {"blaze", "refresh-001/spells/fireball.png"}, {"frost", "frost.jpg"}, {"iceStorm", "ice-storm.jpg"},
         {"causticVenom", "refresh-001/spells/caustic-venom.png"}, {"minorVenom", "refresh-001/spells/caustic-venom.png"},
         {"divineBolt", "divine-bolt.jpg"}, {"lightning", "refresh-001/spells/lightning.png"}, {"lightningTier3", "refresh-001/spells/lightning.png"},
         {"shock", "refresh-001/spells/lightning.png"}, {"magicMissile", "refresh-001/spells/magic-missile.png"},
@@ -13804,22 +14871,26 @@ class MapStage final : public Stage {
                                                                      {"fire", IM_COL32(170, 70, 20, 255)},     {"ice", IM_COL32(60, 120, 170, 255)},
                                                                      {"lightning", IM_COL32(90, 110, 180, 255)}, {"ember", IM_COL32(190, 90, 25, 255)},
                                                                      {"steel", IM_COL32(95, 105, 120, 255)},    {"wood", IM_COL32(110, 85, 50, 255)},
-                                                                     {"arcane", IM_COL32(110, 70, 180, 255)}, {"water", IM_COL32(30, 120, 150, 255)}};
+                                                                     {"arcane", IM_COL32(110, 70, 180, 255)}, {"water", IM_COL32(30, 120, 150, 255)},
+                                                                     {"wind", IM_COL32(95, 135, 175, 255)}};
       ImU32 back = IM_COL32(60, 60, 60, 255);
-      const std::string name = ember::spellName(kind);
+      const std::string name = ember::spellNameIn(kind, uiEnglish());
       static const std::map<std::string, const char*> kElementOf = {
           {"markOfRuin", "darkness"},  {"creepingPlague", "poison"}, {"lifeDrain", "darkness"}, {"shroudOfShadows", "darkness"}, {"hemorrhage", "darkness"},
           {"profaneSilence", "darkness"}, {"blackPestilence", "poison"}, {"curseOfDecay", "darkness"}, {"soulHarvest", "darkness"}, {"devouringVoid", "darkness"},
           {"pillarOfFlame", "fire"},   {"iceLance", "ice"},          {"thunderstorm", "lightning"}, {"meteor", "fire"}, {"absoluteZero", "ice"},
-          {"chainLightning", "lightning"}, {"eruption", "fire"},     {"glacialGale", "ice"},    {"wrathOfTheSkies", "lightning"}, {"primordialEmber", "ember"}, {"tidalWave", "water"}, {"waterJet", "water"},
+          {"chainLightning", "lightning"}, {"eruption", "fire"},     {"glacialGale", "ice"},    {"wrathOfTheSkies", "lightning"}, {"primordialEmber", "ember"}, {"emberRain", "ember"}, {"emberLance", "ember"}, {"bloodEmber", "ember"}, {"emberSpit", "ember"}, {"emberBurst", "ember"}, {"emberCataclysm", "ember"}, {"geyser", "water"}, {"waterPrison", "water"}, {"deluge", "water"}, {"maelstrom", "water"}, {"tsunami", "water"}, {"brineGeysers", "water"}, {"iceShard", "ice"}, {"iceShackle", "ice"}, {"hail", "ice"}, {"shatter", "ice"}, {"iceAge", "ice"}, {"frostNova", "ice"}, {"tidalWave", "water"}, {"waterJet", "water"},
           // the Guerreiro's and the Arqueiro's (no icon yet: steel / wood)
           {"steelWhirlwind", "steel"}, {"guardBreak", "steel"}, {"warCry", "steel"}, {"leapingStrike", "steel"},
           {"venomArrow", "wood"}, {"arrowRain", "wood"}, {"explosiveArrow", "wood"}, {"cripplingShot", "wood"}, {"arrowStorm", "wood"}, {"deathShot", "wood"},
           {"spearToss", "steel"}, {"hookPull", "steel"}, {"poleVault", "steel"}, {"disarm", "steel"}, {"swapPost", "steel"}, {"impaleDrag", "steel"},
           {"sentinelVigil", "ember"}, {"cloudOfDaggers", "arcane"}, {"dispelMagic", "arcane"}, {"globeOfInvulnerability", "arcane"}};
-      if (const auto it = kElementOf.find(kind); it != kElementOf.end())
-        for (const auto& [el, c] : kElementColors)
-          if (std::string(el) == it->second) back = c;
+      const std::string badgeEl = [&]() -> std::string {
+        if (const auto it = kElementOf.find(kind); it != kElementOf.end()) return it->second;
+        return ember::elementOf(kind);
+      }();
+      for (const auto& [el, c] : kElementColors)
+        if (badgeEl == el) back = c;
       dl->AddRectFilled({a.x + 5, a.y + 5}, {b.x - 5, b.y - 5}, (back & ~IM_COL32_A_MASK) | (static_cast<ImU32>(fade) << IM_COL32_A_SHIFT), 4.0f);
       // initials: the first letter of the first two words
       std::string initials;
@@ -13856,8 +14927,8 @@ class MapStage final : public Stage {
       ImGui::BeginTooltip();
       ImGui::PushFont(uiFont(UiFont::Ui), 15.0f);
       // the name and targeting breakdown
-      if (const std::optional<std::string> potion = potionOf(kind)) ImGui::TextUnformatted(ember::potionName(*potion).c_str());
-      else ImGui::TextUnformatted(tr(ember::spellName(kind)).c_str());
+      if (const std::optional<std::string> potion = potionOf(kind)) ImGui::TextUnformatted(tr(ember::potionName(*potion)).c_str());
+      else ImGui::TextUnformatted(ember::spellNameIn(kind, uiEnglish()).c_str());
       if (cost >= 0) ImGui::TextColored(ImColor(255, 214, 140), "%s", (tr("Custo: ", "Cost: ") + apLabel(cost)).c_str());
       if (battle_ && selected_ >= 0 && static_cast<size_t>(selected_) < unitBattle_.size() && unitBattle_[static_cast<size_t>(selected_)] >= 0) {
         const size_t sb = static_cast<size_t>(unitBattle_[static_cast<size_t>(selected_)]);
@@ -13874,8 +14945,10 @@ class MapStage final : public Stage {
           ImGui::TextWrapped("%s", desc.c_str());
           ImGui::PopStyleColor();
         } else if (const std::string exp = ember::spellExplain(kind, uiEnglish()); !exp.empty()) {
+          const std::string scale = ember::spellScaleText(su, kind, uiEnglish());
+          const std::string combined = scale.empty() ? exp : exp + "\n" + scale;
           ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(230, 225, 210, 240));
-          ImGui::TextWrapped("%s", exp.c_str());
+          ImGui::TextWrapped("%s", combined.c_str());
           ImGui::PopStyleColor();
         }
       }
@@ -13914,7 +14987,9 @@ class MapStage final : public Stage {
 
   std::string sheetLine(const ember::BattleUnit& u) const {
     const std::string range = u.minRange == u.maxRange ? std::to_string(u.maxRange) : std::format("{}-{}", u.minRange, u.maxRange);
-    return std::format("AT {} · MAG {} · DF {} · DEX {} · PA {}/{} · Alc {}", u.atk, u.mag, u.def, u.dex, u.ap, ember::apMax(*battle_, u), range);
+    return uiEnglish()
+               ? std::format("ATK {} · MAG {} · DEF {} · DEX {} · AP {}/{} · Rng {}", u.atk, u.mag, u.def, u.dex, u.ap, ember::apMax(*battle_, u), range)
+               : std::format("AT {} · MAG {} · DF {} · DEX {} · PA {}/{} · Alc {}", u.atk, u.mag, u.def, u.dex, u.ap, ember::apMax(*battle_, u), range);
   }
 
   // The combat log embedded inside the status bar area of the HUD
@@ -14006,7 +15081,7 @@ class MapStage final : public Stage {
     // Scrollable combat log content
     ImGui::SetCursorScreenPos({head.x, head.y + 54.0f});
     const float bodyHeight = maxHeight - 128.0f;
-    ImGui::PushFont(uiFont(UiFont::Ui), 14.0f);
+    ImGui::PushFont(uiFont(UiFont::Ui), 17.5f);
     ImGui::PushStyleColor(ImGuiCol_ChildBg, IM_COL32(14, 14, 14, 180));
     ImGui::BeginChild("##fullogbody", {inner, bodyHeight}, true, ImGuiWindowFlags_AlwaysVerticalScrollbar);
 
@@ -14128,6 +15203,7 @@ class MapStage final : public Stage {
 
   void openInventory(size_t unit, bool backpack) {
     if (!campaign_ || !ensureInnRules() || !battle_ || unit >= battle_->units().size()) return;
+    if (!ember::heroFormUsesItems(battle_->units()[unit])) return;  // Garam's wolf forms: no items (the user, 2026-12-04)
     inventorySave_ = gearSave();
     for (const ember::BattleUnit& u : battle_->units()) {
       if (u.side != "player") continue;
@@ -14282,7 +15358,7 @@ class MapStage final : public Stage {
   // "eu preciso poder colocar as poções nos atalhos"; a socket of a potion the hero has none of shows 0 and waits for one).
   std::vector<std::string> hotbarChoices(size_t b) const {
     std::vector<std::string> out = hotbarSpells(b);
-    if (battle_->units()[b].side == "player")
+    if (battle_->units()[b].side == "player" && ember::heroFormUsesItems(battle_->units()[b]))  // Garam's wolf forms: skills only
       for (int k = 0; k < 7; ++k) out.push_back(std::string("potion:") + ember::kPotionIds[k]);
     return out;
   }
@@ -14298,7 +15374,7 @@ class MapStage final : public Stage {
     const ember::BattleUnit& u = battle_->units()[b];
     Hotbar bar{};
     std::vector<std::string> potions;
-    if (u.side == "player")
+    if (u.side == "player" && ember::heroFormUsesItems(u))  // Garam's wolf forms: no items, the bar holds his skills only
       for (int k = 0; k < 7; ++k)
         if (u.bag[k] > 0) potions.push_back(std::string("potion:") + ember::kPotionIds[k]);
     const size_t first = bar.size() - std::min(potions.size(), bar.size());
@@ -14310,33 +15386,39 @@ class MapStage final : public Stage {
     for (size_t i = 0; i < first && i < spells.size(); ++i) bar[i] = spells[i];
     return bar;
   }
+  // The bar's name: the hero's, or "<hero>#<form>" for a form without items (the user, 2026-12-04: Garam's Full Wolf and Red Wolf
+  // "their hot bar will be diferent, no itens automaticaly in there, just skills"): its own layout, kept apart from the human's.
+  static std::string hotbarName(const ember::BattleUnit& u) {
+    return ember::heroFormUsesItems(u) ? u.name : u.name + "#" + u.form;
+  }
   Hotbar& hotbarOf(size_t b) {
     const ember::BattleUnit& u = battle_->units()[b];
-    if (const auto it = hotbars_.find(u.name); it != hotbars_.end()) return it->second;
+    const std::string name = hotbarName(u);
+    if (const auto it = hotbars_.find(name); it != hotbars_.end()) return it->second;
     Hotbar bar{};
     bool stored = false;
     if (hotbarInSave()) {
       const ember::Json save = campaign_->activeSave();
-      if (const auto all = save.find("hotbars"); all != save.end() && all->is_object() && all->contains(u.name) && (*all)[u.name].is_array()) {
-        const ember::Json& list = (*all)[u.name];
+      if (const auto all = save.find("hotbars"); all != save.end() && all->is_object() && all->contains(name) && (*all)[name].is_array()) {
+        const ember::Json& list = (*all)[name];
         for (size_t i = 0; i < bar.size() && i < list.size(); ++i)
           if (list[i].is_string()) bar[i] = list[i].get<std::string>();
         stored = true;
       }
-    } else if (const auto it = sessionHotbars().find(u.name); it != sessionHotbars().end()) {
+    } else if (const auto it = sessionHotbars().find(name); it != sessionHotbars().end()) {
       bar = it->second, stored = true;
     }
     if (!stored) bar = defaultHotbar(b);
-    return hotbars_[u.name] = bar;
+    return hotbars_[name] = bar;
   }
   void storeHotbar(size_t b) {
     const ember::BattleUnit& u = battle_->units()[b];
     const Hotbar& bar = hotbarOf(b);
-    if (!hotbarInSave()) return void(sessionHotbars()[u.name] = bar);
+    if (!hotbarInSave()) return void(sessionHotbars()[hotbarName(u)] = bar);
     ember::Json save = campaign_->activeSave();
     ember::Json& all = save["hotbars"];
     if (!all.is_object()) all = ember::Json::object();
-    all[u.name] = ember::Json(std::vector<std::string>(bar.begin(), bar.end()));
+    all[hotbarName(u)] = ember::Json(std::vector<std::string>(bar.begin(), bar.end()));
     campaign_->saveActive(std::move(save));
   }
   // A socket's entry as the hero has it now: its uses left and whether it can be used (nullopt: the hero no longer has it).
@@ -14349,6 +15431,7 @@ class MapStage final : public Stage {
     if (kind.empty()) return std::nullopt;
     const ember::BattleUnit& u = battle_->units()[b];
     if (const std::optional<std::string> potion = potionOf(kind)) {
+      if (!ember::heroFormUsesItems(u)) return std::nullopt;  // Garam's wolf forms: no items
       const int cost = ember::apCost(*battle_, u, ember::ApAction::potion());
       const bool paid = ember::apCanAfford(u, cost);  // Action Points
       for (int k = 0; k < 7; ++k)
@@ -14458,8 +15541,8 @@ class MapStage final : public Stage {
     if (changed) storeHotbar(b);
   }
   std::string socketName(const std::string& kind) const {
-    if (const std::optional<std::string> potion = potionOf(kind)) return ember::potionName(*potion);
-    return ember::spellName(kind);
+    if (const std::optional<std::string> potion = potionOf(kind)) return tr(ember::potionName(*potion));
+    return ember::spellNameIn(kind, uiEnglish());
   }
 
   void drawTurnBar() {
@@ -14543,14 +15626,14 @@ class MapStage final : public Stage {
                                          : tr("Abrir o log de combate", "Open combat log").c_str());
       }
       ImGui::PushFont(text, 14.0f);
-      const std::string name = std::format("{} · Nv {}", u.name, u.level);
+      const std::string name = std::format("{} · {} {}", tr(u.name), tr("Nv", "Lv"), u.level);
       dl->AddText(text, 15.0f, {x, rowY + 2.0f}, IM_COL32(240, 240, 240, 255), name.c_str());
       float nx = x + text->CalcTextSizeA(15.0f, FLT_MAX, 0.0f, name.c_str()).x + 6.0f;
       if (u.side == "player") {
-        const std::string xp = u.level >= 30 ? "· NÍVEL MÁX." : std::format("· {}/{} XP", u.xp, xpToLevel(u.level));
+        const std::string xp = u.level >= 30 ? tr("· NÍVEL MÁX.", "· MAX LEVEL") : std::format("· {}/{} XP", u.xp, xpToLevel(u.level));
         dl->AddText(text, 12.0f, {nx, rowY + 4.5f}, IM_COL32(180, 180, 180, 255), xp.c_str());
       }
-      const std::string cls = u.className.empty() ? u.classId : u.className;
+      const std::string cls = tr(u.className.empty() ? u.classId : u.className);
       const float cw = text->CalcTextSizeA(12.0f, FLT_MAX, 0.0f, cls.c_str()).x;
       dl->AddText(text, 12.0f, {right - cw, rowY + 4.5f}, u.side == "enemy" ? IM_COL32(181, 74, 50, 255) : IM_COL32(180, 180, 180, 255), cls.c_str());
 
@@ -14600,9 +15683,9 @@ class MapStage final : public Stage {
             const size_t ab = static_cast<size_t>(unitBattle_[static_cast<size_t>(selected_)]);
             const ember::BattleUnit& caster = battle_->units()[ab];
             const ember::BattleUnit& t = battle_->units()[static_cast<size_t>(target)];
-            const std::string spName = potionOf(spellMode_) ? ember::potionName(*potionOf(spellMode_)) : ember::spellName(spellMode_);
+            const std::string spName = potionOf(spellMode_) ? tr(ember::potionName(*potionOf(spellMode_))) : ember::spellNameIn(spellMode_, uiEnglish());
             const std::string scale = ember::spellScaleText(caster, spellMode_, uiEnglish());
-            line = (apText.empty() ? std::string() : apText + " · ") + spName + " em " + t.name + (scale.empty() ? "" : " · " + scale);
+            line = (apText.empty() ? std::string() : apText + " · ") + spName + (uiEnglish() ? " on " : " em ") + tr(t.name) + (scale.empty() ? "" : " · " + scale);
           }
         } else if (selected_ >= 0 && hover_ && myTurn() && !battle_->roaming() && !(hover_->x == u.x && hover_->y == u.y)) {
           // the route under the cursor: what the walk there costs (ReachCell::ap of the hex, summed hex by hex)
@@ -14629,9 +15712,6 @@ class MapStage final : public Stage {
           const std::string banner = targeting.empty() ? detail : std::format("{}  ·  {}", targeting, detail);
           const ImU32 col = isGood ? IM_COL32(140, 255, 170, 255) : IM_COL32(255, 215, 130, 255);
           dl->AddText(text, 12.0f, {x, barY + 30.0f}, col, banner.c_str());
-          if (hover_ && !ImGui::GetIO().WantCaptureMouse && !detail.empty()) {
-            ImGui::SetTooltip("%s", detail.c_str());
-          }
         } else if (const std::string cond = ember::conditionsText(u); !cond.empty()) {  // what ails it (our spells' conditions)
           const ImVec2 cPos{x, barY + 30.0f};
           dl->PushClipRect(cPos, {barR, barY + 46.0f}, true);
@@ -14667,8 +15747,8 @@ class MapStage final : public Stage {
       } else {
         dl->AddText(text, 12.0f, {a.x + 10.0f, rowY + 4.0f}, IM_COL32(180, 180, 180, 255),
                     battle_->activeUnit() >= 0 && battle_->units()[static_cast<size_t>(battle_->activeUnit())].side == "enemy"
-                        ? "O inimigo age…"
-                        : "Clique num aliado ou num inimigo para ver o status.");
+                        ? tr("O inimigo age…", "The enemy acts…").c_str()
+                        : tr("Clique num aliado ou num inimigo para ver o status.", "Click an ally or enemy to view status.").c_str());
       }
     }
     // the actions row; free roam (Ember's explore missions) shows how to play it instead
@@ -14771,7 +15851,7 @@ class MapStage final : public Stage {
     // Atacar always opens (the grid shows the weapon's zone even with nobody in it), so the player sees its reach.
     // Action Points: every command shows its cost and is dead while the unit cannot pay it.
     const int attackCost = actor ? ember::apCost(*battle_, *actor, ember::ApAction::attack()) : 0;
-    const std::string attackLabel = actor ? "Atacar · " + apLabel(attackCost) : std::string("Atacar");
+    const std::string attackLabel = actor ? tr("Atacar", "Attack") + " · " + apLabel(attackCost) : tr("Atacar", "Attack");
     if (emberButton("##attack", attackLabel.c_str(), true, canAct && spellMode_.empty() && actor && ember::apCanAfford(*actor, attackCost))) {
       if (selected_ != turnUi) select(turnUi), attackMode_ = true, refreshReach();
       else attackMode_ = !attackMode_, offHandMode_ = false, examineMode_ = false, refreshReach();
@@ -14815,13 +15895,13 @@ class MapStage final : public Stage {
     ImGui::SameLine();
     const bool turns = !battle_->roaming();  // free roam has no turns to end
     const auto scriptPressed = [this](const char* id) { return scriptPress_ == id ? (scriptPress_.clear(), true) : false; };
-    if (emberButton("##wait", "Esperar", false, mine && turns) || (mine && turns && scriptPressed("wait"))) endUnitTurn();
+    if (emberButton("##wait", tr("Esperar", "Wait").c_str(), false, mine && turns) || (mine && turns && scriptPressed("wait"))) endUnitTurn();
     ImGui::SameLine();
     // Cancelar: leaves the attack / spell aim; else takes back the last walk (one per click, each giving back only
     // its own movement). A walk made before an action cannot be taken back once the unit has acted.
     const bool aiming = !spellMode_.empty() || attackMode_ || offHandMode_ || examineMode_ || pendingFoe_ >= 0;
     const bool canUndo = actor && !undo_.empty() && undo_.back().unit == static_cast<size_t>(turnUi) && undo_.back().acted == actor->acted;
-    if (emberButton("##cancel", "Cancelar", false, mine && (inspectingOther || aiming || canUndo))) {
+    if (emberButton("##cancel", tr("Cancelar", "Cancel").c_str(), false, mine && (inspectingOther || aiming || canUndo))) {
       if (inspectingOther) select(turnUi);
       else if (aiming) cancelAction();
       else {
@@ -15245,7 +16325,7 @@ class MapStage final : public Stage {
       dl->AddText(font, 13.0f, {a.x + 7.0f, a.y + 4.5f}, ink, label.c_str());
       return clicked;
     };
-    if (chip("##ordem", "Ordem", IM_COL32(203, 213, 225, 255), IM_COL32(17, 27, 34, 242), true)) showTurnOrder_ = !showTurnOrder_;
+    if (chip("##ordem", tr("Ordem", "Order").c_str(), IM_COL32(203, 213, 225, 255), IM_COL32(17, 27, 34, 242), true)) showTurnOrder_ = !showTurnOrder_;
     if (showTurnOrder_) {
       const int active = battle_->activeUnit();
       int n = 1;
@@ -15369,12 +16449,12 @@ class MapStage final : public Stage {
     dl->AddRectFilled({0, 0}, size, IM_COL32(17, 17, 17, static_cast<int>(255 * k)));
     if (const std::filesystem::path art = briefArtFile(board_->draft().id, options_.artRoot); !art.empty())
       if (const UiImage* image = uiImage(art)) {
-        imageCover(dl, *image, {0, 0}, size, 0.5f, 0.5f, IM_COL32(255, 255, 255, static_cast<int>(255 * k)));
-        verticalGradient(dl, {0, 0}, size, {{0.0f, IM_COL32(17, 17, 17, 51)}, {0.5f, IM_COL32(17, 17, 17, 102)}, {1.0f, IM_COL32(17, 17, 17, 230)}});
+        imageCover(dl, *image, {0, 0}, size, 0.5f, 0.5f, IM_COL32(255, 255, 255, static_cast<int>(255 * k)));  // not darkened (the user, 2026-12-01)
       }
     const float x = rem, z = 0.75f;  // the screen's own zoom: 0.75
     float y = 2.0f * rem;
-    const std::string kicker = win ? std::format("VITÓRIA · T{}", battle_->round()) : std::format("DERROTA · T{}", battle_->round());
+    const std::string kicker = win ? std::format("{} · T{}", tr("VITÓRIA", "VICTORY"), battle_->round())
+                                 : std::format("{} · T{}", tr("DERROTA", "DEFEAT"), battle_->round());
     emberKicker(dl, {x, y}, 0.875f * rem, kicker.c_str(), !win);
     y += 0.875f * rem * 1.4f + 0.5f * rem;
     const std::string title = board_->draft().title.empty() ? board_->draft().id : board_->draft().title;
@@ -15394,8 +16474,8 @@ class MapStage final : public Stage {
       const ImVec2 p{x, y}, q{x + rowW, y + rowH};
       emberSlot(dl, p, q);
       float ty = p.y + 0.6f * rem;
-      std::string head = u.level != fromLevel ? std::format("{} · Nv {} → {}", u.name, fromLevel, u.level) : std::format("{} · Nv {}", u.name, u.level);
-      if (!u.alive) head += " · caiu";
+      std::string head = u.level != fromLevel ? std::format("{} · {} {} → {}", u.name, tr("Nv", "Lv"), fromLevel, u.level) : std::format("{} · {} {}", u.name, tr("Nv", "Lv"), u.level);
+      if (!u.alive) head += tr(" · caiu", " · fallen");
       dl->AddText(ui, 1.125f * rem, {p.x + 0.75f * rem, ty}, IM_COL32(240, 240, 240, 255), head.c_str());
       ty += 1.125f * rem * 1.35f;
       // the XP bar fills like the loading bar (the user, 2026-10-20): from the XP it had to the XP it has, one hero after the
@@ -15561,9 +16641,11 @@ class MapStage final : public Stage {
     std::string text;
     if (result_ == "victory") text = tr("Vitória", "Victory");
     else if (result_ == "defeat") text = tr("Derrota", "Defeat");
-    else if (const int a = battle_->activeUnit(); a >= 0)
+    else if (const int a = battle_->activeUnit(); a >= 0) {
+      const std::string unitName = tr(battle_->units()[static_cast<size_t>(a)].name);
       text = std::format("{} {}  ·  {}  ·  {}", tr("Rodada", "Round"), battle_->round(), worldClockText(),
-                         std::vformat(tr("vez de {}", "{}'s turn"), std::make_format_args(battle_->units()[static_cast<size_t>(a)].name)));
+                         uiEnglish() ? std::format("{}'s turn", unitName) : std::format("vez de {}", unitName));
+    }
     if (text.empty()) return;
     const bool end = !result_.empty();
     ImGui::SetNextWindowPos({io.DisplaySize.x * 0.5f, end ? io.DisplaySize.y * 0.4f : kBarInset}, ImGuiCond_Always, {0.5f, end ? 0.5f : 0.0f});
@@ -15730,23 +16812,37 @@ class MapStage final : public Stage {
     };
     std::vector<ember::BattleHex> cells, queue{{back->x, back->y}};
     std::set<std::pair<int, int>> seen{{back->x, back->y}};
-    for (size_t q = 0; q < queue.size() && cells.size() < party.size(); ++q)
+    for (size_t q = 0; q < queue.size(); ++q)
       for (const ember::BattleHex& n : ember::Battle::neighbors(queue[q].x, queue[q].y)) {
         if (seen.contains({n.x, n.y}) || !walkable(n.x, n.y)) continue;
         seen.insert({n.x, n.y});
         queue.push_back(n);
-        if (!waypoints.contains({n.x, n.y}) && !bodies.contains({n.x, n.y}) && cells.size() < party.size()) cells.push_back(n);
+        cells.push_back(n);
       }
-    if (cells.size() < party.size()) return logWarn("arrival: not room enough beside the connector back to {}", options_.arrivedFrom);
     // applyPartyFormation on those cells: the hero first in the formation takes the cell nearest an enemy, the last the farthest
     if (options_.formation) {
       std::stable_sort(party.begin(), party.end(), [&](size_t a, size_t b) { return formationRank(battle_->units()[a].name) < formationRank(battle_->units()[b].name); });
       std::stable_sort(cells.begin(), cells.end(), [&](const ember::BattleHex& a, const ember::BattleHex& b) { return enemyDistance(a) < enemyDistance(b); });
     }
+    std::set<std::pair<int, int>> taken;
+    std::vector<ember::BattleHex> placements;
+    placements.reserve(party.size());
+    for (size_t b : party) {
+      const ember::BattleUnit& u = battle_->units()[b];
+      const auto freeBody = [&](ember::BattleHex anchor) {
+        for (const ember::BattleHex& h : ember::Battle::footprint(u, anchor.x, anchor.y))
+          if (!walkable(h.x, h.y) || waypoints.contains({h.x, h.y}) || bodies.contains({h.x, h.y}) || taken.contains({h.x, h.y})) return false;
+        return true;
+      };
+      const auto spot = std::find_if(cells.begin(), cells.end(), freeBody);
+      if (spot == cells.end()) return logWarn("arrival: not enough unoccupied body hexes beside the connector back to {}", options_.arrivedFrom);
+      placements.push_back(*spot);
+      for (const ember::BattleHex& h : ember::Battle::footprint(u, spot->x, spot->y)) taken.insert({h.x, h.y});
+    }
     for (size_t k = 0; k < party.size(); ++k) {
       ember::BattleUnit& u = battle_->units()[party[k]];
-      u.x = cells[k].x, u.y = cells[k].y;
-      if (const int ui = sceneUnitOf(static_cast<int>(party[k])); ui >= 0) unitPos_[static_cast<size_t>(ui)] = anchorWorld(u, cells[k]), unitMoved_[static_cast<size_t>(ui)] = 1;
+      u.x = placements[k].x, u.y = placements[k].y;
+      if (const int ui = sceneUnitOf(static_cast<int>(party[k])); ui >= 0) unitPos_[static_cast<size_t>(ui)] = anchorWorld(u, placements[k]), unitMoved_[static_cast<size_t>(ui)] = 1;
     }
     logInfo("arrival: {} beside the connector back to {}", party.size(), options_.arrivedFrom);
   }
@@ -15903,20 +16999,30 @@ class MapStage final : public Stage {
       const auto [dq, dr] = turn(slotAxial(i), facing);
       const int r = r0 + dr, q = q0 + dq;
       const ember::BattleHex want{q + (r - (r & 1)) / 2, r};
-      auto free = [&](const std::pair<int, int>& c) { return reach.contains(c) && !blocked.contains(c) && !taken.contains(c); };
+      ember::BattleUnit& u = units[it->second];
+      auto freeBody = [&](const std::pair<int, int>& c) {
+        for (const ember::BattleHex& h : ember::Battle::footprint(u, c.first, c.second)) {
+          const std::pair<int, int> cell{h.x, h.y};
+          if (!reach.contains(cell) || blocked.contains(cell) || taken.contains(cell)) return false;
+        }
+        return true;
+      };
       std::pair<int, int> at{want.x, want.y};
-      if (!free(at)) {
+      if (!freeBody(at)) {
         ++moved;
         int bestCost = 1 << 30;
         for (const auto& [c, d] : reach)
-          if (free(c)) {
+          if (freeBody(c)) {
             const int cost = ember::Battle::distance({c.first, c.second}, want) + d;
             if (cost < bestCost) bestCost = cost, at = c;
           }
-        if (bestCost == (1 << 30)) continue;  // nowhere left: the file's place
+        if (bestCost == (1 << 30)) {
+          for (const ember::BattleHex& h : ember::Battle::footprint(u, u.x, u.y)) taken.insert({h.x, h.y});
+          logWarn("formation: no free body footprint for {}; keeping its authored place", u.name);
+          continue;  // nowhere left: the file's place
+        }
       }
-      taken.insert(at);
-      ember::BattleUnit& u = units[it->second];
+      for (const ember::BattleHex& h : ember::Battle::footprint(u, at.first, at.second)) taken.insert({h.x, h.y});
       u.x = at.first, u.y = at.second;
       if (const int ui = sceneUnitOf(static_cast<int>(it->second)); ui >= 0)
         unitPos_[static_cast<size_t>(ui)] = anchorWorld(u, {u.x, u.y}), unitMoved_[static_cast<size_t>(ui)] = 1;
@@ -16430,6 +17536,8 @@ class MapStage final : public Stage {
     // ceilingHeight above the eye, ceilingTile world units across (resolve.hlsl ceilingAt); "" = the sky as before.
     std::string ceilingImage;
     float ceilingHeight = 16.0f, ceilingTile = 24.0f;
+    bool ceilingPanoramaLocked = false;
+    float ceilingPanoramaOffsetDegrees = 0.0f;
     float groundDepth = 0.0f;  // the ground image's plane this far further under the board's base (the user, 2026-10-22: "o chão mais baixo")
     float roomRadiusShare = 1.1f;  // a room's round wall: this share of the board's radius from its centre (resolve.hlsl roomProjected)
     std::optional<float> centreDegrees;  // a room's panorama: the world azimuth (degrees, x towards 0, z towards 90) its centre column faces; none = the opening camera's heading
@@ -16502,10 +17610,39 @@ class MapStage final : public Stage {
     if (panoramas_.empty() && scene_ && !scene_->backdrop.empty() && packed(scene_->backdrop)) {
       panoramas_.push_back(scene_->backdrop);
       panoramaFits_.push_back(loadBackdropFit(scene_->backdrop));
-      if (board_->draft().groundImage) panoramaFits_.back().ground = *board_->draft().groundImage;
+      if (board_->draft().groundImage) {
+        panoramaFits_.back().ground = *board_->draft().groundImage;
+      } else if (panoramaFits_.back().ground.empty() && packed("ElysyanGround.png")) {
+        panoramaFits_.back().ground = "ElysyanGround.png";
+        panoramaFits_.back().groundTile = 120.0f;
+        panoramaFits_.back().groundFar = 300.0f;
+        panoramaFits_.back().groundFromDegrees = 3.0f;
+      }
       ground_.requestTexture(ember::backdropAsset(scene_->backdrop));
       if (!panoramaFits_.back().ground.empty()) ground_.requestTexture(ember::backdropAsset(panoramaFits_.back().ground));
       logInfo("panoramas {}: none listed, its painting {} is its panorama", board_->draft().id, scene_->backdrop);
+    }
+    // Default fallback panorama for maps without any panorama (user instruction, 2026-11-28):
+    // TestMapPanorama specifically for test maps (Monstros Novos, monster-testing, UNITZ), ElysianA for others.
+    // ElysyanGround as ground image for default maps (user instruction, 2026-11-28).
+    if (panoramas_.empty()) {
+      const std::string fallbackPanorama = "ElysianA.png";
+      if (packed(fallbackPanorama)) {
+        panoramas_.push_back(fallbackPanorama);
+        BackdropFit fallbackFit = loadBackdropFit(fallbackPanorama);
+        if (board_->draft().groundImage) {
+          fallbackFit.ground = *board_->draft().groundImage;
+        } else if (fallbackFit.ground.empty() && packed("ElysyanGround.png")) {
+          fallbackFit.ground = "ElysyanGround.png";
+          fallbackFit.groundTile = 120.0f;
+          fallbackFit.groundFar = 300.0f;
+          fallbackFit.groundFromDegrees = 3.0f;
+        }
+        panoramaFits_.push_back(fallbackFit);
+        ground_.requestTexture(ember::backdropAsset(fallbackPanorama));
+        if (!fallbackFit.ground.empty()) ground_.requestTexture(ember::backdropAsset(fallbackFit.ground));
+        logInfo("panoramas {}: none listed, default fallback {} applied (ground: {})", board_->draft().id, fallbackPanorama, fallbackFit.ground);
+      }
     }
     if (!panoramas_.empty()) logInfo("panoramas {}: {} (the newest opens: {})", board_->draft().id, panoramas_.size(), panoramas_.back());
   }
@@ -16539,6 +17676,8 @@ class MapStage final : public Stage {
       fit.ceilingImage = e.value("ceilingImage", fit.ceilingImage);
       fit.ceilingHeight = e.value("ceilingHeight", fit.ceilingHeight);
       fit.ceilingTile = e.value("ceilingTile", fit.ceilingTile);
+      fit.ceilingPanoramaLocked = e.value("ceilingPanoramaLocked", fit.ceilingPanoramaLocked);
+      fit.ceilingPanoramaOffsetDegrees = e.value("ceilingPanoramaOffsetDegrees", fit.ceilingPanoramaOffsetDegrees);
       fit.groundDepth = e.value("groundDepth", fit.groundDepth);
       fit.roomRadiusShare = e.value("roomRadiusShare", fit.roomRadiusShare);
       if (e.contains("centreDegrees")) fit.centreDegrees = e.value("centreDegrees", 0.0f);
@@ -16588,6 +17727,7 @@ class MapStage final : public Stage {
   std::vector<ModelFire> cardFires_;   // the flames over the 2D cards' painted ones (buildLights, each frame: the cards lean to the camera)
   std::unordered_map<const std::vector<int>*, PaceLoop> loops_;
   std::vector<SpriteInstance> drawList_;
+  std::vector<uint8_t> normalLogged_;  // addCard: what each normal-map clip did, logged once (1 none, 2 drawn, 3 left out)
   std::vector<SpriteInstance> frontCards_;  // casters drawn again over their own spell (Renderer::setFrontCards)
   std::vector<LocalLight> lights_;
   std::vector<std::pair<uint32_t,std::vector<ember::HexPoint>>> modelSightCells_;
@@ -16630,6 +17770,7 @@ class MapStage final : public Stage {
   VfxFrame weatherFrame_;
   float weatherLogAt_ = -100.0f;
   std::string weatherKind_;
+  int precipChoice_ = 0;  // Choices > Precipitação: 0 do mapa, 1 OFF, 2 chuva, 3 tempestade, 4 neve, 5 cinzas, 6 folhas
   float weatherIntensity_ = 0.7f, weatherWind_ = 0.35f;
   float cloudCoverage_ = -1.0f, cloudGray_ = 0.0f;
   Camera lastCamera_{};
@@ -16685,6 +17826,8 @@ class MapStage final : public Stage {
           if (!modelMeshes_.contains(asset)) modelMeshes_[asset] = meshes_.add(assetId(asset));
   }
   static constexpr float kGlide = 10.0f;  // 1/s: ~90% of a move in 0.23 s, no overshoot
+  float fovOffset_ = 0.0f, pitchBias_ = 0.0f, dofStrength_ = 0.22f;
+  glm::vec3 dialogueThirdsOffset_{0.0f};
   // -8 deg to 89.5 deg (straight down). The eye itself never goes below kMinEyePitch (5 deg, nearly level: it would enter the
   // ground); under it the extra tilt lifts the line of sight instead, so the board sinks to the bottom of the frame and the sky
   // fills the rest (the user's mock-up, 2026-10-19: "baixar todo o mapa desse jeito", the houses of the painting on the horizon).
@@ -16773,7 +17916,6 @@ class MapStage final : public Stage {
   static constexpr float kTiltStep = 0.0873f, kTurnStep = 0.2618f;  // Ember's bar: 5 deg; 15 deg
   static constexpr float kTurnPerPixel = 0.005f, kZoomStep = 0.85f, kPanPerSecond = 0.9f;
   static constexpr float kMinDistance = 3.0f, kEyeClearance = 0.8f;
-  static constexpr float kMaxDistance = 112.42f;  // sqrt(3) x 29.5 (aldeia's board width) x 2.2
   // The farthest the wheel zooms out, the same on every map (the user, 2026-11-26, a picture of Wisp Forest at the old limit, 96
   // units, the heroes a twentieth of the screen: "eu preciso de alguns limites de zoom out mais sensatos ... ela fica tão longe
   // que você se perde do tabuleiro"): how small the units get depends on the distance alone, so a big board must not push it out.
@@ -16856,6 +17998,7 @@ class MapStage final : public Stage {
   std::vector<BeforeWalk> undo_;
   std::vector<uint8_t> unitMoved_;     // it has left its spawn: its height is the ground under it
   std::vector<int> unitFacing_;        // 1 right, -1 left, on screen
+  std::vector<int> unitIdleFacing_;    // per scene unit: the side its idle faces, its last attack's (0 = not drawn yet)
   std::vector<uint8_t> unitReversed_;  // its art faces left (Ember drawnReversed)
   // A light born on a unit's body (an effect's glow at a caster's or a target's chest) sits in the plane of its camera-facing card,
   // where the card takes none of it and only the ground lights up (the user, 2026-10-18: the same fix as Malrec's casting light, for
@@ -16879,6 +18022,9 @@ class MapStage final : public Stage {
   // Ember CarriedLight STRENGTH: a light of strength 1 (LightDef) is 3.2 in three's units, "as much light again as the scene
   // already has there" one hex out.
   static constexpr float kE2Strength = 3.2f;
+  // An effect's area light (SpellEffects::Light::area): the light spells' reach factor and falloff (world/LightingSpells: x 1.35, decay
+  // 0.25), and the gain that puts the Raio's strike, 38 in the effects' numbers, at twice a light spell's strength (9.5).
+  static constexpr float kAreaSpellReach = 1.35f, kAreaSpellDecay = 0.25f, kAreaSpellGain = 0.5f;
   // An Ember point light (three's intensity, distance, decay) as Ember meant it: relative to the light already on the board.
   // Under real light (lux, the camera's exposure) the casters', familiars' and spells' lights scale with the metered scene light
   // (meterLux_ = Ember's 3.2): as lux they vanished on a day map, a lantern at noon (the user, 2026-10-18: "não mudou nada").
@@ -16928,15 +18074,15 @@ class MapStage final : public Stage {
   // own colour whatever the spell (the user, 2026-10-18): Malrec blue, Salazar yellow, Voss purple.
   static std::array<float, 3> castTint(const std::string& kind, bool heal, const std::string& hero, bool attack) {
     static const std::unordered_map<std::string, uint32_t> kTint = {
-        {"fireball", 0xff8a3c}, {"ignite", 0xff8a3c}, {"burningHands", 0xff8a3c}, {"frost", 0x9fd6ff}, {"iceStorm", 0x9fd6ff}, {"lightning", 0xb8d2ff},
+        {"fireball", 0xff8a3c}, {"ignite", 0xff8a3c}, {"blaze", 0xff8a3c}, {"burningHands", 0xff8a3c}, {"frost", 0x9fd6ff}, {"iceStorm", 0x9fd6ff}, {"lightning", 0xb8d2ff},
         {"shock", 0xb8d2ff}, {"causticVenom", 0x86ff7c}, {"minorVenom", 0x86ff7c}, {"poisonBreath", 0x86ff7c}, {"lifeDrain", 0xff5a6e},
-        {"magicMissile", 0xc7b4ff}, {"magicMissileV2", 0xc7b4ff}, {"phantasmalForce", 0xc7b4ff}, {"phantasmalForce2", 0xc7b4ff}, {"waterJet", 0x5fd3e6}, {"tidalWave", 0x5fd3e6}, {"fantomForce", 0xc7b4ff},
+        {"magicMissile", 0xc7b4ff}, {"magicMissileV2", 0xc7b4ff}, {"phantasmalForce", 0xc7b4ff}, {"phantasmalForce2", 0xc7b4ff}, {"waterJet", 0x5fd3e6}, {"tidalWave", 0x5fd3e6}, {"geyser", 0x5fd3e6}, {"waterPrison", 0x5fd3e6}, {"deluge", 0x5fd3e6}, {"maelstrom", 0x5fd3e6}, {"tsunami", 0x5fd3e6}, {"brineGeysers", 0x5fd3e6}, {"iceShard", 0x9fd6ff}, {"iceShackle", 0x9fd6ff}, {"hail", 0x9fd6ff}, {"shatter", 0x9fd6ff}, {"iceAge", 0x9fd6ff}, {"frostNova", 0x9fd6ff}, {"fantomForce", 0xc7b4ff},
         {"webOfDreams", 0xd8c8ff}, {"warp", 0xb48cff}};
     uint32_t h = 0xffe6c0;
-    if (attack) h = hero == "isolde" ? 0xff5a2a : hero == "voss" ? 0xa066ff : 0xffd45a;  // the staff hits: Isolde's ember, Voss's violet
+    if (attack) h = hero == "isolde" || hero == "isoldeV1" ? 0xff5a2a : hero == "voss" || hero == "vossFinal" ? 0xa066ff : 0xffd45a;  // the staff hits: Isolde's ember, Voss's violet (VossFinal too)
     else if (hero == "malrec") h = 0x4f9dff;
     else if (hero == "salazar") h = 0xffd45a;
-    else if (hero == "voss") h = 0xa066ff;
+    else if (hero == "voss" || hero == "vossFinal") h = 0xa066ff;
     else if (heal) h = 0xffd98a;
     else if (const auto t = kTint.find(kind); t != kTint.end()) h = t->second;
     const auto lin = [](uint32_t v) {
@@ -16973,6 +18119,7 @@ class MapStage final : public Stage {
   std::vector<char> unitWasWalking_;  // per scene unit: walking on the previous draw
   std::vector<float> unitIdleAt_;     // per scene unit with a fromZero idle: when it last came back to its idle
   std::vector<char> unitWasIdle_;     // per scene unit with a fromZero idle: showing its idle on the previous draw
+  std::vector<int> unitIdleFrom_;     // per scene unit: the idle frame the last pose it showed hands back to (-1 = the zeroFrame)
   // On-map cutscene in play (playCutscene / updateCutscene).
   struct Cutscene {
     ember::CutsceneScript script;
@@ -16980,6 +18127,7 @@ class MapStage final : public Stage {
     size_t step = 0;
     bool waiting = false;                 // the step at `step` is playing
     float stepStart = 0.0f, started = 0.0f;
+    float poseUntil = -1.0f;              // full queued pose, including its return to F0
     int selected = -1;                    // the control state taken over: the picked unit and the turns' hold
     bool heldTurns = false;
     std::set<size_t> heldPoses;           // units a "pose" step left holding a frame: back to their idle at the end
@@ -17008,6 +18156,7 @@ class MapStage final : public Stage {
     int captionStyle = 0;
     float captionAt = -1.0f, captionSeconds = 0.0f;
     float shakeAt = -1.0f, shakeSeconds = 0.0f, shakeStrength = 0.0f;
+    glm::vec3 shakeDir{0.0f};
   };
   CutsceneFx fx_;
   Music cutsceneMusic_;              // the map's track before the scene's "music" steps; back at its end
@@ -17114,6 +18263,7 @@ class MapStage final : public Stage {
   float modeSwitchAt_ = -100.0f;          // the encounter camera's opening banner
   bool combatOpeningPending_ = false, combatIntroActive_ = false, combatIntroOpening_ = false;
   float combatIntroMinEnd_ = -100.0f, combatIntroMaxEnd_ = -100.0f;
+  float combatIntroBack_ = 0.0f, combatIntroSet_ = 0.0f;  // the zoom before the fight's wide view, and the zoom that view set
   std::string result_;                    // "victory" / "defeat" once the battle is over
   bool pauseOpen_ = false, titleRequested_ = false, retryRequested_ = false;
   bool leaveConfirmOpen_ = false;          // Esc in a fight: "Sair da batalha?" waiting for Sair / Continuar
@@ -17211,6 +18361,9 @@ class MapStage final : public Stage {
   std::string tip_;                       // why a click did nothing (Ember's tip line)
   float tipAt_ = -10.0f;
   std::vector<OneShot> unitShot_;         // per scene unit: a one-shot pose over its own
+  std::vector<std::deque<OneShot>> unitShotQueue_;
+  std::vector<float> unitZeroBoundary_, unitZeroUpdate_;
+  std::vector<std::string> unitPreviewChoice_;
   std::vector<int> unitHitAction_;        // per scene unit: the action (actionSerial_) whose blow it last reacted to (-1 = none)
   int actionSerial_ = 0;                  // counts the actions played (play()), so two hits from one action are told apart
   std::vector<float> unitDiedAt_;         // per scene unit: when it fell (-1 = alive)
@@ -17281,7 +18434,23 @@ class MapStage final : public Stage {
   // move; at twice its video's speed (the user, 2026-11-26: "faz o turn around mais rapido ele esta em camera lenta", "esta mais lento
   // que todos os outros movimentos", "faz esse bosta rapido"). Every frame of it still plays.
   static constexpr float kTurnRate = 2.0f;
+  // Every unit's turn lasts about the same (the user, 2026-12-01: Neera's and Salazar's 6 s turn videos played slower than Kael's and
+  // Isolde's, then "quero 1,8 mais ou menos para todos"): the turn plays at whatever speed makes its whole video last kTurnSeconds.
+  static constexpr float kTurnSeconds = 1.8f;
+  // the set's castTurnFirst on its castBack pose (Voss EX, 2026-12-07): the turn first, then the back cast clip whole
+  bool turnFirstCast(size_t ui) const {
+    const ember::Hero* entry = ui < unitCatalog_.size() ? unitCatalog_[ui] : nullptr;
+    const ember::HeroPose* b = entry ? entry->find("castBack") : nullptr;
+    return b && b->turnFirst && !b->pace.empty();
+  }
+  float turnRateOf(size_t ui) const {
+    const ember::Hero* entry = ui < unitCatalog_.size() ? unitCatalog_[ui] : nullptr;
+    const ember::HeroPose* t = entry ? entry->find("turnBack") : nullptr;
+    if (!t || t->pace.empty()) return kTurnRate;
+    return static_cast<float>(t->pace.size()) / 240.0f / kTurnSeconds;
+  }
   static constexpr float kCorpseSeconds = 1.5f;  // the fallen lie this long after their death pose
+  static constexpr float kDeathHoldSeconds = 4.0f;  // a death pose's last frame held this long before the fade (the user, 2026-11-27)
   static constexpr float kEnterSeconds = 0.8f;   // a cutscene's "enter": the card's fade-in
   static constexpr size_t kTalkEvery = 5;        // a spoken line: one in this many opens with its speaker's own voice cue
   static constexpr float kPopupSeconds = 2.4f;
@@ -17297,10 +18466,13 @@ class MapStage final : public Stage {
   int cardStance_ = 1;  // panel "Cards": 0 em pé (vertical), 1 para a câmera (leaning back with the tilt, upright on screen)
   int barsFade_ = 1;    // panel "Vida perto": 0 OFF (bars always shown), 1 the bars of units near the camera fade away
   static constexpr float kBarsFadeFrom = 0.30f, kBarsFadeTo = 0.45f;  // the card's share of the screen's height
+  // A monster against the camera: its figure's height in screen heights where it starts to fade and where it is a ghost, and how
+  // much of it is left then.
+  static constexpr float kNearFadeFrom = 1.5f, kNearFadeTo = 2.5f, kNearFadeLeft = 0.15f;
   static constexpr float kAirCardHeight = 2.0f;                         // world units: a unit's card, the yardstick of the particles' fade
   // Ember DIR_ACTION_WALK: sprites whose walks are drawn for each side, never mirrored while moving.
   inline static const std::unordered_set<std::string> kDirectionalWalk = {"aldric", "defaultLancer", "lancer", "lancerZero", "sandoval", "theButcher",
-      "familiar2", "familiar3", "cultist-v2", "militia-v2", "salazar", "cobalt-blue-deer", "neera"};
+      "familiar2", "familiar3", "cultist-v2", "militia-v2", "salazar", "cobalt-blue-deer", "neera", "templar", "sentinel"};
   float homeYaw_ = 0.0f, homePitch_ = 0.0f, homeDistance_ = 0.0f;
   glm::vec3 homeTarget_{0.0f};
   std::chrono::steady_clock::time_point lastFrame_ = std::chrono::steady_clock::now();

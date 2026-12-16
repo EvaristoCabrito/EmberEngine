@@ -26,9 +26,11 @@
 
 #include <SDL3/SDL.h>
 #include <imgui.h>
+#include <imgui_internal.h>  // BringWindowToDisplayFront
 
 #include <algorithm>
 #include <chrono>
+#include <map>
 #include <cmath>
 #include <format>
 #include <fstream>
@@ -123,6 +125,13 @@ class OverworldStage : public Stage {
   }
   // The location's mission list opened as a click on its pin would (main.cpp: back from the Interlude, the present-day Ruins).
   void openLocationPanel(const std::string& id) { open_ = id; }
+  // The Party menu by itself (Modo teste's classic map, the user 2026-12-01: "eu preciso de um party menu no mapa classic"): the same
+  // menu as this map's Party button, on the same save; `done` runs when it closes.
+  void openPartyOnly(std::function<void()> done) {
+    save_["seenOverworldIntro"] = true;  // the map's first-visit explainer is not shown over it
+    partyOnly_ = true, party_ = true, partyTab_ = 0, formationSaved_.clear(), formation_.clear();
+    partyOnlyDone_ = std::move(done);
+  }
   // A location's status as the pins show it: the world's rules; the Interlude's place (interlude.json ruinsLocation: Hablock)
   // is open or shut by the chapter's quest gate alone, the same in every mode (it holds no campaign mission of its own).
   std::string locationStatus(const ember::MapLocation& loc) const {
@@ -462,9 +471,12 @@ class OverworldStage : public Stage {
   // The list itself is ember::Overworld::kPartyHeroes, the one every screen reads (this file kept a copy of it until 2026-11-20).
   // EmberEngine's own heroes have no row in the world tables (baseClass, portraits): their class and bust from here.
   static const char* ownHeroClass(const std::string& hero) {
+    if (hero == "Kael V1") return "vanguard";
+    if (hero == "Neera V1") return "archer";  // the original Neera, frozen (2026-12-08): Neera's class
     if (hero == "Garam") return "moonwarden";
     if (hero == "Vespera") return "swordsman";  // the Guerreira: mace and shield
-    return hero == "Isolde" || hero == "Selene" ? "conjurer" : nullptr;
+    if (hero == "VossFinal" || hero == "Voss EX") return "voss";
+    return hero == "Isolde" || hero == "Isolde V1" || hero == "Isolde V3" || hero == "Selene" ? "conjurer" : nullptr;
   }
   int baseMaxHp(const std::string& hero) const {
     if (const int hp = world_.maxHp(save_, hero); hp > 0) return hp;
@@ -488,6 +500,7 @@ class OverworldStage : public Stage {
     std::vector<std::string> out;
     for (const char* h : ember::Overworld::kPartyHeroes)
       if (recruited(h) && std::ranges::find(active, h) == active.end()) out.push_back(h);
+    std::ranges::sort(out);  // alphabetical (the user, 2026-12-08): each V1 beside its hero
     return out;
   }
   // partyLeaderOf: the saved leader while in the active party, else Kael, else the first of it.
@@ -504,7 +517,8 @@ class OverworldStage : public Stage {
       ember::keepTestParty(save_);  // its party choice outlives the session (CampaignUi.h)
       return;
     }
-    if (!campaign_.saveActive(save_)) notice_ = "Não foi possível gravar o progresso (" + ember::Campaign::savePath().string() + ").";
+    if (!campaign_.saveActive(save_))
+      notice_ = tr("Não foi possível gravar o progresso (", "Could not save progress (") + ember::Campaign::savePath().string() + ").";
   }
   double num(const ember::Json& obj, const std::string& key, double fallback) const {
     if (!obj.is_object()) return fallback;
@@ -514,6 +528,21 @@ class OverworldStage : public Stage {
   bool completed(const std::string& id) const {
     for (const ember::Json& c : save_.value("completed", ember::Json::array()))
       if (c.is_string() && c.get<std::string>() == id) return true;
+    return false;
+  }
+  // The maps the party found a waypoint to, by place (save.waypoints, written by main.cpp when a waypoint is reached on a map).
+  std::vector<std::string> waypointsOf(const std::string& place) const {
+    std::vector<std::string> out;
+    if (const auto all = save_.find("waypoints"); all != save_.end() && all->is_object())
+      if (const auto list = all->find(place); list != all->end() && list->is_array())
+        for (const ember::Json& id : *list)
+          if (id.is_string()) out.push_back(id.get<std::string>());
+    return out;
+  }
+  bool waypointTo(const std::string& id) const {
+    if (const auto all = save_.find("waypoints"); all != save_.end() && all->is_object())
+      for (const auto& [place, list] : all->items())
+        if (list.is_array() && std::find(list.begin(), list.end(), id) != list.end()) return true;
     return false;
   }
   // OverworldMapScreen mapHeroMaxHp: class HP at the hero's level plus gear HP, less the hunger penalty.
@@ -544,10 +573,10 @@ class OverworldStage : public Stage {
   void openMission(const std::string& id, bool fromSave = false) {
     if (!fromSave) {
       if (const ember::MapMission* m = world_.mission(id); !test() && m && m->gated && world_.missionAccess(id, save_) != "available") return;
-      if (!test() && completed(id)) {
+      if (!test() && completed(id) && !waypointTo(id)) {  // a waypoint's map is travelled to as often as the player likes
         const ember::MapMission* done = world_.mission(id);
         if (!done || !done->keepsSpawns) {
-          notice_ = "Você não pode repetir missões já completadas.";
+          notice_ = tr("Você não pode repetir missões já completadas.", "You cannot replay completed missions.");
           return;
         }
       }
@@ -583,7 +612,7 @@ class OverworldStage : public Stage {
   // startBattle on an explore mission); talking to Brue, Vargan or the old healer there opens their menus (NpcTalk.h).
   void enterInn() {
     if (!hasInn_) {
-      notice_ = "Sem dados da Estalagem (content/data/inn.json).";
+      notice_ = tr("Sem dados da Estalagem (content/data/inn.json).", "No Inn data (content/data/inn.json).");
       return;
     }
     if (!save_.value("seenInnArrivalIntro", false)) {  // Modo teste too (its session save keeps "seen"; nothing is written)
@@ -686,6 +715,16 @@ class OverworldStage : public Stage {
       const int v = 11 + static_cast<int>(19 * (1 - k));
       dl->AddCircleFilled({size.x * 0.3f, size.y * 0.2f}, std::max(size.x, size.y) * 0.7f * k, IM_COL32(v, v, v, 40), 64);
     }
+    // The Party menu alone, opened from Modo teste's classic map (openPartyOnly): no RPG map under it; closed, back to that map.
+    if (partyOnly_) {
+      if (party_) drawParty(size);
+      if (!party_) {
+        partyOnly_ = false;
+        write();  // the choices go back to the session's save before the classic map reads it again
+        if (partyOnlyDone_) partyOnlyDone_();
+      }
+      return;
+    }
     const float headerH = drawHeader(size);
     drawViewport({0, headerH}, {size.x, size.y});
     drawPartyPanel(size);
@@ -701,7 +740,7 @@ class OverworldStage : public Stage {
       veil(size,"##tempoveil");
       beginPanel("##tempocontrols",size,620,std::min(size.y*.85f,760.0f));
       const auto head=ImGui::GetCursorScreenPos();
-      title("Tempo",24.0f);
+      title(tr("Tempo", "Weather"),24.0f);
       ImGui::SetCursorScreenPos({head.x+544,head.y});
       if(closeButton("##closetempo")) tempoOpen_=false;
       ImGui::SetCursorScreenPos({head.x,head.y+48});
@@ -749,7 +788,7 @@ class OverworldStage : public Stage {
         callbacks_.title();
       left += 40.0f + 12.0f;
     }
-    emberKicker(dl, {left, top + 4.0f}, 14.0f, test() ? "MODO TESTE · RPG" : "CAMPANHA · RPG");
+    emberKicker(dl, {left, top + 4.0f}, 14.0f, test() ? tr("MODO TESTE · RPG", "TEST MODE · RPG").c_str() : tr("CAMPANHA · RPG", "CAMPAIGN · RPG").c_str());
     // The world's name is the switch (the user, 2026-10-23: "near the upper left corner, you click the word Overworld and it switches
     // to Underworld"): Modo teste only (underworldOpen).
     {
@@ -804,10 +843,10 @@ class OverworldStage : public Stage {
     }
     // Alimentar todos
     {
-      const char* label = "Alimentar todos";
-      const float w = ui->CalcTextSizeA(14.0f, FLT_MAX, 0.0f, label).x + 24.0f;
+      const std::string label = tr("Alimentar todos", "Feed all");
+      const float w = ui->CalcTextSizeA(14.0f, FLT_MAX, 0.0f, label.c_str()).x + 24.0f;
       place(w);
-      if (emberTextPlate("##feed", {w, h}, label, 14.0f)) {
+      if (emberTextPlate("##feed", {w, h}, label.c_str(), 14.0f)) {
         const int heroes = static_cast<int>(partyHeroes().size());
         const int fed = feedAll();
         showHint(fed == 0 ? tr("Ninguém comeu — sem rações ou já saciados.", "No one ate: no rations, or everyone is full.")
@@ -818,7 +857,7 @@ class OverworldStage : public Stage {
     }
     // Fome
     if (const double streak = num(save_, "hungerStreak", 0); streak > 0) {
-      const std::string text = std::format("Fome {}d", static_cast<long long>(streak));
+      const std::string text = std::format("{} {}d", tr("Fome", "Hunger"), static_cast<long long>(streak));
       const float w = ui->CalcTextSizeA(14.0f, FLT_MAX, 0.0f, text.c_str()).x + 16.0f;
       place(w);
       emberPlate("##hunger", {w, h}, [&](ImDrawList* d, ImVec2 a, ImVec2 b, ImU32) { d->AddText(ui, 14.0f, {a.x + 8, (a.y + b.y) * 0.5f - 8}, kDanger, text.c_str()); });
@@ -844,10 +883,10 @@ class OverworldStage : public Stage {
     {
       const auto weather=worldSampleNow();
       const bool snowing=weather.value(ember::tempo::Rain)>.05 && weather.value(ember::tempo::Temperature)<.5;
-      const char* state=!worldTempoConfig_.enabled?"Desligado":snowing?"Neve":weather.value(ember::tempo::HeavyRain)>.3&&weather.value(ember::tempo::Lightning)>.05?"Tempestade":weather.value(ember::tempo::Rain)>.5?"Chuva forte":
-        weather.value(ember::tempo::Rain)>.05?"Chuva":weather.value(ember::tempo::Fog)>.2?"Neblina":
-        weather.value(ember::tempo::Low)>.7?"Nublado":weather.value(ember::tempo::Low)>.35?"Parcialmente nublado":"Limpo";
-      const auto label=std::format("TEMPO: {}",state);
+      const std::string state=!worldTempoConfig_.enabled?tr("Desligado","Off"):snowing?tr("Neve","Snow"):weather.value(ember::tempo::HeavyRain)>.3&&weather.value(ember::tempo::Lightning)>.05?tr("Tempestade","Storm"):weather.value(ember::tempo::Rain)>.5?tr("Chuva forte","Heavy rain"):
+        weather.value(ember::tempo::Rain)>.05?tr("Chuva","Rain"):weather.value(ember::tempo::Fog)>.2?tr("Neblina","Fog"):
+        weather.value(ember::tempo::Low)>.7?tr("Nublado","Cloudy"):weather.value(ember::tempo::Low)>.35?tr("Parcialmente nublado","Partly cloudy"):tr("Limpo","Clear");
+      const auto label=std::format("{}: {}",tr("TEMPO","WEATHER"),state);
       const float w=ui->CalcTextSizeA(14.0f,FLT_MAX,0,label.c_str()).x+24;
       place(w);
       if(test()) {
@@ -860,7 +899,7 @@ class OverworldStage : public Stage {
     }
     // Clock
     {
-      const std::string text = std::format("Dia {} · {:02}:{:02}", static_cast<long long>(num(save_, "gameClock", 0)), ember::Overworld::campaignHour(save_), save_.value("gameMinute", 0));
+      const std::string text = std::format("{} {} · {:02}:{:02}", tr("Dia", "Day"), static_cast<long long>(num(save_, "gameClock", 0)), ember::Overworld::campaignHour(save_), save_.value("gameMinute", 0));
       const float w = 8 + 16 + 8 + ui->CalcTextSizeA(14.0f, FLT_MAX, 0.0f, text.c_str()).x + 8;
       place(w);
       emberPlate("##clock", {w, h}, [&](ImDrawList* d, ImVec2 a, ImVec2 b, ImU32) {
@@ -986,14 +1025,32 @@ class OverworldStage : public Stage {
       if (std::optional<ember::OverworldEvent> ev = world_.undergroundText(save_, rng, test())) event_ = ev;
       write();
     };
+    // Entering a place (Sporehaven, Temple Descend...): the same rules as the Overworld's pins (pinClicked): standing on it opens it
+    // (the leader is drawn over the pin there, so the pin wins that click), a neighbouring pin is stepped to and then opens, and
+    // Modo teste jumps to a distant one.
+    const bool onPin = clickedPin && clickedPin->col == pos.col && clickedPin->row == pos.row;
+    auto enterUnderPlace = [&](const ember::MapLocation& loc) { enterLocation(loc, locationStatus(loc)); };
     if (clickedDot) {
       movementOpen_ = false;
       underStep(*clickedDot);
+    } else if (onPin) {
+      enterUnderPlace(*clickedPin);
     } else if (clickedLeader) {
       movementOpen_ = !movementOpen_;
-    } else if (clickedPin && movementOpen_ && std::ranges::find(dots, ember::OverworldHex{clickedPin->col, clickedPin->row}) != dots.end()) {
-      movementOpen_ = false;
-      underStep({clickedPin->col, clickedPin->row});
+    } else if (clickedPin) {
+      const ember::OverworldHex to{clickedPin->col, clickedPin->row};
+      if (movementOpen_ && std::ranges::find(dots, to) != dots.end()) {
+        movementOpen_ = false;
+        underStep(to);
+        if (!event_ && under_.position(save_) == to) enterUnderPlace(*clickedPin);
+      } else if (test()) {
+        movementOpen_ = false;
+        save_["underworldPos"] = ember::Json{{"col", to.col}, {"row", to.row}};
+        write();
+        enterUnderPlace(*clickedPin);
+      } else {
+        showHint(tr("Ande até lá primeiro.", "Walk there first."));
+      }
     }
   }
 
@@ -1036,7 +1093,7 @@ class OverworldStage : public Stage {
     ember::BattleStatusSheet::Hooks hooks;
     hooks.portraitWhole = [](const ember::BattleUnit& u) { return u.side == "player"; };
     hooks.portrait = [this](const ember::BattleUnit& u) -> const UiImage* {
-      const std::string file = unitPortraitFile(u.name, u.sprite);
+      const std::string file = unitPortraitFile(u.name, u.sprite, u.form);
       std::error_code ec;
       return file.empty() || !std::filesystem::exists(paths_.artRoot / file, ec) ? nullptr : uiImage(paths_.artRoot / file);
     };
@@ -1242,7 +1299,7 @@ class OverworldStage : public Stage {
         dl->AddText(uiFont(UiFont::Ui), 12.0f, {c.x - ts.x / 2 + 1, c.y - ts.y / 2 + 1}, IM_COL32(17, 17, 17, 255), label.c_str());
         dl->AddText(uiFont(UiFont::Ui), 12.0f, {c.x - ts.x / 2, c.y - ts.y / 2}, kFg, label.c_str());
         if (hover && clicked) clickedDot = d;
-        if (hover) ImGui::SetTooltip("Saciedade: −%s", std::format("{}", ember::Overworld::travelHungerCost(cell->hours)).c_str());
+        if (hover) ImGui::SetTooltip("%s: −%s", tr("Saciedade", "Satiety").c_str(), std::format("{}", ember::Overworld::travelHungerCost(cell->hours)).c_str());
       }
     // The leader: idle frames of their own sprite, sliding hex to hex (0.5 s), turned the way they last walked.
     {
@@ -1334,6 +1391,12 @@ class OverworldStage : public Stage {
   }
 
   void pinClicked(const ember::MapLocation& loc, const std::string& st, bool walkable, const ember::MapLocation* standing) {
+    // Hablock (the Interlude's place): a click opens its map list, from anywhere on the map (the user, 2026-12-11: "só faz o
+    // botão funcionar e abrir a lista de mapa daquele local").
+    if (interlude_ && loc.id == interlude_->ruinsLocation) {
+      open_ = loc.id;
+      return;
+    }
     if (!test() && !completed("vau") && loc.id == "stonebridge") return openMission("vau");
     if (standing && standing->id == loc.id) return enterLocation(loc, st);
     // A pin on a neighbouring hex: the step there (its hours, its road event), then the place opens unless the road stopped it.
@@ -1408,7 +1471,24 @@ class OverworldStage : public Stage {
     d.quality = gfxQuality();
     d.time = now_;
     const double days = num(save_, "gameClock", 0), hour = ember::Overworld::campaignHour(save_);
-    if (underworld_ && !c.luts.empty()) {
+    if (underworld_ && !c.luts.empty() && c.cycleHours > 0.0f) {
+      // O ciclo próprio do Submundo (o usuário, 2026-12-08, a "Parte 2" colada de novo): a fase sai do tempo TOTAL da campanha (dia +
+      // hora + minuto) sobre a duração do ciclo (underCycle.hours, 14,4 h), nunca da hora da superfície; o relógio nunca para, a tela
+      // abre no ponto do ciclo de agora. Sem saltos: um passo de 6 h anda a fase aos poucos na tela (hourEaseSeconds por meio ciclo).
+      const float target = WorldMapFx::underworldPhase(c, days * 24.0 + hour + num(save_, "gameMinute", 0) / 60.0);
+      if (shownUnderPhase_ < 0) shownUnderPhase_ = target;
+      const float dt = std::clamp(now_ - lastUnderAt_, 0.0f, 0.1f);
+      lastUnderAt_ = now_;
+      const float diff = std::fmod(target - shownUnderPhase_ + 1.5f, 1.0f) - 0.5f;  // o caminho mais curto no ciclo
+      const float step = c.hourEase > 0.0f ? dt / c.hourEase * 0.5f : 1.0f;
+      if (std::abs(diff) <= step) shownUnderPhase_ = target;
+      else shownUnderPhase_ = std::fmod(shownUnderPhase_ + (diff > 0 ? step : -step) + 1.0f, 1.0f);
+      const WorldMapFx::LutMix lm = WorldMapFx::lutMix(c, shownUnderPhase_ * 24.0f);
+      if (lm.a >= 0 && lm.b >= 0 && size_t(lm.a) < fxLuts_[1].size() && size_t(lm.b) < fxLuts_[1].size()) d.lutA = fxLuts_[1][lm.a], d.lutB = fxLuts_[1][lm.b];
+      for (int i = 0; i < WorldMapFx::Draw::kTextures; ++i) d.tex[i] = fxTex_[1][i];
+      d.params = WorldMapFx::underworldCycleParams(c, shownUnderPhase_);
+      d.glow = d.params.hourMix.y;
+    } else if (underworld_ && !c.luts.empty()) {
       // O look 2D no ciclo invertido (2026-10-28): a mesma hora do relógio, a floração na noite da superfície. Com "fixedHour" no
       // arquivo (o usuário, 2026-11-05: "ignorar a superfície") o Submundo fica sempre nessa hora, o relógio não o muda.
       const float lookHour = c.fixedHour >= 0.0f ? c.fixedHour : static_cast<float>(hour);
@@ -1712,17 +1792,17 @@ class OverworldStage : public Stage {
     std::string line;
     const auto wisp = world_.wispHex();
     if (wisp && !test() && world_.wispForestUncleared(save_) && pos.value("col", 0) == wisp->col && pos.value("row", 0) == wisp->row)
-      line = "Limpe a Wisp Forest para poder seguir viagem para o leste.";
+      line = tr("Limpe a Wisp Forest para poder seguir viagem para o leste.", "Clear Wisp Forest to continue traveling east.");
     else
-      line = movementOpen_ ? "Escolha um hexágono · o tempo depende do terreno" : "Clique em " + leader() + " para mover";
+      line = movementOpen_ ? tr("Escolha um hexágono · o tempo depende do terreno", "Pick a hex · travel time depends on terrain")
+                           : (uiEnglish() ? std::format("Click {} to move", leader()) : ("Clique em " + leader() + " para mover"));
     const float pad = 12.0f;
     const float rowW = static_cast<float>(heroes.size()) * 40.0f + static_cast<float>(std::max<size_t>(1, heroes.size()) - 1) * 12.0f;
     const float textW = ui->CalcTextSizeA(12.0f, FLT_MAX, 0, line.c_str()).x;
     const float w = std::min(size.x - 96.0f, std::max(rowW, textW) + 2 * pad);
     const float h = pad + 12.0f * 1.4f + 8.0f + 48.0f + 8.0f + 8.0f + (standing ? 44.0f : 0.0f) + pad;
     const ImVec2 a{16.0f, size.y - 16.0f - h}, b{a.x + w, size.y - 16.0f};
-    if (const UiImage* bg = uiImage(paths_.artRoot / "game/ui/map-status-background.jpg")) imageCover(dl, *bg, a, b);
-    dl->AddRectFilled(a, b, IM_COL32(17, 17, 17, 64), 0);
+    if (const UiImage* bg = uiImage(paths_.artRoot / "game/ui/map-status-background.jpg")) imageCover(dl, *bg, a, b);  // no darkening over it (the user, 2026-12-01)
     dl->AddRect(a, b, kBorder, 0);
     // Block input under the panel; the portraits' buttons over it still take their clicks (without the overlap the panel's button
     // kept the hover and no portrait ever opened its status sheet).
@@ -1843,6 +1923,9 @@ class OverworldStage : public Stage {
     const ember::MapLocation* loc = nullptr;
     for (const ember::MapLocation& l : world_.locations())
       if (l.id == *open_) loc = &l;
+    if (!loc && hasUnder_)  // an Underworld place (Sporehaven): its missions are the same campaign's
+      for (const ember::MapLocation& l : under_.locations())
+        if (l.id == *open_) loc = &l;
     if (!loc) return open_.reset();
     if (veil(size, "##locveil")) return open_.reset();
     beginPanel("##location", size, 448, size.y * 0.8f);
@@ -1857,10 +1940,47 @@ class OverworldStage : public Stage {
     for (const ember::MapMission* m : world_.missionsOf(*loc)) order.push_back(m->id);
     int i = 0;
     std::string pick;
-    for (const ember::MapMission* m : world_.visibleMissionsOf(*loc, save_, test())) {
+    // The place's maps, then the maps its found waypoints lead to (fast travel: never locked, entered as often as wanted).
+    std::vector<const ember::MapMission*> rows = world_.visibleMissionsOf(*loc, save_, test());
+    const size_t firstWaypoint = rows.size();
+    for (const std::string& id : waypointsOf(loc->id))
+      if (const ember::MapMission* m = world_.mission(id); m && std::find(rows.begin(), rows.end(), m) == rows.end()) rows.push_back(m);
+    // Hablock: the Interlude's maps (interlude.json missions) FIRST, each one a row; a pick starts the chapter when it has not
+    // begun yet and opens that map. The place's own maps (the Salazar crypt) come after them (the user, 2026-12-11: "colocar essas
+    // dungeons no final da lista e não no começo"; "tem só duas na frente: a cidade e 25 anos atrás").
+    std::string interludePick;
+    if (interlude_ && loc->id == interlude_->ruinsLocation) {
+      for (const std::string& id : interlude_->missions) {
+        ++i;
+        if (!interludeTitles_.contains(id)) {
+          std::string error;
+          const std::optional<MissionEntry> e = interludeMission(paths_, id, error, test());
+          interludeTitles_[id] = e && !e->title.empty() ? e->title : id;
+        }
+        const ImVec2 a = ImGui::GetCursorScreenPos();
+        const float h = 12 + 18 + 30 + 12;
+        slot(a, {a.x + inner, a.y + h});
+        ImGui::PushID(id.c_str());
+        ImGui::SetCursorScreenPos({a.x + 12, a.y + 8});
+        const bool clicked = ImGui::InvisibleButton("##interludemap", {inner - 24, 18 + 30 + 8});
+        const bool hover = ImGui::IsItemHovered();
+        ImDrawList* dl = ImGui::GetWindowDrawList();
+        dl->PushClipRect({a.x + 2, a.y}, {a.x + inner - 14, a.y + h}, true);
+        emberKicker(dl, {a.x + 16, a.y + 12}, 14.0f, upperUtf8(std::format("{:02} · {}", i, tr("Interlúdio", "Interlude"))).c_str());
+        emberTitle(dl, {a.x + 16, a.y + 32}, 24.0f, interludeTitles_[id].c_str());
+        dl->PopClipRect();
+        if (hover) dl->AddRect(a, {a.x + inner, a.y + h}, IM_COL32(226, 170, 100, 120), 0.0f, 1.0f, ImDrawFlags_None);
+        if (clicked) interludePick = id;
+        ImGui::PopID();
+        ImGui::SetCursorScreenPos({a.x, a.y + h + 8});
+      }
+    }
+    const int interludeRows = i;
+    for (const ember::MapMission* m : rows) {
       ++i;
-      const std::string st = world_.missionStatus(m->id, save_, order, test());
-      const bool optionalCrossing = st == "done" && m->crossing;
+      const bool byWaypoint = static_cast<size_t>(i - interludeRows) > firstWaypoint;
+      const std::string st = byWaypoint ? (completed(m->id) ? "done" : "available") : world_.missionStatus(m->id, save_, order, test());
+      const bool optionalCrossing = !byWaypoint && st == "done" && m->crossing;
       const ember::CampaignMission* cm = campaign_.data().mission(m->id);
       const std::string place = cm ? cm->place : std::string();
       const std::string objective = cm ? cm->objective : std::string();
@@ -1876,7 +1996,7 @@ class OverworldStage : public Stage {
       const int fade = st == "locked" ? 102 : 255;
       ImDrawList* dl = ImGui::GetWindowDrawList();
       if (flashId_ == m->id && now_ - flashAt_ < 0.5f) dl->AddRect(a, {a.x + inner, a.y + h}, IM_COL32(214, 60, 60, 200), 0.0f, 2.0f, ImDrawFlags_None);
-      const std::string kick = std::format("{:02} · {}{}", i, place, st == "done" ? " · feito" : "");
+      const std::string kick = byWaypoint ? std::format("WAYPOINT · {}", place) : std::format("{:02} · {}{}", i, place, st == "done" ? " · feito" : "");
       float kx = a.x + 16;
       if (st == "locked") iconLock(dl, {kx + 6, a.y + 20}, 12, IM_COL32(223, 191, 142, fade)), kx += 18;
       if (st == "done") iconCheck(dl, {kx + 6, a.y + 20}, 12, kAccent), kx += 18;
@@ -1901,6 +2021,16 @@ class OverworldStage : public Stage {
     }
     ImGui::Dummy({inner, 1});
     endPanel();
+    if (!interludePick.empty()) {
+      open_.reset();
+      if (ember::interludeState(save_) == ember::InterludeState::NotStarted) {
+        std::string why;
+        if (!ember::interludeBegin(*interlude_, save_, &why)) return showHint(tr("Interlúdio: ", "Interlude: ") + why);
+        write();
+        logInfo("interlude: begun from Hablock's map list; {} opens", interludePick);
+      }
+      return openMission(interludePick, true);
+    }
     if (!pick.empty()) {
       open_.reset();
       openMission(pick);
@@ -1920,9 +2050,11 @@ class OverworldStage : public Stage {
     }
     const std::vector<std::string> heroes = partyHeroes();
     beginPanel("##partymenu", size, 768, size.y * 0.82f);
+    ImGui::BringWindowToDisplayFront(ImGui::GetCurrentWindow());
     const float inner = 728;
     const ImVec2 head = ImGui::GetCursorScreenPos();
-    kicker(std::format("Grupo · {} {} · Líder: {}", heroes.size(), heroes.size() == 1 ? "membro" : "membros", leader()), 13.0f);
+    kicker(uiEnglish() ? std::format("Party · {} {} · Leader: {}", heroes.size(), heroes.size() == 1 ? "member" : "members", leader())
+                       : std::format("Grupo · {} {} · Líder: {}", heroes.size(), heroes.size() == 1 ? "membro" : "membros", leader()), 13.0f);
     title("Party", 26.0f);
     const double played=testSave_?testSave_->value("realPlaySeconds",0.0):campaign_.realPlaySeconds();
     const auto hours=static_cast<long long>(played/3600.0);
@@ -2045,7 +2177,13 @@ class OverworldStage : public Stage {
       const std::string& hero = f->hero;
       const ember::Json& picks = save_.contains("heroForms") && save_["heroForms"].is_object() ? save_["heroForms"] : ember::Json();
       const std::string chosen = picks.is_object() && picks.contains(hero) && picks[hero].is_string() ? picks[hero].get<std::string>() : std::string();
-      const std::string now = ember::heroFormTonight(hero, chosen, moon), forced = ember::forcedHeroForm(hero, moon);
+      const std::string now = ember::heroFormTonight(hero, chosen, moon);
+      // Debug mode (the user, 2026-12-09: "as escolhas entre Lobo A e Lobo B"): the moon forms are buttons too, never hidden by the moon.
+      const std::string forced = test() ? std::string() : ember::forcedHeroForm(hero, moon);
+      std::vector<std::string> buttons = f->choices;
+      if (test())
+        for (const auto& [m, form] : f->forced)
+          if (std::find(buttons.begin(), buttons.end(), form) == buttons.end()) buttons.push_back(form);
       const ember::HeroForm* m = ember::heroForm(hero, now);
       if (!m) continue;
       portrait(dl, hero, {a.x + 12, y}, {a.x + 52, y + 48});
@@ -2058,8 +2196,8 @@ class OverworldStage : public Stage {
       dl->AddText(ui, 12.0f, {a.x + 62, y + 24}, kMuted, line.c_str());
       if (forced.empty()) {
         ImGui::PushID(hero.c_str());
-        float x = a.x + inner - 150.0f * static_cast<float>(f->choices.size());
-        for (const std::string& c : f->choices) {
+        float x = a.x + inner - 150.0f * static_cast<float>(buttons.size());
+        for (const std::string& c : buttons) {
           const ember::HeroForm* option = ember::heroForm(hero, c);
           if (!option) continue;
           ImGui::PushID(c.c_str());
@@ -2345,6 +2483,217 @@ class OverworldStage : public Stage {
                   tr("Itens", "Items"), "identify", spells.canIdentify(save_, hero), [&, hero] { identifyHero_ = hero, fieldSpells_ = false; });
       }
     }
+    // The six of 2026-11-27 (ours, world/FieldSpells; the user: "um 6-pack de magias de campo para classes variadas, mage, conjurer e
+    // healer"): each a row like the Curandeiro's, cast at once. The icons are the user's to make (content/ui/spells/<name>.jpg);
+    // a row without one shows its text alone.
+    bool sixPack = false;
+    auto who = [&](const std::string& hero, int tier, const std::string& what) {
+      return std::format("{} ({} {}) · {} · {}x", hero, en ? "Lv" : "Nv", spells.levelOf(save_, hero), what, spells.usesLeft(save_, hero, tier));
+    };
+    for (const std::string& hero : spells.casters(save_, test(), "mage", ember::FieldSpells::kEyeUnlockLevel)) {
+      sixPack = true;
+      const int radius = ember::FieldSpells::eyeRadius(spells.levelOf(save_, hero)), hidden = spells.eyeHidden(save_, spells.levelOf(save_, hero));
+      healerRow(hero, "arcaneEye.jpg", tr("Olho Arcano", "Arcane Eye"),
+                who(hero, ember::FieldSpells::kEyeTier, en ? std::format("reveals radius {} ({} hidden)", radius, hidden) : std::format("revela raio {} ({} ocultos)", radius, hidden)),
+                tr("Revelar", "Reveal"), "eye", spells.canEye(save_, hero), [&, hero] {
+                  int revealed = 0;
+                  if (const std::optional<ember::Json> next = spells.castEye(save_, hero, &revealed)) {
+                    save_ = *next;
+                    write();
+                    showHint(en ? std::format("{} revealed {} hexes.", hero, revealed) : std::format("{} revelou {} hexes.", hero, revealed));
+                  } else {
+                    showHint(tr("Não foi possível lançar.", "Could not cast."));
+                  }
+                });
+    }
+    for (const std::string& hero : spells.casters(save_, test(), "mage", ember::FieldSpells::kVeilUnlockLevel)) {
+      sixPack = true;
+      const int days = ember::FieldSpells::alertDays(save_);
+      healerRow(hero, "illusoryVeil.jpg", tr("Véu Ilusório", "Illusory Veil"),
+                who(hero, ember::FieldSpells::kVeilTier,
+                    days > 0 ? (en ? std::format("ends the alert ({} days left)", days) : std::format("encerra o alerta ({} dias restantes)", days))
+                             : tr("sem alerta de emboscada agora", "no ambush alert now")),
+                tr("Ocultar", "Veil"), "veil", spells.canVeil(save_, hero), [&, hero] {
+                  if (const std::optional<ember::Json> next = spells.castVeil(save_, hero)) {
+                    save_ = *next;
+                    write();
+                    showHint(en ? std::format("{} veiled the party: the ambush alert is over.", hero) : std::format("{} ocultou o grupo: o alerta de emboscada acabou.", hero));
+                  } else {
+                    showHint(tr("Não foi possível lançar.", "Could not cast."));
+                  }
+                });
+    }
+    for (const std::string& hero : spells.casters(save_, test(), "conjurer", ember::FieldSpells::kForageUnlockLevel)) {
+      sixPack = true;
+      healerRow(hero, "foragerFamiliar.jpg", tr("Familiar Coletor", "Forager Familiar"),
+                who(hero, ember::FieldSpells::kForageTier,
+                    spells.potionRoom(save_, test()) ? tr("traz 1 poção para o grupo", "brings the party 1 potion") : tr("ninguém tem espaço para poções", "nobody has room for potions")),
+                tr("Coletar", "Forage"), "forage", spells.canForage(save_, hero, test()), [&, hero] {
+                  static std::mt19937 rng{std::random_device{}()};
+                  std::uniform_real_distribution<double> unit(0.0, 1.0);
+                  std::string potion, receiver;
+                  if (const std::optional<ember::Json> next = spells.castForage(save_, hero, test(), [&] { return unit(rng); }, &potion, &receiver)) {
+                    save_ = *next;
+                    write();
+                    showHint(en ? std::format("{}'s familiar brought back: {} (to {}).", hero, potion, receiver)
+                                : std::format("O familiar de {} trouxe: {} (para {}).", hero, potion, receiver));
+                  } else {
+                    showHint(tr("Não foi possível lançar.", "Could not cast."));
+                  }
+                });
+    }
+    for (const std::string& hero : spells.casters(save_, test(), "conjurer", ember::FieldSpells::kLinkUnlockLevel)) {
+      sixPack = true;
+      healerRow(hero, "vitalLink.jpg", tr("Elo Vital", "Vital Link"),
+                who(hero, ember::FieldSpells::kLinkTier, tr("reparte o HP do grupo por igual", "shares the party's HP out evenly")), tr("Repartir", "Share"), "link",
+                spells.canLink(save_, hero, test()), [&, hero] {
+                  int percent = 0;
+                  if (const std::optional<ember::Json> next = spells.castLink(save_, hero, test(), &percent)) {
+                    save_ = *next;
+                    write();
+                    showHint(en ? std::format("{} linked the party: everyone at {}% HP.", hero, percent) : std::format("{} ligou o grupo: todos com {}% de HP.", hero, percent));
+                  } else {
+                    showHint(tr("Não foi possível lançar.", "Could not cast."));
+                  }
+                });
+    }
+    for (const std::string& hero : spells.casters(save_, test(), "healer", ember::FieldSpells::kPurifyUnlockLevel)) {
+      sixPack = true;
+      const int sick = spells.afflicted(save_, test());
+      healerRow(hero, "purify.jpg", tr("Purificar", "Purify"),
+                who(hero, ember::FieldSpells::kPurifyTier, en ? std::format("cures disease and poison ({} afflicted)", sick) : std::format("cura doença e veneno ({} afetados)", sick)),
+                tr("Purificar", "Purify"), "purify", spells.canPurify(save_, hero, test()), [&, hero] {
+                  int cured = 0;
+                  if (const std::optional<ember::Json> next = spells.castPurify(save_, hero, test(), &cured)) {
+                    save_ = *next;
+                    write();
+                    showHint(en ? std::format("{} purified {} of the party.", hero, cured) : std::format("{} purificou {} do grupo.", hero, cured));
+                  } else {
+                    showHint(tr("Não foi possível lançar.", "Could not cast."));
+                  }
+                });
+    }
+    for (const std::string& hero : spells.casters(save_, test(), "healer", ember::FieldSpells::kRaiseUnlockLevel)) {
+      sixPack = true;
+      const std::vector<std::string> down = spells.fallen(save_, test());
+      healerRow(hero, "raiseTheFallen.jpg", tr("Erguer o Caído", "Raise the Fallen"),
+                who(hero, ember::FieldSpells::kRaiseTier, down.empty() ? tr("ninguém caído", "nobody fallen") : (en ? std::format("{} back at 25% HP", down.front()) : std::format("{} de volta com 25% do HP", down.front()))),
+                tr("Erguer", "Raise"), "raise", spells.canRaise(save_, hero, test()), [&, hero] {
+                  std::string raised;
+                  if (const std::optional<ember::Json> next = spells.castRaise(save_, hero, test(), &raised)) {
+                    save_ = *next;
+                    write();
+                    showHint(en ? std::format("{} raised {}.", hero, raised) : std::format("{} ergueu {}.", hero, raised));
+                  } else {
+                    showHint(tr("Não foi possível lançar.", "Could not cast."));
+                  }
+                });
+    }
+    // The weapon classes' six of 2026-11-27 (ours, world/FieldSpells; the user: "agora um 6 pack de habilidades de campo para as
+    // outras classes"): the Vanguarda's, the Arqueiro's, the Lanceiro's, each a row cast at once.
+    auto couldNot = [&] { showHint(tr("Não foi possível usar.", "Could not use.")); };
+    for (const std::string& hero : spells.casters(save_, test(), "vanguard", ember::FieldSpells::kMarchUnlockLevel)) {
+      sixPack = true;
+      const int hexes = ember::FieldSpells::marchHexes(spells.levelOf(save_, hero)), active = ember::FieldSpells::marchLeft(save_);
+      const std::string state = active > 0 ? (en ? std::format(" · active: {} hexes", active) : std::format(" · ativa: {} hexes", active)) : std::string();
+      healerRow(hero, "forcedMarch.jpg", tr("Marcha Forçada", "Forced March"),
+                who(hero, ember::FieldSpells::kMarchTier, (en ? std::format("{} hexes at half the time", hexes) : std::format("{} hexes na metade do tempo", hexes))) + state,
+                tr("Marchar", "March"), "march", spells.canMarch(save_, hero), [&, hero] {
+                  if (const std::optional<ember::Json> next = spells.castMarch(save_, hero)) {
+                    save_ = *next;
+                    write();
+                    showHint(en ? std::format("{} set the pace: the next {} hexes take half the time.", hero, ember::FieldSpells::marchLeft(save_))
+                                : std::format("{} puxou a marcha: os próximos {} hexes levam metade do tempo.", hero, ember::FieldSpells::marchLeft(save_)));
+                  } else {
+                    couldNot();
+                  }
+                });
+    }
+    for (const std::string& hero : spells.casters(save_, test(), "vanguard", ember::FieldSpells::kDrillUnlockLevel)) {
+      sixPack = true;
+      const int count = spells.trainees(save_, test());
+      healerRow(hero, "fieldDrill.jpg", tr("Treino de Campo", "Field Drill"),
+                who(hero, ember::FieldSpells::kDrillTier, en ? std::format("3 training steps at once ({} training)", count) : std::format("3 passos de treino de uma vez ({} treinando)", count)),
+                tr("Treinar", "Drill"), "drill", spells.canDrill(save_, hero, test()), [&, hero] {
+                  int trained = 0;
+                  if (const std::optional<ember::Json> next = spells.castDrill(save_, hero, test(), &trained)) {
+                    save_ = *next;
+                    write();
+                    showHint(en ? std::format("{} drilled the party: {} trained.", hero, trained) : std::format("{} treinou o grupo: {} treinaram.", hero, trained));
+                  } else {
+                    couldNot();
+                  }
+                });
+    }
+    for (const std::string& hero : spells.casters(save_, test(), "archer", ember::FieldSpells::kHidesUnlockLevel)) {
+      sixPack = true;
+      const ember::FoodPower p = ember::FieldSpells::hidesPower(spells.levelOf(save_, hero));
+      healerRow(hero, "tanHides.jpg", tr("Curtir Peles", "Tan Hides"), who(hero, ember::FieldSpells::kHidesTier, std::format("{}D{} Gold", p.dice, p.faces)), tr("Curtir", "Tan"), "hides",
+                spells.canHides(save_, hero), [&, hero] {
+                  static std::mt19937 rng{std::random_device{}()};
+                  std::uniform_real_distribution<double> unit(0.0, 1.0);
+                  int gold = 0;
+                  if (const std::optional<ember::Json> next = spells.castHides(save_, hero, [&] { return unit(rng); }, &gold)) {
+                    save_ = *next;
+                    write();
+                    showHint(en ? std::format("{} sold hides: +{} Gold.", hero, gold) : std::format("{} vendeu peles: +{} Gold.", hero, gold));
+                  } else {
+                    couldNot();
+                  }
+                });
+    }
+    for (const std::string& hero : spells.casters(save_, test(), "archer", ember::FieldSpells::kTrailUnlockLevel)) {
+      sixPack = true;
+      const int hexes = ember::FieldSpells::trailHexes(spells.levelOf(save_, hero)), active = ember::FieldSpells::trailLeft(save_);
+      const std::string state = active > 0 ? (en ? std::format(" · active: {} hexes", active) : std::format(" · ativa: {} hexes", active)) : std::string();
+      healerRow(hero, "hiddenTrail.jpg", tr("Trilha Oculta", "Hidden Trail"),
+                who(hero, ember::FieldSpells::kTrailTier, (en ? std::format("{} hexes: road encounters take nothing", hexes) : std::format("{} hexes: encontros de estrada não tiram nada", hexes))) + state,
+                tr("Ocultar", "Hide"), "trail", spells.canTrail(save_, hero), [&, hero] {
+                  if (const std::optional<ember::Json> next = spells.castTrail(save_, hero)) {
+                    save_ = *next;
+                    write();
+                    showHint(en ? std::format("{} found a hidden trail: for {} hexes the road takes nothing from the party.", hero, ember::FieldSpells::trailLeft(save_))
+                                : std::format("{} achou uma trilha oculta: por {} hexes a estrada não tira nada do grupo.", hero, ember::FieldSpells::trailLeft(save_)));
+                  } else {
+                    couldNot();
+                  }
+                });
+    }
+    for (const std::string& hero : spells.casters(save_, test(), "lancer", ember::FieldSpells::kDressUnlockLevel)) {
+      sixPack = true;
+      const int hexes = ember::FieldSpells::dressHexes(spells.levelOf(save_, hero)), active = ember::FieldSpells::dressLeft(save_);
+      const std::string state = active > 0 ? (en ? std::format(" · active: {} hexes", active) : std::format(" · ativos: {} hexes", active)) : std::string();
+      healerRow(hero, "fieldDressing.jpg", tr("Curativos de Campo", "Field Dressing"),
+                who(hero, ember::FieldSpells::kDressTier, (en ? std::format("{} hexes with no road disease", hexes) : std::format("{} hexes sem doença de estrada", hexes))) + state,
+                tr("Tratar", "Dress"), "dress", spells.canDress(save_, hero), [&, hero] {
+                  if (const std::optional<ember::Json> next = spells.castDress(save_, hero)) {
+                    save_ = *next;
+                    write();
+                    showHint(en ? std::format("{} dressed the party's wounds: no road disease for {} hexes.", hero, ember::FieldSpells::dressLeft(save_))
+                                : std::format("{} tratou as feridas do grupo: sem doença de estrada por {} hexes.", hero, ember::FieldSpells::dressLeft(save_)));
+                  } else {
+                    couldNot();
+                  }
+                });
+    }
+    for (const std::string& hero : spells.casters(save_, test(), "lancer", ember::FieldSpells::kShareUnlockLevel)) {
+      sixPack = true;
+      const int tiers = ember::FieldSpells::shareTiers(spells.levelOf(save_, hero)), count = spells.weary(save_, hero, test());
+      healerRow(hero, "shareProvisions.jpg", tr("Partilhar Provisões", "Share Provisions"),
+                who(hero, ember::FieldSpells::kShareTier,
+                    en ? std::format("allies regain 1 use of tier {} ({} spent)", tiers > 1 ? "1 and 2" : "1", count)
+                       : std::format("aliados recuperam 1 uso de tier {} ({} gastaram)", tiers > 1 ? "1 e 2" : "1", count)),
+                tr("Partilhar", "Share"), "share", spells.canShare(save_, hero, test()), [&, hero] {
+                  int rested = 0;
+                  if (const std::optional<ember::Json> next = spells.castShare(save_, hero, test(), &rested)) {
+                    save_ = *next;
+                    write();
+                    showHint(en ? std::format("{} shared a hot meal: {} regained uses.", hero, rested) : std::format("{} partilhou uma refeição quente: {} recuperaram usos.", hero, rested));
+                  } else {
+                    couldNot();
+                  }
+                });
+    }
     for (const std::string& hero : mages) {
       const int level = spells.levelOf(save_, hero), left = spells.usesLeft(save_, hero, ember::FieldSpells::kWarpTier);
       const ImVec2 a = ImGui::GetCursorScreenPos();
@@ -2363,7 +2712,7 @@ class OverworldStage : public Stage {
       ImGui::Dummy({inner, 4});
     }
     if (!mages.empty() && cities.empty()) text(tr("Nenhum outro local visitado.", "No other visited locations."), 12.0f, kMuted);
-    if (healers.empty() && mages.empty() && hunters.empty() && campers.empty() && prayers.empty() && markers.empty() && recallers.empty() &&
+    if (!sixPack && healers.empty() && mages.empty() && hunters.empty() && campers.empty() && prayers.empty() && markers.empty() && recallers.empty() &&
         spells.identifiers(save_, test()).empty())
       text(tr("Nenhum feitiço de campo disponível.", "No field spells available."), 14.0f, kMuted);
     endPanel();
@@ -2566,7 +2915,7 @@ class OverworldStage : public Stage {
     ImFont* ui = uiFont(UiFont::Ui);
     // Grupo ativo e reserva (the user, 2026-10-30: "active party and reserve party, we can switch which members we are going to use to a
     // max of 6"): a click on a hero moves it to the other row; the maps seat the active row (save "partyActive", Overworld::activeParty).
-    kicker("Grupo ativo e reserva", 15.0f);
+    kicker(tr("Grupo ativo e reserva", "Active party & reserve"), 15.0f);
     {
       const std::vector<std::string> reserve = reserveHeroes();
       const ImVec2 a = ImGui::GetCursorScreenPos();
@@ -2590,7 +2939,8 @@ class OverworldStage : public Stage {
         }
       };
       dl->AddText(ui, 14.0f, {a.x + 12, a.y + 10}, kAccent,
-                  std::format("Grupo ativo · {} de {} (entra nos mapas)", heroes.size(), ember::Overworld::kActivePartyMax).c_str());
+                  (uiEnglish() ? std::format("Active party · {} of {} (enters maps)", heroes.size(), ember::Overworld::kActivePartyMax)
+                               : std::format("Grupo ativo · {} de {} (entra nos mapas)", heroes.size(), ember::Overworld::kActivePartyMax)).c_str());
       row(heroes, a.y + 34, "active");
       dl->AddText(ui, 14.0f, {a.x + 12, a.y + 124}, kMuted, tr("Reserva · clique num herói para trocá-lo de fila", "Reserve · click a hero to move them to the other row").c_str());
       row(reserve, a.y + 148, "reserve");
@@ -2613,7 +2963,7 @@ class OverworldStage : public Stage {
       ImGui::SetCursorScreenPos({a.x, a.y + 244});
     }
     // Líder do grupo
-    kicker("Líder do grupo", 15.0f);
+    kicker(tr("Líder do grupo", "Party leader"), 15.0f);
     {
       const ImVec2 a = ImGui::GetCursorScreenPos();
       slot(a, {a.x + inner, a.y + 120});
@@ -2640,7 +2990,7 @@ class OverworldStage : public Stage {
     drawPromotions(heroes, inner);
     drawForms(heroes, inner);  // Garam's form (world/HeroForms.h)
     // Formação inicial: the radius-2 board (rows 3-4-5-4-3), two clicks swap two cells.
-    kicker("Formação inicial", 15.0f);
+    kicker(tr("Formação inicial", "Starting formation"), 15.0f);
     {
       if (formation_.empty()) {
         std::vector<std::string> saved;
@@ -2657,8 +3007,10 @@ class OverworldStage : public Stage {
       const float boardH = 24 + 5 * 76 + 24;
       slot(a, {a.x + inner, a.y + 72 + 52 + boardH});
       dl->AddText(ui, 14.0f, {a.x + 12, a.y + 12}, kMuted,
-                  "A linha de frente começa nas posições mais próximas do inimigo; a retaguarda, nas mais distantes. Clique em duas casas para "
-                  "trocá-las de lugar (vale a casa vazia). Mapas com aberturas perigosas ou posições especiais preservam sua formação própria.",
+                  tr("A linha de frente começa nas posições mais próximas do inimigo; a retaguarda, nas mais distantes. Clique em duas casas para "
+                     "trocá-las de lugar (vale a casa vazia). Mapas com aberturas perigosas ou posições especiais preservam sua formação própria.",
+                     "The front line starts closest to the enemy; the rear, furthest away. Click two cells to swap them (empty cells work too). "
+                     "Maps with dangerous openings or special positions keep their own formation.").c_str(),
                   nullptr, inner - 24);
       if (emberBigButton("##saveformation", tr("SALVAR FORMAÇÃO", "SAVE FORMATION").c_str(), {a.x + 12, a.y + 72}, {180, 44}, true, 13.0f)) {
         // cleanPartyFormation: heroes once each, empty cells kept up to the board's size, trailing empties dropped.
@@ -3011,6 +3363,7 @@ class OverworldStage : public Stage {
   float hintAt_ = -10, now_ = 0;
   std::optional<ember::OverworldEvent> event_;
   std::optional<std::string> open_;  // the location whose mission list is open
+  std::map<std::string, std::string> interludeTitles_;  // Hablock's list: each Interlude map's title (read once from its map file)
   std::optional<MissionEntry> briefing_;
   std::optional<SlotScreen> slots_;
   ember::InnData innData_;
@@ -3043,6 +3396,8 @@ class OverworldStage : public Stage {
   std::function<void()> afterFilm_;
   double previewFilmAt_ = 0;
   bool movementOpen_ = false, questLog_ = false, party_ = false, options_ = false;
+  bool partyOnly_ = false;                  // openPartyOnly: only the Party menu is drawn
+  std::function<void()> partyOnlyDone_;
   menu::OptionsDialog optionsDialog_;  // Opções (EmberMenus.h), shown while options_
   int partyTab_ = 0;
   bool partyScrollEnd_ = false;  // capture "party:end"
@@ -3101,6 +3456,8 @@ class OverworldStage : public Stage {
   mutable float paintedHour_ = 12.0f;
   float shownHour_ = -1;  // a hora da luz na tela (segue o relógio em hourEaseSeconds)
   float lastHourAt_ = 0;
+  float shownUnderPhase_ = -1;  // Submundo: a posição no ciclo próprio mostrada na tela (segue o relógio sem saltos)
+  float lastUnderAt_ = 0;
   float shownRain_ = -1, shownCover_ = 0;  // o clima na tela (segue a previsão em hourEaseSeconds; -1 = ainda não lido)
   float loggedRain_ = -1, loggedCover_ = -1;  // a última previsão escrita no log (uma linha quando ela muda)
   bool measure_ = false;  // --map-ui measure
