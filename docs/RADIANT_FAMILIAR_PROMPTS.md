@@ -12,7 +12,7 @@ CRITICAL CAMERA AND FRAMING — ABSOLUTE PRIORITY: The camera must remain COMPLE
 
 The ENTIRE creature, including the head fins, the whole tail, every leg and every orb, must remain COMPLETELY INSIDE THE FRAME AT ALL TIMES. Leave GENEROUS empty space on all four sides. Nothing may touch or cross the frame boundaries.
 
-Preserve the supplied reference exactly, maintaining the original design, anatomy, proportions, equipment, and visual details without reinterpretation. Use a plain, evenly illuminated light neutral-gray background and matching floor, with clean photorealistic detail. The background keeps exactly the same brightness and color throughout.
+Preserve the supplied reference exactly, maintaining the original design, anatomy, proportions, equipment, and visual details without reinterpretation. Use a plain, solid black background and matching black floor, with clean photorealistic detail. The background keeps exactly the same brightness and color throughout.
 
 Audio: a soft crystalline hum and faint chimes from the orbs. No music, soundtrack, narration, or dialogue.
 
@@ -24,7 +24,7 @@ CRITICAL CAMERA AND FRAMING — ABSOLUTE PRIORITY: The camera must remain COMPLE
 
 The ENTIRE creature, including the head fins, the whole tail, every leg, every orb and the whole burst of light, must remain COMPLETELY INSIDE THE FRAME AT ALL TIMES. Leave GENEROUS empty space on all four sides. Nothing may touch or cross the frame boundaries.
 
-Preserve the supplied reference exactly, maintaining the original design, anatomy, proportions, equipment, and visual details without reinterpretation. Use a plain, evenly illuminated light neutral-gray background and matching floor, with clean photorealistic detail. The background keeps exactly the same brightness and color throughout.
+Preserve the supplied reference exactly, maintaining the original design, anatomy, proportions, equipment, and visual details without reinterpretation. Use a plain, solid black background and matching black floor, with clean photorealistic detail. The background keeps exactly the same brightness and color throughout.
 
 Audio: a rising crystalline charge and a bright sparkling burst. No music, soundtrack, narration, or dialogue.
 
@@ -36,7 +36,7 @@ CRITICAL CAMERA AND FRAMING — ABSOLUTE PRIORITY: The camera must remain COMPLE
 
 The ENTIRE creature, including the head fins, the whole tail, every leg and every orb, must remain COMPLETELY INSIDE THE FRAME AT ALL TIMES. Leave GENEROUS empty space on all four sides. Nothing may touch or cross the frame boundaries.
 
-Preserve the supplied reference exactly, maintaining the original design, anatomy, proportions, equipment, and visual details without reinterpretation. Use a plain, evenly illuminated light neutral-gray background and matching floor, with clean photorealistic detail. The background keeps exactly the same brightness and color throughout.
+Preserve the supplied reference exactly, maintaining the original design, anatomy, proportions, equipment, and visual details without reinterpretation. Use a plain, solid black background and matching black floor, with clean photorealistic detail. The background keeps exactly the same brightness and color throughout.
 
 Audio: a soft airy whoosh and faint chimes. No music, soundtrack, narration, or dialogue.
 
@@ -48,7 +48,7 @@ CRITICAL CAMERA AND FRAMING — ABSOLUTE PRIORITY: The camera must remain COMPLE
 
 The ENTIRE creature, including the head fins, the whole tail, every leg and every orb, must remain COMPLETELY INSIDE THE FRAME AT ALL TIMES. Leave GENEROUS empty space on all four sides. Nothing may touch or cross the frame boundaries.
 
-Preserve the supplied reference exactly, maintaining the original design, anatomy, proportions, equipment, and visual details without reinterpretation. Use a plain, evenly illuminated light neutral-gray background and matching floor, with clean photorealistic detail. The background keeps exactly the same brightness and color throughout.
+Preserve the supplied reference exactly, maintaining the original design, anatomy, proportions, equipment, and visual details without reinterpretation. Use a plain, solid black background and matching black floor, with clean photorealistic detail. The background keeps exactly the same brightness and color throughout.
 
 Audio: a soft airy whoosh and faint chimes. No music, soundtrack, narration, or dialogue.
 
@@ -60,7 +60,7 @@ CRITICAL CAMERA AND FRAMING — ABSOLUTE PRIORITY: The camera must remain COMPLE
 
 The ENTIRE creature, including the head fins, the whole tail, every leg and every orb, must remain COMPLETELY INSIDE THE FRAME AT ALL TIMES, also when it lies on the floor. Leave GENEROUS empty space on all four sides. Nothing may touch or cross the frame boundaries.
 
-Preserve the supplied reference exactly, maintaining the original design, anatomy, proportions, equipment, and visual details without reinterpretation. Use a plain, evenly illuminated light neutral-gray background and matching floor, with clean photorealistic detail. The background keeps exactly the same brightness and color throughout.
+Preserve the supplied reference exactly, maintaining the original design, anatomy, proportions, equipment, and visual details without reinterpretation. Use a plain, solid black background and matching black floor, with clean photorealistic detail. The background keeps exactly the same brightness and color throughout.
 
 Audio: a sharp crystalline crack on the hit, a fading hum and a soft glassy thud as it lands. No music, soundtrack, narration, or dialogue.
 
@@ -72,6 +72,6 @@ CRITICAL CAMERA AND FRAMING — ABSOLUTE PRIORITY: The camera must remain COMPLE
 
 The ENTIRE creature, including the head fins, the whole tail, every leg and every orb, must remain COMPLETELY INSIDE THE FRAME AT ALL TIMES. Leave GENEROUS empty space on all four sides. Nothing may touch or cross the frame boundaries.
 
-Preserve the supplied reference exactly, maintaining the original design, anatomy, proportions, equipment, and visual details without reinterpretation. Use a plain, evenly illuminated light neutral-gray background and matching floor, with clean photorealistic detail. The background keeps exactly the same brightness and color throughout.
+Preserve the supplied reference exactly, maintaining the original design, anatomy, proportions, equipment, and visual details without reinterpretation. Use a plain, solid black background and matching black floor, with clean photorealistic detail. The background keeps exactly the same brightness and color throughout.
 
 Audio: a soft rising chime as it lights up. No music, soundtrack, narration, or dialogue.

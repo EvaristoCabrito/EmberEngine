@@ -264,6 +264,51 @@ WorldMapConfig WorldMapConfig::load(const std::filesystem::path& file, bool unde
   c.caveSpeed = cave.value("speed", c.caveSpeed);
   c.caveGlow = cave.value("glowShare", c.caveGlow);
   c.caveThreshold = cave.value("threshold", c.caveThreshold);
+  // Submundo, o ciclo próprio dos seres vivos ("underCycle"; WorldMapFx.h). Ligado (hours > 0), as LUTs passam a ser as da lista
+  // dele, pela posição no ciclo ("at" 0..1, guardada como hora = at x 24 para o mesmo lutMix).
+  if (const nlohmann::json uc = j.value("underCycle", nlohmann::json::object()); uc.is_object() && !uc.empty()) {
+    c.cycleHours = uc.value("hours", c.cycleHours);
+    c.cycleOffset = uc.value("offset", c.cycleOffset);
+    const nlohmann::json curves = uc.value("curves", nlohmann::json::object());
+    const auto curve = [&](const char* name, std::vector<CurveKey>& into) {
+      into.clear();
+      if (const nlohmann::json list = curves.value(name, nlohmann::json::array()); list.is_array())
+        for (const nlohmann::json& k : list)
+          if (k.is_array() && k.size() >= 2) into.push_back({k[0].get<float>(), k[1].get<float>()});
+      std::sort(into.begin(), into.end(), [](const CurveKey& a, const CurveKey& b) { return a.at < b.at; });
+    };
+    curve("flora", c.floraCurve), curve("fungi", c.fungiCurve), curve("fauna", c.faunaCurve), curve("spores", c.sporeCurve);
+    c.phases.clear();
+    if (const nlohmann::json phases = uc.value("phases", nlohmann::json::array()); phases.is_array())
+      for (const nlohmann::json& k : phases) {
+        if (!k.is_object()) continue;
+        Phase ph;
+        ph.name = k.value("name", std::string());
+        ph.start = k.value("start", ph.start);
+        ph.length = k.value("length", ph.length);
+        ph.fungi = vec3Of(k.value("fungi", nlohmann::json()), ph.fungi);
+        ph.flora = vec3Of(k.value("flora", nlohmann::json()), ph.flora);
+        c.phases.push_back(ph);
+      }
+    std::sort(c.phases.begin(), c.phases.end(), [](const Phase& a, const Phase& b) { return a.start < b.start; });
+    const nlohmann::json fauna = uc.value("fauna", nlohmann::json::object());
+    c.faunaColorA = vec3Of(fauna.value("colorA", nlohmann::json()), c.faunaColorA);
+    c.faunaColorB = vec3Of(fauna.value("colorB", nlohmann::json()), c.faunaColorB);
+    c.faunaStrength = fauna.value("strength", c.faunaStrength);
+    c.faunaAmount = fauna.value("amount", c.faunaAmount);
+    c.faunaBlink = fauna.value("blink", c.faunaBlink);
+    const nlohmann::json sporing = uc.value("sporulation", nlohmann::json::object());
+    c.sporeColor = vec3Of(sporing.value("color", nlohmann::json()), c.sporeColor);
+    c.sporeHaze = sporing.value("haze", c.sporeHaze);
+    c.meetColor = vec3Of(uc.value("fogMeetColor", nlohmann::json()), c.meetColor);
+    c.surfaceBand = uc.value("surfaceBand", c.surfaceBand);
+    if (const nlohmann::json luts = uc.value("lut", nlohmann::json::array()); c.cycleHours > 0.0f && luts.is_array() && !luts.empty()) {
+      c.luts.clear();
+      for (const nlohmann::json& k : luts)
+        if (k.is_object() && k.contains("file")) c.luts.push_back({k.value("at", 0.0f) * 24.0f, k.value("file", std::string())});
+      std::sort(c.luts.begin(), c.luts.end(), [](const LutKey& a, const LutKey& b) { return a.hour < b.hour; });
+    }
+  }
   return c;
 }
 
@@ -649,6 +694,63 @@ WorldMapParams WorldMapFx::underworldLookParams(const WorldMapConfig& c, float h
   p.party = {c.underWaterTint, c.breathe};
   p.moon = {c.sporeScale, c.sporeSpeed, c.sporeSize, c.sporeStrength};
   p.creatures = {c.creatureColor, c.creatureStrength};
+  p.fogShape.x = -1.0f;  // o ciclo próprio desligado (worldmap.hlsl underworldLook: o look como era)
+  return p;
+}
+
+float WorldMapFx::underworldPhase(const WorldMapConfig& c, double totalHours) {
+  if (c.cycleHours <= 0.0f) return 0.0f;
+  double t = std::fmod(totalHours / double(c.cycleHours) + double(c.cycleOffset), 1.0);
+  if (t < 0) t += 1.0;
+  return static_cast<float>(t);
+}
+
+// Uma curva de brilho ao longo do ciclo (cíclica: da última chave volta à primeira), suave entre as chaves.
+float WorldMapFx::curveAt(const std::vector<WorldMapConfig::CurveKey>& curve, float phase, float fallback) {
+  if (curve.empty()) return fallback;
+  if (curve.size() == 1) return curve.front().value;
+  phase = phase - std::floor(phase);
+  const WorldMapConfig::CurveKey* a = &curve.back();
+  const WorldMapConfig::CurveKey* b = &curve.front();
+  float pa = a->at - 1.0f, pb = b->at;
+  for (size_t i = 0; i < curve.size(); ++i) {
+    const float p0 = curve[i].at, p1 = i + 1 < curve.size() ? curve[i + 1].at : curve.front().at + 1.0f;
+    if (phase >= p0 && phase < p1) a = &curve[i], b = &curve[(i + 1) % curve.size()], pa = p0, pb = p1;
+  }
+  const float t = pb > pa ? smooth(std::clamp((phase - pa) / (pb - pa), 0.0f, 1.0f)) : 0.0f;
+  return a->value + (b->value - a->value) * t;
+}
+
+WorldMapParams WorldMapFx::underworldCycleParams(const WorldMapConfig& c, float phase) {
+  WorldMapParams p = underworldLookParams(c, phase * 24.0f);
+  const float fungi = std::clamp(curveAt(c.fungiCurve, phase, 1.0f), 0.0f, 1.0f), flora = std::clamp(curveAt(c.floraCurve, phase, 1.0f), 0.0f, 1.0f);
+  const float fauna = std::clamp(curveAt(c.faunaCurve, phase, 0.0f), 0.0f, 1.0f), spore = std::clamp(curveAt(c.sporeCurve, phase, 0.0f), 0.0f, 1.0f);
+  // As cores das fontes: a de cada fase no seu meio, misturadas suavemente de um meio ao outro (cíclico), sem saltos.
+  glm::vec3 fungiColor = c.fungalColor, floraColor = c.plantColor;
+  if (!c.phases.empty()) {
+    const auto mid = [&](size_t i) { return c.phases[i].start + c.phases[i].length * 0.5f; };
+    const size_t n = c.phases.size();
+    size_t ia = n - 1, ib = 0;
+    float pa = mid(n - 1) - 1.0f, pb = mid(0);
+    for (size_t i = 0; i < n; ++i) {
+      const float p0 = mid(i), p1 = i + 1 < n ? mid(i + 1) : mid(0) + 1.0f;
+      if (phase >= p0 && phase < p1) ia = i, ib = (i + 1) % n, pa = p0, pb = p1;
+    }
+    const float t = pb > pa ? smooth(std::clamp((phase - pa) / (pb - pa), 0.0f, 1.0f)) : 0.0f;
+    fungiColor = c.phases[ia].fungi + (c.phases[ib].fungi - c.phases[ia].fungi) * t;
+    floraColor = c.phases[ia].flora + (c.phases[ib].flora - c.phases[ia].flora) * t;
+  }
+  p.hourMix = {lutMix(c, phase * 24.0f).t, fungi, 1.0f - fungi, spore};
+  p.sun = {fungiColor, c.fungalStrength};
+  p.lightColor = {floraColor, c.plantStrength};
+  // worldmap.hlsl underworldLook, o ciclo próprio: 4 esporação, 5 ciclo, 6 encontro, 8 / 9 fauna, 10 / 11 névoa de caverna.
+  p.fogColor = {c.sporeColor, c.sporeHaze};
+  p.fogShape = {flora, std::clamp(c.faunaAmount, 0.0f, 1.0f), c.faunaBlink, c.surfaceBand};
+  p.lowColor = {c.meetColor, 1.0f};  // w = 1: o ciclo próprio ligado (um executável de antes manda 0: o look como era)
+  p.glowColor = {c.faunaColorA, fauna * c.faunaStrength};
+  p.dark = {c.faunaColorB, 0.0f};
+  p.caveColor = {c.caveColor, c.caveDensity};
+  p.caveShape = {c.caveScale, c.caveSpeed, c.caveGlow, c.caveThreshold};
   return p;
 }
 

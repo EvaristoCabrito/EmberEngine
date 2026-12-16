@@ -64,20 +64,29 @@ Ember and statuses do not transfer (the recruitment design decides those).
 
 The whole chapter as one playable path. The maps are mine to make (the user, 2026-10-25: "eu não tenho mapas de cidade nenhuma, você
 vai criar"); the panorama / ground photos of the city are theirs, later.
-1. `interlude-city` (`content/maps/ember/interlude-city003.json`, `tools/scripts/maps/make_interlude_city.py`; 001 / 002 were the
-   first cuts and stay unused): the walled city, 60 x 45: a battlement ring with towers and two open gates (south: the party's entry;
-   north: the passage out), the ring road, the N-S and E-W avenues crossing at the plaza (fountain, benches, lamps, notice board),
-   NW the market square (stalls, carts, well, forge, storehouses), NE the noble quarter (the Salazar family's house facing its garden
-   and fountain, knight statues, trees, fine houses), SW the poor quarter (stone huts, firewood, troughs), SE the temple (twin spires
-   in an enclosure of temple walls opening west, columns at the mouth, penitent statues, ritual braziers), lamps along the avenues,
-   eight townsfolk as neutrals. `content/interlude/city-plan.json` holds the geography (walls, gates, streets, plaza, districts,
-   landmarks) the present-day Ruins must follow. Opens with `interlude-city-opening` (Isolde walks up the avenue, the two turn to
-   her, three lines). The north gate's passage (floor connector at (29, 2)) marks the map done for the chapter (main.cpp connector
-   branch -> markVisited -> interludeAdvance) and opens the fight with the party inside the north gate (arrivedFrom).
-2. `interlude-placeholder` (`interlude-placeholder003.json`, the same generator): the same city as a rout mission, the party inside
-   the north gate, seven foes on the avenue, the plaza and the temple; opens with `interlude-placeholder-opening` (young Salazar turns,
-   two lines); the turn loop holds until the scene ends; winning completes the chapter (finishCampaignFight -> interludeAdvance ->
-   interludeComplete) and the world map opens on Hablock.
+1. `interlude-city` (`content/maps/ember/interlude-city006.json`, `tools/scripts/maps/make_interlude_city.py`; 001 - 005 were the
+   first cuts, 60 x 45 on the base tile with photographs for houses, and stay unused). The user, 2026-12-11: "add proper tiles and
+   expand the city with actuall walls and not 2D houses". The walled city, 104 x 78: the muralha (the Monastery kit's rampart, open
+   air) with a four-hex gate at each end of the N-S avenue (south: the party's entry; north: the passage out), the ring road, the
+   two avenues crossing at the plaza (the saint's statue, benches, lamps, four trees), the side streets; NW the market (the forge,
+   the tavern, shops and storehouses in the Inn's wall kit, the market square with nine stalls); NE the noble quarter in the
+   Watchtower's stone kit (the Salazar family's house, two rooms, facing its hedged garden; the fine houses on grass; the north
+   gate's guardhouse); SW the poor quarter in the Farmlands' plaster kit (small houses packed close, the south gate's guardhouse);
+   SE the temple in the Monastery kit (nave with pillars, pews, altar, sacristy, a four-hex gate onto a paved forecourt) and the
+   priests' houses. 46 houses, every one built (walls, windows, a door that opens, a wall torch, furniture) and roofed by the game
+   (`roofedRooms`); only 3D pieces (the script stops on a piece the catalogue does not mark 3D). Ground: the set `hablock-city-v01`
+   (`engine/world/GroundAssets.h`): cobbles on the streets, flagstones on the squares and in the stone houses, packed earth in the
+   yards; planks (nave 91) in the timber houses, grass (plains 73) in the gardens and outside the wall. Fifteen townsfolk, each with
+   a look of its own, nobody of the party. `content/interlude/city-plan.json` holds the geography (walls, gates, streets, plaza,
+   districts, landmarks) the present-day Ruins must follow. Opens with `interlude-city-opening` (Isolde walks up the avenue, the two
+   turn to her, three lines). The passage inside the north gate (floor connector at (52, 3)) marks the map done for the chapter
+   (main.cpp connector branch -> markVisited -> interludeAdvance) and opens the fight with the party inside the north gate.
+   Still missing as 3D pieces (none exists; the old map had them as 2D cards, left out): a fountain, a well, carts and a covered
+   wagon, a notice board, the temple's spires, knight statues, troughs, firewood.
+2. `interlude-placeholder` (`interlude-placeholder005.json`, the same generator): the same city as a rout mission, the party inside
+   the north gate, seven foes on the avenue, the plaza and the temple's forecourt; opens with `interlude-placeholder-opening` (young
+   Salazar turns, two lines); the turn loop holds until the scene ends; winning completes the chapter (finishCampaignFight ->
+   interludeAdvance -> interludeComplete) and the world map opens on Hablock.
 Blocking on these maps follows the rule of 2026-10-25: only barricades and architecture walls block; houses and props never.
 A defeat keeps the fight pending ("Tentar de novo" / the briefing again); a save loaded mid-chapter resumes at its pending map.
 

@@ -1,0 +1,1055 @@
+01:53:54 PM piloto TSNC: esperando a vez na fila (heavy_turn, linha do matte)
+01:53:54 PM vez recebida
+01:53:54 PM 1/2 ctest -L Unit (com a correção do heap de upload)
+        Start 110: TsncCommandLineTest.AcceptsCommandsWithoutShortNames
+109/112 Test #110: TsncCommandLineTest.AcceptsCommandsWithoutShortNames ..............................................................   Passed    0.02 sec
+        Start 111: TsncCommandLineTest.AllowsNewOutputFileWithoutPrompt
+110/112 Test #111: TsncCommandLineTest.AllowsNewOutputFileWithoutPrompt ..............................................................   Passed    0.02 sec
+        Start 112: TsncCommandLineTest.OverwriteAllBypassesPrompt
+111/112 Test #112: TsncCommandLineTest.OverwriteAllBypassesPrompt ....................................................................   Passed    0.02 sec
+        Start 113: TsncCommandLineTest.FileOverwriteRejectsNullArguments
+112/112 Test #113: TsncCommandLineTest.FileOverwriteRejectsNullArguments .............................................................   Passed    0.02 sec
+
+64% tests passed, 40 tests failed out of 112
+
+Label Time Summary:
+Unit    = 402.69 sec*proc (112 tests)
+
+Total Test time (real) = 403.55 sec
+
+The following tests FAILED:
+	  9 - TestTsncCompress.CompressUInt8 (Failed)           Unit
+	 10 - TestTsncCompress.CompressFloat32 (Failed)         Unit
+	 11 - TestTsncCompress.EquivalentUInt8AndFloat32InputsProduceEquivalentBundles (Failed) Unit
+	 12 - TestTsncCompress.EquivalentSourceLayoutsProduceEquivalentPackedBundle (Failed) Unit
+	 13 - TestTsncCompress.TwelveSingleChannelInputsMatchFourRgbInputs (Failed) Unit
+	 14 - TestTsncCompress.PartialFinalPackedTextureDecodesZeroPadding (Failed) Unit
+	 15 - TestTsncCompress.BundleHashIncludesSourceOrder (Failed) Unit
+	 17 - TestTsncCompress.LatentInitializationWithMipChainIsDeterministic (Failed) Unit
+	 18 - TestTsncCompress.CompressionSessionCheckpointMatchesFinalOutput (Failed) Unit
+	 19 - TestTsncCompress.CompressionSessionGeluOutputMatchesDefaultQuality (Failed) Unit
+	 20 - BackwardPsoPermutations/TestTsncCompressBackwardPsoPermutation.TrainsWithFiniteGradients/Depth16_Textures2_Relu (Failed) Unit
+	 21 - BackwardPsoPermutations/TestTsncCompressBackwardPsoPermutation.TrainsWithFiniteGradients/Depth16_Textures2_Silu (Failed) Unit
+	 22 - BackwardPsoPermutations/TestTsncCompressBackwardPsoPermutation.TrainsWithFiniteGradients/Depth16_Textures2_Gelu (Failed) Unit
+	 23 - BackwardPsoPermutations/TestTsncCompressBackwardPsoPermutation.TrainsWithFiniteGradients/Depth16_Textures3_Relu (Failed) Unit
+	 24 - BackwardPsoPermutations/TestTsncCompressBackwardPsoPermutation.TrainsWithFiniteGradients/Depth16_Textures3_Silu (Failed) Unit
+	 25 - BackwardPsoPermutations/TestTsncCompressBackwardPsoPermutation.TrainsWithFiniteGradients/Depth16_Textures3_Gelu (Failed) Unit
+	 26 - BackwardPsoPermutations/TestTsncCompressBackwardPsoPermutation.TrainsWithFiniteGradients/Depth16_Textures4_Relu (Failed) Unit
+	 27 - BackwardPsoPermutations/TestTsncCompressBackwardPsoPermutation.TrainsWithFiniteGradients/Depth16_Textures4_Silu (Failed) Unit
+	 28 - BackwardPsoPermutations/TestTsncCompressBackwardPsoPermutation.TrainsWithFiniteGradients/Depth16_Textures4_Gelu (Failed) Unit
+	 29 - BackwardPsoPermutations/TestTsncCompressBackwardPsoPermutation.TrainsWithFiniteGradients/Depth32_Textures2_Relu (Failed) Unit
+	 30 - BackwardPsoPermutations/TestTsncCompressBackwardPsoPermutation.TrainsWithFiniteGradients/Depth32_Textures2_Silu (Failed) Unit
+	 31 - BackwardPsoPermutations/TestTsncCompressBackwardPsoPermutation.TrainsWithFiniteGradients/Depth32_Textures2_Gelu (Failed) Unit
+	 32 - BackwardPsoPermutations/TestTsncCompressBackwardPsoPermutation.TrainsWithFiniteGradients/Depth32_Textures3_Relu (Failed) Unit
+	 33 - BackwardPsoPermutations/TestTsncCompressBackwardPsoPermutation.TrainsWithFiniteGradients/Depth32_Textures3_Silu (Failed) Unit
+	 34 - BackwardPsoPermutations/TestTsncCompressBackwardPsoPermutation.TrainsWithFiniteGradients/Depth32_Textures3_Gelu (Failed) Unit
+	 35 - BackwardPsoPermutations/TestTsncCompressBackwardPsoPermutation.TrainsWithFiniteGradients/Depth32_Textures4_Relu (Failed) Unit
+	 36 - BackwardPsoPermutations/TestTsncCompressBackwardPsoPermutation.TrainsWithFiniteGradients/Depth32_Textures4_Silu (Failed) Unit
+	 37 - BackwardPsoPermutations/TestTsncCompressBackwardPsoPermutation.TrainsWithFiniteGradients/Depth32_Textures4_Gelu (Failed) Unit
+	 38 - BackwardPsoPermutations/TestTsncCompressBackwardPsoPermutation.TrainsWithFiniteGradients/Depth64_Textures2_Relu (Failed) Unit
+	 39 - BackwardPsoPermutations/TestTsncCompressBackwardPsoPermutation.TrainsWithFiniteGradients/Depth64_Textures2_Silu (Failed) Unit
+	 40 - BackwardPsoPermutations/TestTsncCompressBackwardPsoPermutation.TrainsWithFiniteGradients/Depth64_Textures2_Gelu (Failed) Unit
+	 41 - BackwardPsoPermutations/TestTsncCompressBackwardPsoPermutation.TrainsWithFiniteGradients/Depth64_Textures3_Relu (Failed) Unit
+	 42 - BackwardPsoPermutations/TestTsncCompressBackwardPsoPermutation.TrainsWithFiniteGradients/Depth64_Textures3_Silu (Failed) Unit
+	 43 - BackwardPsoPermutations/TestTsncCompressBackwardPsoPermutation.TrainsWithFiniteGradients/Depth64_Textures3_Gelu (Failed) Unit
+	 44 - BackwardPsoPermutations/TestTsncCompressBackwardPsoPermutation.TrainsWithFiniteGradients/Depth64_Textures4_Relu (Failed) Unit
+	 45 - BackwardPsoPermutations/TestTsncCompressBackwardPsoPermutation.TrainsWithFiniteGradients/Depth64_Textures4_Silu (Failed) Unit
+	 46 - BackwardPsoPermutations/TestTsncCompressBackwardPsoPermutation.TrainsWithFiniteGradients/Depth64_Textures4_Gelu (Failed) Unit
+	 59 - EditorDocumentTest.CompressesCheckpointsAndRoundTripsBundle (Failed) Unit
+	 60 - EditorDocumentTest.StepsPausedCompressionAndClearsHistory (Failed) Unit
+	 61 - EditorDocumentTest.SelectivelyCollectsTrainingHistory (Failed) Unit
+Errors while running CTest
+Output from these tests are in: C:/EmberEngineB/scratch/tsnc-piloto/tsnc/_build/Testing/Temporary/LastTest.log
+Use "--rerun-failed --output-on-failure" to re-run the failed cases verbosely.
+02:00:38 PM ctest: 64% tests passed, 40 tests failed out of 112
+02:00:38 PM material 1/10 aerial_asphalt_01: BC7+BC5+BC7 Slow com mips (CPU, 6 threads)
+{"base":{"raw":5592432,"zstd":4502724,"psnr":44.958},"normal":{"raw":5592432,"zstd":5473650,"psnr":48.234},"orm":{"raw":5592432,"zstd":4669024,"psnr":46.067}}
+02:00:47 PM material 1/10 aerial_asphalt_01: tsnc-encoder HIGH (treino na GPU, 10000 passos)
+[failed] Preparing compression  error 0x80000014
+02:00:57 PM   encoder falhou (2147483668)
+02:00:57 PM material 1/10 aerial_asphalt_01: tsnc-encoder LOW (treino na GPU, 10000 passos)
+[failed] Preparing compression  error 0x80000014
+02:01:04 PM   encoder falhou (2147483668)
+02:01:04 PM material 2/10 bark_brown_02: BC7+BC5+BC7 Slow com mips (CPU, 6 threads)
+{"base":{"raw":5592432,"zstd":5146449,"psnr":44.941},"normal":{"raw":5592432,"zstd":5592432,"psnr":42.030},"orm":{"raw":5592432,"zstd":4840357,"psnr":44.303}}
+02:01:14 PM material 2/10 bark_brown_02: tsnc-encoder HIGH (treino na GPU, 10000 passos)
+[failed] Preparing compression  error 0x80000014
+02:01:16 PM   encoder falhou (2147483668)
+02:01:16 PM material 2/10 bark_brown_02: tsnc-encoder LOW (treino na GPU, 10000 passos)
+[failed] Preparing compression  error 0x80000014
+02:01:18 PM   encoder falhou (2147483668)
+02:01:18 PM material 3/10 bricks-076c: BC7+BC5+BC7 Slow com mips (CPU, 6 threads)
+{"base":{"raw":5592432,"zstd":4897839,"psnr":43.694},"normal":{"raw":5592432,"zstd":5592432,"psnr":42.266},"orm":{"raw":5592432,"zstd":4681079,"psnr":46.099}}
+02:01:28 PM material 3/10 bricks-076c: tsnc-encoder HIGH (treino na GPU, 10000 passos)
+[failed] Preparing compression  error 0x80000014
+02:01:30 PM   encoder falhou (2147483668)
+02:01:30 PM material 3/10 bricks-076c: tsnc-encoder LOW (treino na GPU, 10000 passos)
+[failed] Preparing compression  error 0x80000014
+02:01:31 PM   encoder falhou (2147483668)
+02:01:31 PM material 4/10 brown_mud_rocks_01: BC7+BC5+BC7 Slow com mips (CPU, 6 threads)
+{"base":{"raw":5592432,"zstd":5311995,"psnr":40.967},"normal":{"raw":5592432,"zstd":5592432,"psnr":40.517},"orm":{"raw":5592432,"zstd":5252335,"psnr":36.952}}
+02:01:41 PM material 4/10 brown_mud_rocks_01: tsnc-encoder HIGH (treino na GPU, 10000 passos)
+[failed] Preparing compression  error 0x80000014
+02:01:43 PM   encoder falhou (2147483668)
+02:01:43 PM material 4/10 brown_mud_rocks_01: tsnc-encoder LOW (treino na GPU, 10000 passos)
+[failed] Preparing compression  error 0x80000014
+02:01:44 PM   encoder falhou (2147483668)
+02:01:44 PM material 5/10 coast_sand_rocks_02: BC7+BC5+BC7 Slow com mips (CPU, 6 threads)
+{"base":{"raw":5592432,"zstd":4832554,"psnr":47.351},"normal":{"raw":5592432,"zstd":5592432,"psnr":42.352},"orm":{"raw":5592432,"zstd":4691499,"psnr":44.825}}
+02:01:54 PM material 5/10 coast_sand_rocks_02: tsnc-encoder HIGH (treino na GPU, 10000 passos)
+[failed] Preparing compression  error 0x80000014
+02:01:55 PM   encoder falhou (2147483668)
+02:01:55 PM material 5/10 coast_sand_rocks_02: tsnc-encoder LOW (treino na GPU, 10000 passos)
+[failed] Preparing compression  error 0x80000014
+02:01:57 PM   encoder falhou (2147483668)
+02:01:57 PM material 6/10 leather-030: BC7+BC5+BC7 Slow com mips (CPU, 6 threads)
+{"base":{"raw":5592432,"zstd":4116047,"psnr":47.108},"normal":{"raw":5592432,"zstd":5473092,"psnr":46.597},"orm":{"raw":5592432,"zstd":3716720,"psnr":45.344}}
+02:02:06 PM material 6/10 leather-030: tsnc-encoder HIGH (treino na GPU, 10000 passos)
+[failed] Preparing compression  error 0x80000014
+02:02:08 PM   encoder falhou (2147483668)
+02:02:08 PM material 6/10 leather-030: tsnc-encoder LOW (treino na GPU, 10000 passos)
+[failed] Preparing compression  error 0x80000014
+02:02:09 PM   encoder falhou (2147483668)
+02:02:09 PM material 7/10 metal-024: BC7+BC5+BC7 Slow com mips (CPU, 6 threads)
+{"base":{"raw":5592432,"zstd":4134844,"psnr":49.211},"normal":{"raw":5592432,"zstd":3875684,"psnr":55.673},"orm":{"raw":5592432,"zstd":4226041,"psnr":48.182}}
+02:02:17 PM material 7/10 metal-024: tsnc-encoder HIGH (treino na GPU, 10000 passos)
+[failed] Preparing compression  error 0x80000014
+02:02:19 PM   encoder falhou (2147483668)
+02:02:19 PM material 7/10 metal-024: tsnc-encoder LOW (treino na GPU, 10000 passos)
+[failed] Preparing compression  error 0x80000014
+02:02:20 PM   encoder falhou (2147483668)
+02:02:20 PM material 8/10 planks-037a: BC7+BC5+BC7 Slow com mips (CPU, 6 threads)
+{"base":{"raw":5592432,"zstd":4916029,"psnr":44.339},"normal":{"raw":5592432,"zstd":5200766,"psnr":49.185},"orm":{"raw":5592432,"zstd":3988626,"psnr":50.576}}
+02:02:28 PM material 8/10 planks-037a: tsnc-encoder HIGH (treino na GPU, 10000 passos)
+[failed] Preparing compression  error 0x80000014
+02:02:30 PM   encoder falhou (2147483668)
+02:02:30 PM material 8/10 planks-037a: tsnc-encoder LOW (treino na GPU, 10000 passos)
+[failed] Preparing compression  error 0x80000014
+02:02:31 PM   encoder falhou (2147483668)
+02:02:31 PM material 9/10 rock-030: BC7+BC5+BC7 Slow com mips (CPU, 6 threads)
+{"base":{"raw":5592432,"zstd":4791371,"psnr":43.116},"normal":{"raw":5592432,"zstd":5592432,"psnr":35.862},"orm":{"raw":5592432,"zstd":4552686,"psnr":48.238}}
+02:02:41 PM material 9/10 rock-030: tsnc-encoder HIGH (treino na GPU, 10000 passos)
+[failed] Preparing compression  error 0x80000014
+02:02:42 PM   encoder falhou (2147483668)
+02:02:42 PM material 9/10 rock-030: tsnc-encoder LOW (treino na GPU, 10000 passos)
+[failed] Preparing compression  error 0x80000014
+02:02:44 PM   encoder falhou (2147483668)
+02:02:44 PM material 10/10 tiles-083: BC7+BC5+BC7 Slow com mips (CPU, 6 threads)
+{"base":{"raw":5592432,"zstd":4732011,"psnr":43.592},"normal":{"raw":5592432,"zstd":5592432,"psnr":38.972},"orm":{"raw":5592432,"zstd":4688941,"psnr":43.925}}
+02:02:54 PM material 10/10 tiles-083: tsnc-encoder HIGH (treino na GPU, 10000 passos)
+[failed] Preparing compression  error 0x80000014
+02:02:55 PM   encoder falhou (2147483668)
+02:02:55 PM material 10/10 tiles-083: tsnc-encoder LOW (treino na GPU, 10000 passos)
+[failed] Preparing compression  error 0x80000014
+02:02:57 PM   encoder falhou (2147483668)
+02:02:57 PM piloto TSNC: fim
+---- segunda passada (correção do UAV no heap UPLOAD) ----
+02:24:36 PM piloto TSNC: esperando a vez na fila (heavy_turn, linha do matte)
+02:24:37 PM vez recebida
+02:24:37 PM 1/2 ctest -L Unit (com a correção do heap de upload)
+ 86/112 Test  #87: TestTsncShared.Layer1Properties ...................................................................................   Passed    0.03 sec
+        Start  88: TestTsncShared.Layer2Properties
+ 87/112 Test  #88: TestTsncShared.Layer2Properties ...................................................................................   Passed    0.03 sec
+        Start  89: TestTsncShared.LatentSurface0Properties
+ 88/112 Test  #89: TestTsncShared.LatentSurface0Properties ...........................................................................   Passed    0.06 sec
+        Start  90: TestTsncShared.LatentSurface1Properties
+ 89/112 Test  #90: TestTsncShared.LatentSurface1Properties ...........................................................................   Passed    0.05 sec
+        Start  91: TestTsncShared.LatentSurface2Properties
+ 90/112 Test  #91: TestTsncShared.LatentSurface2Properties ...........................................................................   Passed    0.05 sec
+        Start  92: TestTsncShared.LatentSurface3Properties
+ 91/112 Test  #92: TestTsncShared.LatentSurface3Properties ...........................................................................   Passed    0.05 sec
+        Start  93: TestTsncShared.LatentSurface0RectilinearTiles
+ 92/112 Test  #93: TestTsncShared.LatentSurface0RectilinearTiles .....................................................................   Passed    0.04 sec
+        Start  94: TestTsncShared.SerializerUInt8
+ 93/112 Test  #94: TestTsncShared.SerializerUInt8 ....................................................................................   Passed    0.03 sec
+        Start  95: TestTsncShared.SerializerUInt32
+ 94/112 Test  #95: TestTsncShared.SerializerUInt32 ...................................................................................   Passed    0.03 sec
+        Start  96: TestTsncShared.SerializerUInt64
+ 95/112 Test  #96: TestTsncShared.SerializerUInt64 ...................................................................................   Passed    0.03 sec
+        Start  97: TestTsncShared.SerializerFloat32
+ 96/112 Test  #97: TestTsncShared.SerializerFloat32 ..................................................................................   Passed    0.03 sec
+        Start  98: TestTsncShared.SerializerWriteBytes
+ 97/112 Test  #98: TestTsncShared.SerializerWriteBytes ...............................................................................   Passed    0.03 sec
+        Start  99: TestTsncShared.TextureBundleSerializer
+ 98/112 Test  #99: TestTsncShared.TextureBundleSerializer ............................................................................   Passed    0.16 sec
+        Start 100: TestTsncShared.MipPyramidProgressMatchesDefaultGenerator
+ 99/112 Test #100: TestTsncShared.MipPyramidProgressMatchesDefaultGenerator ..........................................................   Passed    0.03 sec
+        Start 101: TsncCliLogger.EstimatesRemainingTime
+100/112 Test #101: TsncCliLogger.EstimatesRemainingTime ..............................................................................   Passed    0.02 sec
+        Start 102: TsncCliLogger.FormatsDurations
+101/112 Test #102: TsncCliLogger.FormatsDurations ....................................................................................   Passed    0.02 sec
+        Start 103: TsncCliLogger.SilentTaskLifecycle
+102/112 Test #103: TsncCliLogger.SilentTaskLifecycle .................................................................................   Passed    0.02 sec
+        Start 104: TsncCliLogger.SilentChecklistLifecycle
+103/112 Test #104: TsncCliLogger.SilentChecklistLifecycle ............................................................................   Passed    0.02 sec
+        Start 105: TsncCommandLineTest.AcceptsTrailingZeroArgumentLongCommand
+104/112 Test #105: TsncCommandLineTest.AcceptsTrailingZeroArgumentLongCommand ........................................................   Passed    0.02 sec
+        Start 106: TsncCommandLineTest.AcceptsTrailingZeroArgumentShortCommand
+105/112 Test #106: TsncCommandLineTest.AcceptsTrailingZeroArgumentShortCommand .......................................................   Passed    0.02 sec
+        Start 107: TsncCommandLineTest.RejectsTrailingCommandWithMissingArgument
+106/112 Test #107: TsncCommandLineTest.RejectsTrailingCommandWithMissingArgument .....................................................   Passed    0.02 sec
+        Start 108: TsncCommandLineTest.RejectsDuplicateShortCommandDefinitions
+107/112 Test #108: TsncCommandLineTest.RejectsDuplicateShortCommandDefinitions .......................................................   Passed    0.02 sec
+        Start 109: TsncCommandLineTest.RejectsDuplicateLongCommandDefinitions
+108/112 Test #109: TsncCommandLineTest.RejectsDuplicateLongCommandDefinitions ........................................................   Passed    0.02 sec
+        Start 110: TsncCommandLineTest.AcceptsCommandsWithoutShortNames
+109/112 Test #110: TsncCommandLineTest.AcceptsCommandsWithoutShortNames ..............................................................   Passed    0.02 sec
+        Start 111: TsncCommandLineTest.AllowsNewOutputFileWithoutPrompt
+110/112 Test #111: TsncCommandLineTest.AllowsNewOutputFileWithoutPrompt ..............................................................   Passed    0.02 sec
+        Start 112: TsncCommandLineTest.OverwriteAllBypassesPrompt
+111/112 Test #112: TsncCommandLineTest.OverwriteAllBypassesPrompt ....................................................................   Passed    0.02 sec
+        Start 113: TsncCommandLineTest.FileOverwriteRejectsNullArguments
+112/112 Test #113: TsncCommandLineTest.FileOverwriteRejectsNullArguments .............................................................   Passed    0.02 sec
+
+100% tests passed out of 112
+
+Label Time Summary:
+Unit    = 360.79 sec*proc (112 tests)
+
+Total Test time (real) = 361.33 sec
+02:30:38 PM ctest: 100% tests passed out of 112
+02:30:38 PM material 1/10 aerial_asphalt_01: tsnc-encoder HIGH (treino na GPU, 10000 passos)
+Compressed C:\EmberEngineB\scratch\tsnc-piloto\fontes\aerial_asphalt_01\base.png [31.405 dB]
+Compressed C:\EmberEngineB\scratch\tsnc-piloto\fontes\aerial_asphalt_01\normal.png [33.310 dB]
+Compressed C:\EmberEngineB\scratch\tsnc-piloto\fontes\aerial_asphalt_01\orm.png [36.698 dB]
+02:42:22 PM   high: 6994297 bytes, zstd 6622378, 704 s; decodificando
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\aerial_asphalt_01\high\decod\tsnc_output_0_mip_0.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\aerial_asphalt_01\high\decod\tsnc_output_1_mip_0.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\aerial_asphalt_01\high\decod\tsnc_output_2_mip_0.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\aerial_asphalt_01\high\decod\tsnc_output_0_mip_1.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\aerial_asphalt_01\high\decod\tsnc_output_1_mip_1.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\aerial_asphalt_01\high\decod\tsnc_output_2_mip_1.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\aerial_asphalt_01\high\decod\tsnc_output_0_mip_2.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\aerial_asphalt_01\high\decod\tsnc_output_1_mip_2.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\aerial_asphalt_01\high\decod\tsnc_output_2_mip_2.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\aerial_asphalt_01\high\decod\tsnc_output_0_mip_3.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\aerial_asphalt_01\high\decod\tsnc_output_1_mip_3.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\aerial_asphalt_01\high\decod\tsnc_output_2_mip_3.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\aerial_asphalt_01\high\decod\tsnc_output_0_mip_4.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\aerial_asphalt_01\high\decod\tsnc_output_1_mip_4.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\aerial_asphalt_01\high\decod\tsnc_output_2_mip_4.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\aerial_asphalt_01\high\decod\tsnc_output_0_mip_5.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\aerial_asphalt_01\high\decod\tsnc_output_1_mip_5.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\aerial_asphalt_01\high\decod\tsnc_output_2_mip_5.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\aerial_asphalt_01\high\decod\tsnc_output_0_mip_6.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\aerial_asphalt_01\high\decod\tsnc_output_1_mip_6.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\aerial_asphalt_01\high\decod\tsnc_output_2_mip_6.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\aerial_asphalt_01\high\decod\tsnc_output_0_mip_7.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\aerial_asphalt_01\high\decod\tsnc_output_1_mip_7.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\aerial_asphalt_01\high\decod\tsnc_output_2_mip_7.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\aerial_asphalt_01\high\decod\tsnc_output_0_mip_8.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\aerial_asphalt_01\high\decod\tsnc_output_1_mip_8.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\aerial_asphalt_01\high\decod\tsnc_output_2_mip_8.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\aerial_asphalt_01\high\decod\tsnc_output_0_mip_9.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\aerial_asphalt_01\high\decod\tsnc_output_1_mip_9.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\aerial_asphalt_01\high\decod\tsnc_output_2_mip_9.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\aerial_asphalt_01\high\decod\tsnc_output_0_mip_10.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\aerial_asphalt_01\high\decod\tsnc_output_1_mip_10.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\aerial_asphalt_01\high\decod\tsnc_output_2_mip_10.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\aerial_asphalt_01\high\decod\tsnc_output_0_mip_11.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\aerial_asphalt_01\high\decod\tsnc_output_1_mip_11.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\aerial_asphalt_01\high\decod\tsnc_output_2_mip_11.png
+02:42:29 PM   high: PSNR {'base': 31.405, 'normal': 32.04, 'orm': 36.698}
+02:42:29 PM material 1/10 aerial_asphalt_01: tsnc-encoder LOW (treino na GPU, 10000 passos)
+Compressed C:\EmberEngineB\scratch\tsnc-piloto\fontes\aerial_asphalt_01\base.png [29.435 dB]
+Compressed C:\EmberEngineB\scratch\tsnc-piloto\fontes\aerial_asphalt_01\normal.png [31.326 dB]
+Compressed C:\EmberEngineB\scratch\tsnc-piloto\fontes\aerial_asphalt_01\orm.png [34.470 dB]
+02:45:58 PM   low: 3715225 bytes, zstd 3405042, 208 s; decodificando
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\aerial_asphalt_01\low\decod\tsnc_output_0_mip_0.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\aerial_asphalt_01\low\decod\tsnc_output_1_mip_0.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\aerial_asphalt_01\low\decod\tsnc_output_2_mip_0.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\aerial_asphalt_01\low\decod\tsnc_output_0_mip_1.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\aerial_asphalt_01\low\decod\tsnc_output_1_mip_1.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\aerial_asphalt_01\low\decod\tsnc_output_2_mip_1.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\aerial_asphalt_01\low\decod\tsnc_output_0_mip_2.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\aerial_asphalt_01\low\decod\tsnc_output_1_mip_2.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\aerial_asphalt_01\low\decod\tsnc_output_2_mip_2.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\aerial_asphalt_01\low\decod\tsnc_output_0_mip_3.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\aerial_asphalt_01\low\decod\tsnc_output_1_mip_3.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\aerial_asphalt_01\low\decod\tsnc_output_2_mip_3.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\aerial_asphalt_01\low\decod\tsnc_output_0_mip_4.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\aerial_asphalt_01\low\decod\tsnc_output_1_mip_4.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\aerial_asphalt_01\low\decod\tsnc_output_2_mip_4.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\aerial_asphalt_01\low\decod\tsnc_output_0_mip_5.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\aerial_asphalt_01\low\decod\tsnc_output_1_mip_5.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\aerial_asphalt_01\low\decod\tsnc_output_2_mip_5.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\aerial_asphalt_01\low\decod\tsnc_output_0_mip_6.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\aerial_asphalt_01\low\decod\tsnc_output_1_mip_6.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\aerial_asphalt_01\low\decod\tsnc_output_2_mip_6.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\aerial_asphalt_01\low\decod\tsnc_output_0_mip_7.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\aerial_asphalt_01\low\decod\tsnc_output_1_mip_7.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\aerial_asphalt_01\low\decod\tsnc_output_2_mip_7.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\aerial_asphalt_01\low\decod\tsnc_output_0_mip_8.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\aerial_asphalt_01\low\decod\tsnc_output_1_mip_8.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\aerial_asphalt_01\low\decod\tsnc_output_2_mip_8.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\aerial_asphalt_01\low\decod\tsnc_output_0_mip_9.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\aerial_asphalt_01\low\decod\tsnc_output_1_mip_9.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\aerial_asphalt_01\low\decod\tsnc_output_2_mip_9.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\aerial_asphalt_01\low\decod\tsnc_output_0_mip_10.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\aerial_asphalt_01\low\decod\tsnc_output_1_mip_10.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\aerial_asphalt_01\low\decod\tsnc_output_2_mip_10.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\aerial_asphalt_01\low\decod\tsnc_output_0_mip_11.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\aerial_asphalt_01\low\decod\tsnc_output_1_mip_11.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\aerial_asphalt_01\low\decod\tsnc_output_2_mip_11.png
+02:46:04 PM   low: PSNR {'base': 29.435, 'normal': 29.89, 'orm': 34.47}
+02:46:04 PM material 2/10 bark_brown_02: tsnc-encoder HIGH (treino na GPU, 10000 passos)
+Compressed C:\EmberEngineB\scratch\tsnc-piloto\fontes\bark_brown_02\base.png [32.451 dB]
+Compressed C:\EmberEngineB\scratch\tsnc-piloto\fontes\bark_brown_02\normal.png [29.025 dB]
+Compressed C:\EmberEngineB\scratch\tsnc-piloto\fontes\bark_brown_02\orm.png [33.506 dB]
+02:57:30 PM   high: 6994297 bytes, zstd 6642331, 686 s; decodificando
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bark_brown_02\high\decod\tsnc_output_0_mip_0.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bark_brown_02\high\decod\tsnc_output_1_mip_0.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bark_brown_02\high\decod\tsnc_output_2_mip_0.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bark_brown_02\high\decod\tsnc_output_0_mip_1.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bark_brown_02\high\decod\tsnc_output_1_mip_1.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bark_brown_02\high\decod\tsnc_output_2_mip_1.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bark_brown_02\high\decod\tsnc_output_0_mip_2.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bark_brown_02\high\decod\tsnc_output_1_mip_2.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bark_brown_02\high\decod\tsnc_output_2_mip_2.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bark_brown_02\high\decod\tsnc_output_0_mip_3.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bark_brown_02\high\decod\tsnc_output_1_mip_3.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bark_brown_02\high\decod\tsnc_output_2_mip_3.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bark_brown_02\high\decod\tsnc_output_0_mip_4.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bark_brown_02\high\decod\tsnc_output_1_mip_4.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bark_brown_02\high\decod\tsnc_output_2_mip_4.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bark_brown_02\high\decod\tsnc_output_0_mip_5.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bark_brown_02\high\decod\tsnc_output_1_mip_5.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bark_brown_02\high\decod\tsnc_output_2_mip_5.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bark_brown_02\high\decod\tsnc_output_0_mip_6.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bark_brown_02\high\decod\tsnc_output_1_mip_6.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bark_brown_02\high\decod\tsnc_output_2_mip_6.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bark_brown_02\high\decod\tsnc_output_0_mip_7.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bark_brown_02\high\decod\tsnc_output_1_mip_7.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bark_brown_02\high\decod\tsnc_output_2_mip_7.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bark_brown_02\high\decod\tsnc_output_0_mip_8.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bark_brown_02\high\decod\tsnc_output_1_mip_8.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bark_brown_02\high\decod\tsnc_output_2_mip_8.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bark_brown_02\high\decod\tsnc_output_0_mip_9.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bark_brown_02\high\decod\tsnc_output_1_mip_9.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bark_brown_02\high\decod\tsnc_output_2_mip_9.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bark_brown_02\high\decod\tsnc_output_0_mip_10.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bark_brown_02\high\decod\tsnc_output_1_mip_10.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bark_brown_02\high\decod\tsnc_output_2_mip_10.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bark_brown_02\high\decod\tsnc_output_0_mip_11.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bark_brown_02\high\decod\tsnc_output_1_mip_11.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bark_brown_02\high\decod\tsnc_output_2_mip_11.png
+02:57:38 PM   high: PSNR {'base': 32.451, 'normal': 28.06, 'orm': 33.506}
+02:57:38 PM material 2/10 bark_brown_02: tsnc-encoder LOW (treino na GPU, 10000 passos)
+Compressed C:\EmberEngineB\scratch\tsnc-piloto\fontes\bark_brown_02\base.png [29.403 dB]
+Compressed C:\EmberEngineB\scratch\tsnc-piloto\fontes\bark_brown_02\normal.png [25.493 dB]
+Compressed C:\EmberEngineB\scratch\tsnc-piloto\fontes\bark_brown_02\orm.png [31.453 dB]
+03:01:08 PM   low: 3715225 bytes, zstd 3530604, 210 s; decodificando
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bark_brown_02\low\decod\tsnc_output_0_mip_0.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bark_brown_02\low\decod\tsnc_output_1_mip_0.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bark_brown_02\low\decod\tsnc_output_2_mip_0.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bark_brown_02\low\decod\tsnc_output_0_mip_1.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bark_brown_02\low\decod\tsnc_output_1_mip_1.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bark_brown_02\low\decod\tsnc_output_2_mip_1.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bark_brown_02\low\decod\tsnc_output_0_mip_2.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bark_brown_02\low\decod\tsnc_output_1_mip_2.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bark_brown_02\low\decod\tsnc_output_2_mip_2.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bark_brown_02\low\decod\tsnc_output_0_mip_3.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bark_brown_02\low\decod\tsnc_output_1_mip_3.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bark_brown_02\low\decod\tsnc_output_2_mip_3.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bark_brown_02\low\decod\tsnc_output_0_mip_4.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bark_brown_02\low\decod\tsnc_output_1_mip_4.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bark_brown_02\low\decod\tsnc_output_2_mip_4.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bark_brown_02\low\decod\tsnc_output_0_mip_5.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bark_brown_02\low\decod\tsnc_output_1_mip_5.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bark_brown_02\low\decod\tsnc_output_2_mip_5.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bark_brown_02\low\decod\tsnc_output_0_mip_6.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bark_brown_02\low\decod\tsnc_output_1_mip_6.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bark_brown_02\low\decod\tsnc_output_2_mip_6.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bark_brown_02\low\decod\tsnc_output_0_mip_7.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bark_brown_02\low\decod\tsnc_output_1_mip_7.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bark_brown_02\low\decod\tsnc_output_2_mip_7.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bark_brown_02\low\decod\tsnc_output_0_mip_8.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bark_brown_02\low\decod\tsnc_output_1_mip_8.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bark_brown_02\low\decod\tsnc_output_2_mip_8.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bark_brown_02\low\decod\tsnc_output_0_mip_9.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bark_brown_02\low\decod\tsnc_output_1_mip_9.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bark_brown_02\low\decod\tsnc_output_2_mip_9.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bark_brown_02\low\decod\tsnc_output_0_mip_10.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bark_brown_02\low\decod\tsnc_output_1_mip_10.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bark_brown_02\low\decod\tsnc_output_2_mip_10.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bark_brown_02\low\decod\tsnc_output_0_mip_11.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bark_brown_02\low\decod\tsnc_output_1_mip_11.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bark_brown_02\low\decod\tsnc_output_2_mip_11.png
+03:01:15 PM   low: PSNR {'base': 29.403, 'normal': 24.415, 'orm': 31.453}
+03:01:15 PM material 3/10 bricks-076c: tsnc-encoder HIGH (treino na GPU, 10000 passos)
+---- retomada depois do reinicio ----
+03:11:20 PM piloto TSNC: esperando a vez na fila (heavy_turn, linha do matte)
+03:11:20 PM vez recebida
+03:11:20 PM material 3/10 bricks-076c: tsnc-encoder HIGH (treino na GPU, 10000 passos)
+Compressed C:\EmberEngineB\scratch\tsnc-piloto\fontes\bricks-076c\base.png [33.674 dB]
+Compressed C:\EmberEngineB\scratch\tsnc-piloto\fontes\bricks-076c\normal.png [29.439 dB]
+Compressed C:\EmberEngineB\scratch\tsnc-piloto\fontes\bricks-076c\orm.png [33.377 dB]
+03:22:52 PM   high: 6994297 bytes, zstd 6652824, 692 s; decodificando
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bricks-076c\high\decod\tsnc_output_0_mip_0.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bricks-076c\high\decod\tsnc_output_1_mip_0.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bricks-076c\high\decod\tsnc_output_2_mip_0.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bricks-076c\high\decod\tsnc_output_0_mip_1.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bricks-076c\high\decod\tsnc_output_1_mip_1.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bricks-076c\high\decod\tsnc_output_2_mip_1.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bricks-076c\high\decod\tsnc_output_0_mip_2.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bricks-076c\high\decod\tsnc_output_1_mip_2.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bricks-076c\high\decod\tsnc_output_2_mip_2.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bricks-076c\high\decod\tsnc_output_0_mip_3.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bricks-076c\high\decod\tsnc_output_1_mip_3.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bricks-076c\high\decod\tsnc_output_2_mip_3.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bricks-076c\high\decod\tsnc_output_0_mip_4.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bricks-076c\high\decod\tsnc_output_1_mip_4.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bricks-076c\high\decod\tsnc_output_2_mip_4.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bricks-076c\high\decod\tsnc_output_0_mip_5.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bricks-076c\high\decod\tsnc_output_1_mip_5.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bricks-076c\high\decod\tsnc_output_2_mip_5.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bricks-076c\high\decod\tsnc_output_0_mip_6.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bricks-076c\high\decod\tsnc_output_1_mip_6.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bricks-076c\high\decod\tsnc_output_2_mip_6.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bricks-076c\high\decod\tsnc_output_0_mip_7.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bricks-076c\high\decod\tsnc_output_1_mip_7.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bricks-076c\high\decod\tsnc_output_2_mip_7.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bricks-076c\high\decod\tsnc_output_0_mip_8.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bricks-076c\high\decod\tsnc_output_1_mip_8.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bricks-076c\high\decod\tsnc_output_2_mip_8.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bricks-076c\high\decod\tsnc_output_0_mip_9.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bricks-076c\high\decod\tsnc_output_1_mip_9.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bricks-076c\high\decod\tsnc_output_2_mip_9.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bricks-076c\high\decod\tsnc_output_0_mip_10.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bricks-076c\high\decod\tsnc_output_1_mip_10.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bricks-076c\high\decod\tsnc_output_2_mip_10.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bricks-076c\high\decod\tsnc_output_0_mip_11.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bricks-076c\high\decod\tsnc_output_1_mip_11.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bricks-076c\high\decod\tsnc_output_2_mip_11.png
+03:23:00 PM   high: PSNR {'base': 33.674, 'normal': 28.234, 'orm': 33.377}
+03:23:00 PM material 3/10 bricks-076c: tsnc-encoder LOW (treino na GPU, 10000 passos)
+Compressed C:\EmberEngineB\scratch\tsnc-piloto\fontes\bricks-076c\base.png [31.262 dB]
+Compressed C:\EmberEngineB\scratch\tsnc-piloto\fontes\bricks-076c\normal.png [26.444 dB]
+Compressed C:\EmberEngineB\scratch\tsnc-piloto\fontes\bricks-076c\orm.png [30.640 dB]
+03:26:29 PM   low: 3715225 bytes, zstd 3537313, 209 s; decodificando
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bricks-076c\low\decod\tsnc_output_0_mip_0.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bricks-076c\low\decod\tsnc_output_1_mip_0.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bricks-076c\low\decod\tsnc_output_2_mip_0.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bricks-076c\low\decod\tsnc_output_0_mip_1.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bricks-076c\low\decod\tsnc_output_1_mip_1.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bricks-076c\low\decod\tsnc_output_2_mip_1.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bricks-076c\low\decod\tsnc_output_0_mip_2.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bricks-076c\low\decod\tsnc_output_1_mip_2.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bricks-076c\low\decod\tsnc_output_2_mip_2.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bricks-076c\low\decod\tsnc_output_0_mip_3.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bricks-076c\low\decod\tsnc_output_1_mip_3.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bricks-076c\low\decod\tsnc_output_2_mip_3.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bricks-076c\low\decod\tsnc_output_0_mip_4.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bricks-076c\low\decod\tsnc_output_1_mip_4.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bricks-076c\low\decod\tsnc_output_2_mip_4.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bricks-076c\low\decod\tsnc_output_0_mip_5.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bricks-076c\low\decod\tsnc_output_1_mip_5.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bricks-076c\low\decod\tsnc_output_2_mip_5.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bricks-076c\low\decod\tsnc_output_0_mip_6.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bricks-076c\low\decod\tsnc_output_1_mip_6.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bricks-076c\low\decod\tsnc_output_2_mip_6.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bricks-076c\low\decod\tsnc_output_0_mip_7.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bricks-076c\low\decod\tsnc_output_1_mip_7.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bricks-076c\low\decod\tsnc_output_2_mip_7.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bricks-076c\low\decod\tsnc_output_0_mip_8.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bricks-076c\low\decod\tsnc_output_1_mip_8.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bricks-076c\low\decod\tsnc_output_2_mip_8.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bricks-076c\low\decod\tsnc_output_0_mip_9.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bricks-076c\low\decod\tsnc_output_1_mip_9.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bricks-076c\low\decod\tsnc_output_2_mip_9.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bricks-076c\low\decod\tsnc_output_0_mip_10.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bricks-076c\low\decod\tsnc_output_1_mip_10.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bricks-076c\low\decod\tsnc_output_2_mip_10.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bricks-076c\low\decod\tsnc_output_0_mip_11.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bricks-076c\low\decod\tsnc_output_1_mip_11.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\bricks-076c\low\decod\tsnc_output_2_mip_11.png
+03:26:35 PM   low: PSNR {'base': 31.262, 'normal': 25.253, 'orm': 30.64}
+03:26:35 PM material 4/10 brown_mud_rocks_01: tsnc-encoder HIGH (treino na GPU, 10000 passos)
+Compressed C:\EmberEngineB\scratch\tsnc-piloto\fontes\brown_mud_rocks_01\base.png [29.476 dB]
+Compressed C:\EmberEngineB\scratch\tsnc-piloto\fontes\brown_mud_rocks_01\normal.png [26.854 dB]
+Compressed C:\EmberEngineB\scratch\tsnc-piloto\fontes\brown_mud_rocks_01\orm.png [28.473 dB]
+03:37:54 PM   high: 6994297 bytes, zstd 6560408, 679 s; decodificando
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\brown_mud_rocks_01\high\decod\tsnc_output_0_mip_0.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\brown_mud_rocks_01\high\decod\tsnc_output_1_mip_0.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\brown_mud_rocks_01\high\decod\tsnc_output_2_mip_0.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\brown_mud_rocks_01\high\decod\tsnc_output_0_mip_1.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\brown_mud_rocks_01\high\decod\tsnc_output_1_mip_1.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\brown_mud_rocks_01\high\decod\tsnc_output_2_mip_1.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\brown_mud_rocks_01\high\decod\tsnc_output_0_mip_2.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\brown_mud_rocks_01\high\decod\tsnc_output_1_mip_2.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\brown_mud_rocks_01\high\decod\tsnc_output_2_mip_2.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\brown_mud_rocks_01\high\decod\tsnc_output_0_mip_3.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\brown_mud_rocks_01\high\decod\tsnc_output_1_mip_3.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\brown_mud_rocks_01\high\decod\tsnc_output_2_mip_3.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\brown_mud_rocks_01\high\decod\tsnc_output_0_mip_4.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\brown_mud_rocks_01\high\decod\tsnc_output_1_mip_4.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\brown_mud_rocks_01\high\decod\tsnc_output_2_mip_4.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\brown_mud_rocks_01\high\decod\tsnc_output_0_mip_5.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\brown_mud_rocks_01\high\decod\tsnc_output_1_mip_5.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\brown_mud_rocks_01\high\decod\tsnc_output_2_mip_5.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\brown_mud_rocks_01\high\decod\tsnc_output_0_mip_6.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\brown_mud_rocks_01\high\decod\tsnc_output_1_mip_6.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\brown_mud_rocks_01\high\decod\tsnc_output_2_mip_6.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\brown_mud_rocks_01\high\decod\tsnc_output_0_mip_7.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\brown_mud_rocks_01\high\decod\tsnc_output_1_mip_7.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\brown_mud_rocks_01\high\decod\tsnc_output_2_mip_7.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\brown_mud_rocks_01\high\decod\tsnc_output_0_mip_8.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\brown_mud_rocks_01\high\decod\tsnc_output_1_mip_8.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\brown_mud_rocks_01\high\decod\tsnc_output_2_mip_8.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\brown_mud_rocks_01\high\decod\tsnc_output_0_mip_9.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\brown_mud_rocks_01\high\decod\tsnc_output_1_mip_9.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\brown_mud_rocks_01\high\decod\tsnc_output_2_mip_9.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\brown_mud_rocks_01\high\decod\tsnc_output_0_mip_10.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\brown_mud_rocks_01\high\decod\tsnc_output_1_mip_10.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\brown_mud_rocks_01\high\decod\tsnc_output_2_mip_10.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\brown_mud_rocks_01\high\decod\tsnc_output_0_mip_11.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\brown_mud_rocks_01\high\decod\tsnc_output_1_mip_11.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\brown_mud_rocks_01\high\decod\tsnc_output_2_mip_11.png
+03:38:02 PM   high: PSNR {'base': 29.476, 'normal': 26.305, 'orm': 28.473}
+03:38:02 PM material 4/10 brown_mud_rocks_01: tsnc-encoder LOW (treino na GPU, 10000 passos)
+Compressed C:\EmberEngineB\scratch\tsnc-piloto\fontes\brown_mud_rocks_01\base.png [27.158 dB]
+Compressed C:\EmberEngineB\scratch\tsnc-piloto\fontes\brown_mud_rocks_01\normal.png [23.415 dB]
+Compressed C:\EmberEngineB\scratch\tsnc-piloto\fontes\brown_mud_rocks_01\orm.png [26.158 dB]
+03:41:33 PM   low: 3715225 bytes, zstd 3505289, 211 s; decodificando
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\brown_mud_rocks_01\low\decod\tsnc_output_0_mip_0.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\brown_mud_rocks_01\low\decod\tsnc_output_1_mip_0.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\brown_mud_rocks_01\low\decod\tsnc_output_2_mip_0.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\brown_mud_rocks_01\low\decod\tsnc_output_0_mip_1.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\brown_mud_rocks_01\low\decod\tsnc_output_1_mip_1.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\brown_mud_rocks_01\low\decod\tsnc_output_2_mip_1.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\brown_mud_rocks_01\low\decod\tsnc_output_0_mip_2.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\brown_mud_rocks_01\low\decod\tsnc_output_1_mip_2.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\brown_mud_rocks_01\low\decod\tsnc_output_2_mip_2.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\brown_mud_rocks_01\low\decod\tsnc_output_0_mip_3.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\brown_mud_rocks_01\low\decod\tsnc_output_1_mip_3.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\brown_mud_rocks_01\low\decod\tsnc_output_2_mip_3.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\brown_mud_rocks_01\low\decod\tsnc_output_0_mip_4.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\brown_mud_rocks_01\low\decod\tsnc_output_1_mip_4.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\brown_mud_rocks_01\low\decod\tsnc_output_2_mip_4.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\brown_mud_rocks_01\low\decod\tsnc_output_0_mip_5.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\brown_mud_rocks_01\low\decod\tsnc_output_1_mip_5.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\brown_mud_rocks_01\low\decod\tsnc_output_2_mip_5.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\brown_mud_rocks_01\low\decod\tsnc_output_0_mip_6.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\brown_mud_rocks_01\low\decod\tsnc_output_1_mip_6.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\brown_mud_rocks_01\low\decod\tsnc_output_2_mip_6.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\brown_mud_rocks_01\low\decod\tsnc_output_0_mip_7.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\brown_mud_rocks_01\low\decod\tsnc_output_1_mip_7.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\brown_mud_rocks_01\low\decod\tsnc_output_2_mip_7.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\brown_mud_rocks_01\low\decod\tsnc_output_0_mip_8.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\brown_mud_rocks_01\low\decod\tsnc_output_1_mip_8.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\brown_mud_rocks_01\low\decod\tsnc_output_2_mip_8.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\brown_mud_rocks_01\low\decod\tsnc_output_0_mip_9.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\brown_mud_rocks_01\low\decod\tsnc_output_1_mip_9.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\brown_mud_rocks_01\low\decod\tsnc_output_2_mip_9.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\brown_mud_rocks_01\low\decod\tsnc_output_0_mip_10.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\brown_mud_rocks_01\low\decod\tsnc_output_1_mip_10.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\brown_mud_rocks_01\low\decod\tsnc_output_2_mip_10.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\brown_mud_rocks_01\low\decod\tsnc_output_0_mip_11.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\brown_mud_rocks_01\low\decod\tsnc_output_1_mip_11.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\brown_mud_rocks_01\low\decod\tsnc_output_2_mip_11.png
+03:41:39 PM   low: PSNR {'base': 27.158, 'normal': 22.855, 'orm': 26.158}
+03:41:39 PM material 5/10 coast_sand_rocks_02: tsnc-encoder HIGH (treino na GPU, 10000 passos)
+Compressed C:\EmberEngineB\scratch\tsnc-piloto\fontes\coast_sand_rocks_02\base.png [36.358 dB]
+Compressed C:\EmberEngineB\scratch\tsnc-piloto\fontes\coast_sand_rocks_02\normal.png [30.833 dB]
+Compressed C:\EmberEngineB\scratch\tsnc-piloto\fontes\coast_sand_rocks_02\orm.png [36.735 dB]
+03:53:04 PM   high: 6994297 bytes, zstd 6623968, 685 s; decodificando
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\coast_sand_rocks_02\high\decod\tsnc_output_0_mip_0.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\coast_sand_rocks_02\high\decod\tsnc_output_1_mip_0.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\coast_sand_rocks_02\high\decod\tsnc_output_2_mip_0.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\coast_sand_rocks_02\high\decod\tsnc_output_0_mip_1.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\coast_sand_rocks_02\high\decod\tsnc_output_1_mip_1.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\coast_sand_rocks_02\high\decod\tsnc_output_2_mip_1.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\coast_sand_rocks_02\high\decod\tsnc_output_0_mip_2.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\coast_sand_rocks_02\high\decod\tsnc_output_1_mip_2.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\coast_sand_rocks_02\high\decod\tsnc_output_2_mip_2.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\coast_sand_rocks_02\high\decod\tsnc_output_0_mip_3.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\coast_sand_rocks_02\high\decod\tsnc_output_1_mip_3.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\coast_sand_rocks_02\high\decod\tsnc_output_2_mip_3.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\coast_sand_rocks_02\high\decod\tsnc_output_0_mip_4.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\coast_sand_rocks_02\high\decod\tsnc_output_1_mip_4.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\coast_sand_rocks_02\high\decod\tsnc_output_2_mip_4.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\coast_sand_rocks_02\high\decod\tsnc_output_0_mip_5.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\coast_sand_rocks_02\high\decod\tsnc_output_1_mip_5.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\coast_sand_rocks_02\high\decod\tsnc_output_2_mip_5.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\coast_sand_rocks_02\high\decod\tsnc_output_0_mip_6.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\coast_sand_rocks_02\high\decod\tsnc_output_1_mip_6.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\coast_sand_rocks_02\high\decod\tsnc_output_2_mip_6.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\coast_sand_rocks_02\high\decod\tsnc_output_0_mip_7.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\coast_sand_rocks_02\high\decod\tsnc_output_1_mip_7.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\coast_sand_rocks_02\high\decod\tsnc_output_2_mip_7.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\coast_sand_rocks_02\high\decod\tsnc_output_0_mip_8.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\coast_sand_rocks_02\high\decod\tsnc_output_1_mip_8.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\coast_sand_rocks_02\high\decod\tsnc_output_2_mip_8.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\coast_sand_rocks_02\high\decod\tsnc_output_0_mip_9.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\coast_sand_rocks_02\high\decod\tsnc_output_1_mip_9.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\coast_sand_rocks_02\high\decod\tsnc_output_2_mip_9.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\coast_sand_rocks_02\high\decod\tsnc_output_0_mip_10.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\coast_sand_rocks_02\high\decod\tsnc_output_1_mip_10.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\coast_sand_rocks_02\high\decod\tsnc_output_2_mip_10.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\coast_sand_rocks_02\high\decod\tsnc_output_0_mip_11.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\coast_sand_rocks_02\high\decod\tsnc_output_1_mip_11.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\coast_sand_rocks_02\high\decod\tsnc_output_2_mip_11.png
+03:53:11 PM   high: PSNR {'base': 36.358, 'normal': 29.989, 'orm': 36.735}
+03:53:11 PM material 5/10 coast_sand_rocks_02: tsnc-encoder LOW (treino na GPU, 10000 passos)
+Compressed C:\EmberEngineB\scratch\tsnc-piloto\fontes\coast_sand_rocks_02\base.png [34.017 dB]
+Compressed C:\EmberEngineB\scratch\tsnc-piloto\fontes\coast_sand_rocks_02\normal.png [26.809 dB]
+Compressed C:\EmberEngineB\scratch\tsnc-piloto\fontes\coast_sand_rocks_02\orm.png [34.134 dB]
+03:56:40 PM   low: 3715225 bytes, zstd 3502220, 209 s; decodificando
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\coast_sand_rocks_02\low\decod\tsnc_output_0_mip_0.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\coast_sand_rocks_02\low\decod\tsnc_output_1_mip_0.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\coast_sand_rocks_02\low\decod\tsnc_output_2_mip_0.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\coast_sand_rocks_02\low\decod\tsnc_output_0_mip_1.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\coast_sand_rocks_02\low\decod\tsnc_output_1_mip_1.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\coast_sand_rocks_02\low\decod\tsnc_output_2_mip_1.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\coast_sand_rocks_02\low\decod\tsnc_output_0_mip_2.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\coast_sand_rocks_02\low\decod\tsnc_output_1_mip_2.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\coast_sand_rocks_02\low\decod\tsnc_output_2_mip_2.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\coast_sand_rocks_02\low\decod\tsnc_output_0_mip_3.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\coast_sand_rocks_02\low\decod\tsnc_output_1_mip_3.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\coast_sand_rocks_02\low\decod\tsnc_output_2_mip_3.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\coast_sand_rocks_02\low\decod\tsnc_output_0_mip_4.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\coast_sand_rocks_02\low\decod\tsnc_output_1_mip_4.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\coast_sand_rocks_02\low\decod\tsnc_output_2_mip_4.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\coast_sand_rocks_02\low\decod\tsnc_output_0_mip_5.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\coast_sand_rocks_02\low\decod\tsnc_output_1_mip_5.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\coast_sand_rocks_02\low\decod\tsnc_output_2_mip_5.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\coast_sand_rocks_02\low\decod\tsnc_output_0_mip_6.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\coast_sand_rocks_02\low\decod\tsnc_output_1_mip_6.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\coast_sand_rocks_02\low\decod\tsnc_output_2_mip_6.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\coast_sand_rocks_02\low\decod\tsnc_output_0_mip_7.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\coast_sand_rocks_02\low\decod\tsnc_output_1_mip_7.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\coast_sand_rocks_02\low\decod\tsnc_output_2_mip_7.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\coast_sand_rocks_02\low\decod\tsnc_output_0_mip_8.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\coast_sand_rocks_02\low\decod\tsnc_output_1_mip_8.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\coast_sand_rocks_02\low\decod\tsnc_output_2_mip_8.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\coast_sand_rocks_02\low\decod\tsnc_output_0_mip_9.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\coast_sand_rocks_02\low\decod\tsnc_output_1_mip_9.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\coast_sand_rocks_02\low\decod\tsnc_output_2_mip_9.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\coast_sand_rocks_02\low\decod\tsnc_output_0_mip_10.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\coast_sand_rocks_02\low\decod\tsnc_output_1_mip_10.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\coast_sand_rocks_02\low\decod\tsnc_output_2_mip_10.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\coast_sand_rocks_02\low\decod\tsnc_output_0_mip_11.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\coast_sand_rocks_02\low\decod\tsnc_output_1_mip_11.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\coast_sand_rocks_02\low\decod\tsnc_output_2_mip_11.png
+03:56:47 PM   low: PSNR {'base': 34.017, 'normal': 25.861, 'orm': 34.134}
+03:56:47 PM material 6/10 leather-030: tsnc-encoder HIGH (treino na GPU, 10000 passos)
+Compressed C:\EmberEngineB\scratch\tsnc-piloto\fontes\leather-030\base.png [36.785 dB]
+Compressed C:\EmberEngineB\scratch\tsnc-piloto\fontes\leather-030\normal.png [31.825 dB]
+Compressed C:\EmberEngineB\scratch\tsnc-piloto\fontes\leather-030\orm.png [29.685 dB]
+04:08:17 PM   high: 6994297 bytes, zstd 6499609, 690 s; decodificando
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\leather-030\high\decod\tsnc_output_0_mip_0.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\leather-030\high\decod\tsnc_output_1_mip_0.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\leather-030\high\decod\tsnc_output_2_mip_0.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\leather-030\high\decod\tsnc_output_0_mip_1.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\leather-030\high\decod\tsnc_output_1_mip_1.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\leather-030\high\decod\tsnc_output_2_mip_1.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\leather-030\high\decod\tsnc_output_0_mip_2.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\leather-030\high\decod\tsnc_output_1_mip_2.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\leather-030\high\decod\tsnc_output_2_mip_2.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\leather-030\high\decod\tsnc_output_0_mip_3.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\leather-030\high\decod\tsnc_output_1_mip_3.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\leather-030\high\decod\tsnc_output_2_mip_3.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\leather-030\high\decod\tsnc_output_0_mip_4.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\leather-030\high\decod\tsnc_output_1_mip_4.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\leather-030\high\decod\tsnc_output_2_mip_4.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\leather-030\high\decod\tsnc_output_0_mip_5.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\leather-030\high\decod\tsnc_output_1_mip_5.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\leather-030\high\decod\tsnc_output_2_mip_5.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\leather-030\high\decod\tsnc_output_0_mip_6.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\leather-030\high\decod\tsnc_output_1_mip_6.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\leather-030\high\decod\tsnc_output_2_mip_6.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\leather-030\high\decod\tsnc_output_0_mip_7.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\leather-030\high\decod\tsnc_output_1_mip_7.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\leather-030\high\decod\tsnc_output_2_mip_7.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\leather-030\high\decod\tsnc_output_0_mip_8.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\leather-030\high\decod\tsnc_output_1_mip_8.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\leather-030\high\decod\tsnc_output_2_mip_8.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\leather-030\high\decod\tsnc_output_0_mip_9.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\leather-030\high\decod\tsnc_output_1_mip_9.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\leather-030\high\decod\tsnc_output_2_mip_9.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\leather-030\high\decod\tsnc_output_0_mip_10.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\leather-030\high\decod\tsnc_output_1_mip_10.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\leather-030\high\decod\tsnc_output_2_mip_10.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\leather-030\high\decod\tsnc_output_0_mip_11.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\leather-030\high\decod\tsnc_output_1_mip_11.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\leather-030\high\decod\tsnc_output_2_mip_11.png
+04:08:24 PM   high: PSNR {'base': 36.785, 'normal': 30.141, 'orm': 29.685}
+04:08:24 PM material 6/10 leather-030: tsnc-encoder LOW (treino na GPU, 10000 passos)
+Compressed C:\EmberEngineB\scratch\tsnc-piloto\fontes\leather-030\base.png [31.301 dB]
+Compressed C:\EmberEngineB\scratch\tsnc-piloto\fontes\leather-030\normal.png [29.654 dB]
+Compressed C:\EmberEngineB\scratch\tsnc-piloto\fontes\leather-030\orm.png [28.680 dB]
+04:11:53 PM   low: 3715225 bytes, zstd 3409484, 209 s; decodificando
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\leather-030\low\decod\tsnc_output_0_mip_0.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\leather-030\low\decod\tsnc_output_1_mip_0.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\leather-030\low\decod\tsnc_output_2_mip_0.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\leather-030\low\decod\tsnc_output_0_mip_1.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\leather-030\low\decod\tsnc_output_1_mip_1.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\leather-030\low\decod\tsnc_output_2_mip_1.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\leather-030\low\decod\tsnc_output_0_mip_2.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\leather-030\low\decod\tsnc_output_1_mip_2.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\leather-030\low\decod\tsnc_output_2_mip_2.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\leather-030\low\decod\tsnc_output_0_mip_3.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\leather-030\low\decod\tsnc_output_1_mip_3.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\leather-030\low\decod\tsnc_output_2_mip_3.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\leather-030\low\decod\tsnc_output_0_mip_4.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\leather-030\low\decod\tsnc_output_1_mip_4.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\leather-030\low\decod\tsnc_output_2_mip_4.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\leather-030\low\decod\tsnc_output_0_mip_5.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\leather-030\low\decod\tsnc_output_1_mip_5.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\leather-030\low\decod\tsnc_output_2_mip_5.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\leather-030\low\decod\tsnc_output_0_mip_6.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\leather-030\low\decod\tsnc_output_1_mip_6.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\leather-030\low\decod\tsnc_output_2_mip_6.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\leather-030\low\decod\tsnc_output_0_mip_7.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\leather-030\low\decod\tsnc_output_1_mip_7.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\leather-030\low\decod\tsnc_output_2_mip_7.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\leather-030\low\decod\tsnc_output_0_mip_8.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\leather-030\low\decod\tsnc_output_1_mip_8.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\leather-030\low\decod\tsnc_output_2_mip_8.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\leather-030\low\decod\tsnc_output_0_mip_9.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\leather-030\low\decod\tsnc_output_1_mip_9.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\leather-030\low\decod\tsnc_output_2_mip_9.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\leather-030\low\decod\tsnc_output_0_mip_10.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\leather-030\low\decod\tsnc_output_1_mip_10.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\leather-030\low\decod\tsnc_output_2_mip_10.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\leather-030\low\decod\tsnc_output_0_mip_11.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\leather-030\low\decod\tsnc_output_1_mip_11.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\leather-030\low\decod\tsnc_output_2_mip_11.png
+04:11:59 PM   low: PSNR {'base': 31.301, 'normal': 27.946, 'orm': 28.68}
+04:11:59 PM material 7/10 metal-024: tsnc-encoder HIGH (treino na GPU, 10000 passos)
+Compressed C:\EmberEngineB\scratch\tsnc-piloto\fontes\metal-024\base.png [40.439 dB]
+Compressed C:\EmberEngineB\scratch\tsnc-piloto\fontes\metal-024\normal.png [38.025 dB]
+Compressed C:\EmberEngineB\scratch\tsnc-piloto\fontes\metal-024\orm.png [37.174 dB]
+04:27:53 PM   high: 6994297 bytes, zstd 6614000, 953 s; decodificando
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\metal-024\high\decod\tsnc_output_0_mip_0.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\metal-024\high\decod\tsnc_output_1_mip_0.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\metal-024\high\decod\tsnc_output_2_mip_0.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\metal-024\high\decod\tsnc_output_0_mip_1.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\metal-024\high\decod\tsnc_output_1_mip_1.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\metal-024\high\decod\tsnc_output_2_mip_1.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\metal-024\high\decod\tsnc_output_0_mip_2.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\metal-024\high\decod\tsnc_output_1_mip_2.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\metal-024\high\decod\tsnc_output_2_mip_2.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\metal-024\high\decod\tsnc_output_0_mip_3.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\metal-024\high\decod\tsnc_output_1_mip_3.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\metal-024\high\decod\tsnc_output_2_mip_3.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\metal-024\high\decod\tsnc_output_0_mip_4.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\metal-024\high\decod\tsnc_output_1_mip_4.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\metal-024\high\decod\tsnc_output_2_mip_4.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\metal-024\high\decod\tsnc_output_0_mip_5.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\metal-024\high\decod\tsnc_output_1_mip_5.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\metal-024\high\decod\tsnc_output_2_mip_5.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\metal-024\high\decod\tsnc_output_0_mip_6.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\metal-024\high\decod\tsnc_output_1_mip_6.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\metal-024\high\decod\tsnc_output_2_mip_6.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\metal-024\high\decod\tsnc_output_0_mip_7.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\metal-024\high\decod\tsnc_output_1_mip_7.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\metal-024\high\decod\tsnc_output_2_mip_7.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\metal-024\high\decod\tsnc_output_0_mip_8.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\metal-024\high\decod\tsnc_output_1_mip_8.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\metal-024\high\decod\tsnc_output_2_mip_8.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\metal-024\high\decod\tsnc_output_0_mip_9.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\metal-024\high\decod\tsnc_output_1_mip_9.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\metal-024\high\decod\tsnc_output_2_mip_9.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\metal-024\high\decod\tsnc_output_0_mip_10.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\metal-024\high\decod\tsnc_output_1_mip_10.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\metal-024\high\decod\tsnc_output_2_mip_10.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\metal-024\high\decod\tsnc_output_0_mip_11.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\metal-024\high\decod\tsnc_output_1_mip_11.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\metal-024\high\decod\tsnc_output_2_mip_11.png
+04:27:59 PM   high: PSNR {'base': 40.439, 'normal': 37.035, 'orm': 37.174}
+04:27:59 PM material 7/10 metal-024: tsnc-encoder LOW (treino na GPU, 10000 passos)
+Compressed C:\EmberEngineB\scratch\tsnc-piloto\fontes\metal-024\base.png [37.378 dB]
+Compressed C:\EmberEngineB\scratch\tsnc-piloto\fontes\metal-024\normal.png [36.838 dB]
+Compressed C:\EmberEngineB\scratch\tsnc-piloto\fontes\metal-024\orm.png [33.389 dB]
+04:33:21 PM   low: 3715225 bytes, zstd 3525235, 321 s; decodificando
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\metal-024\low\decod\tsnc_output_0_mip_0.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\metal-024\low\decod\tsnc_output_1_mip_0.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\metal-024\low\decod\tsnc_output_2_mip_0.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\metal-024\low\decod\tsnc_output_0_mip_1.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\metal-024\low\decod\tsnc_output_1_mip_1.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\metal-024\low\decod\tsnc_output_2_mip_1.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\metal-024\low\decod\tsnc_output_0_mip_2.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\metal-024\low\decod\tsnc_output_1_mip_2.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\metal-024\low\decod\tsnc_output_2_mip_2.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\metal-024\low\decod\tsnc_output_0_mip_3.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\metal-024\low\decod\tsnc_output_1_mip_3.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\metal-024\low\decod\tsnc_output_2_mip_3.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\metal-024\low\decod\tsnc_output_0_mip_4.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\metal-024\low\decod\tsnc_output_1_mip_4.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\metal-024\low\decod\tsnc_output_2_mip_4.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\metal-024\low\decod\tsnc_output_0_mip_5.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\metal-024\low\decod\tsnc_output_1_mip_5.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\metal-024\low\decod\tsnc_output_2_mip_5.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\metal-024\low\decod\tsnc_output_0_mip_6.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\metal-024\low\decod\tsnc_output_1_mip_6.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\metal-024\low\decod\tsnc_output_2_mip_6.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\metal-024\low\decod\tsnc_output_0_mip_7.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\metal-024\low\decod\tsnc_output_1_mip_7.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\metal-024\low\decod\tsnc_output_2_mip_7.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\metal-024\low\decod\tsnc_output_0_mip_8.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\metal-024\low\decod\tsnc_output_1_mip_8.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\metal-024\low\decod\tsnc_output_2_mip_8.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\metal-024\low\decod\tsnc_output_0_mip_9.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\metal-024\low\decod\tsnc_output_1_mip_9.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\metal-024\low\decod\tsnc_output_2_mip_9.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\metal-024\low\decod\tsnc_output_0_mip_10.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\metal-024\low\decod\tsnc_output_1_mip_10.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\metal-024\low\decod\tsnc_output_2_mip_10.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\metal-024\low\decod\tsnc_output_0_mip_11.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\metal-024\low\decod\tsnc_output_1_mip_11.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\metal-024\low\decod\tsnc_output_2_mip_11.png
+04:33:26 PM   low: PSNR {'base': 37.378, 'normal': 36.943, 'orm': 33.389}
+04:33:26 PM material 8/10 planks-037a: tsnc-encoder HIGH (treino na GPU, 10000 passos)
+Compressed C:\EmberEngineB\scratch\tsnc-piloto\fontes\planks-037a\base.png [39.003 dB]
+Compressed C:\EmberEngineB\scratch\tsnc-piloto\fontes\planks-037a\normal.png [34.876 dB]
+Compressed C:\EmberEngineB\scratch\tsnc-piloto\fontes\planks-037a\orm.png [33.229 dB]
+04:45:00 PM   high: 6994297 bytes, zstd 6551340, 694 s; decodificando
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\planks-037a\high\decod\tsnc_output_0_mip_0.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\planks-037a\high\decod\tsnc_output_1_mip_0.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\planks-037a\high\decod\tsnc_output_2_mip_0.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\planks-037a\high\decod\tsnc_output_0_mip_1.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\planks-037a\high\decod\tsnc_output_1_mip_1.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\planks-037a\high\decod\tsnc_output_2_mip_1.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\planks-037a\high\decod\tsnc_output_0_mip_2.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\planks-037a\high\decod\tsnc_output_1_mip_2.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\planks-037a\high\decod\tsnc_output_2_mip_2.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\planks-037a\high\decod\tsnc_output_0_mip_3.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\planks-037a\high\decod\tsnc_output_1_mip_3.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\planks-037a\high\decod\tsnc_output_2_mip_3.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\planks-037a\high\decod\tsnc_output_0_mip_4.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\planks-037a\high\decod\tsnc_output_1_mip_4.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\planks-037a\high\decod\tsnc_output_2_mip_4.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\planks-037a\high\decod\tsnc_output_0_mip_5.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\planks-037a\high\decod\tsnc_output_1_mip_5.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\planks-037a\high\decod\tsnc_output_2_mip_5.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\planks-037a\high\decod\tsnc_output_0_mip_6.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\planks-037a\high\decod\tsnc_output_1_mip_6.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\planks-037a\high\decod\tsnc_output_2_mip_6.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\planks-037a\high\decod\tsnc_output_0_mip_7.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\planks-037a\high\decod\tsnc_output_1_mip_7.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\planks-037a\high\decod\tsnc_output_2_mip_7.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\planks-037a\high\decod\tsnc_output_0_mip_8.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\planks-037a\high\decod\tsnc_output_1_mip_8.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\planks-037a\high\decod\tsnc_output_2_mip_8.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\planks-037a\high\decod\tsnc_output_0_mip_9.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\planks-037a\high\decod\tsnc_output_1_mip_9.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\planks-037a\high\decod\tsnc_output_2_mip_9.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\planks-037a\high\decod\tsnc_output_0_mip_10.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\planks-037a\high\decod\tsnc_output_1_mip_10.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\planks-037a\high\decod\tsnc_output_2_mip_10.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\planks-037a\high\decod\tsnc_output_0_mip_11.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\planks-037a\high\decod\tsnc_output_1_mip_11.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\planks-037a\high\decod\tsnc_output_2_mip_11.png
+04:45:08 PM   high: PSNR {'base': 39.003, 'normal': 34.153, 'orm': 33.229}
+04:45:08 PM material 8/10 planks-037a: tsnc-encoder LOW (treino na GPU, 10000 passos)
+Compressed C:\EmberEngineB\scratch\tsnc-piloto\fontes\planks-037a\base.png [35.767 dB]
+Compressed C:\EmberEngineB\scratch\tsnc-piloto\fontes\planks-037a\normal.png [32.872 dB]
+Compressed C:\EmberEngineB\scratch\tsnc-piloto\fontes\planks-037a\orm.png [31.869 dB]
+04:51:19 PM   low: 3715225 bytes, zstd 3464243, 371 s; decodificando
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\planks-037a\low\decod\tsnc_output_0_mip_0.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\planks-037a\low\decod\tsnc_output_1_mip_0.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\planks-037a\low\decod\tsnc_output_2_mip_0.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\planks-037a\low\decod\tsnc_output_0_mip_1.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\planks-037a\low\decod\tsnc_output_1_mip_1.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\planks-037a\low\decod\tsnc_output_2_mip_1.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\planks-037a\low\decod\tsnc_output_0_mip_2.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\planks-037a\low\decod\tsnc_output_1_mip_2.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\planks-037a\low\decod\tsnc_output_2_mip_2.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\planks-037a\low\decod\tsnc_output_0_mip_3.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\planks-037a\low\decod\tsnc_output_1_mip_3.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\planks-037a\low\decod\tsnc_output_2_mip_3.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\planks-037a\low\decod\tsnc_output_0_mip_4.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\planks-037a\low\decod\tsnc_output_1_mip_4.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\planks-037a\low\decod\tsnc_output_2_mip_4.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\planks-037a\low\decod\tsnc_output_0_mip_5.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\planks-037a\low\decod\tsnc_output_1_mip_5.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\planks-037a\low\decod\tsnc_output_2_mip_5.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\planks-037a\low\decod\tsnc_output_0_mip_6.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\planks-037a\low\decod\tsnc_output_1_mip_6.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\planks-037a\low\decod\tsnc_output_2_mip_6.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\planks-037a\low\decod\tsnc_output_0_mip_7.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\planks-037a\low\decod\tsnc_output_1_mip_7.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\planks-037a\low\decod\tsnc_output_2_mip_7.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\planks-037a\low\decod\tsnc_output_0_mip_8.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\planks-037a\low\decod\tsnc_output_1_mip_8.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\planks-037a\low\decod\tsnc_output_2_mip_8.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\planks-037a\low\decod\tsnc_output_0_mip_9.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\planks-037a\low\decod\tsnc_output_1_mip_9.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\planks-037a\low\decod\tsnc_output_2_mip_9.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\planks-037a\low\decod\tsnc_output_0_mip_10.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\planks-037a\low\decod\tsnc_output_1_mip_10.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\planks-037a\low\decod\tsnc_output_2_mip_10.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\planks-037a\low\decod\tsnc_output_0_mip_11.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\planks-037a\low\decod\tsnc_output_1_mip_11.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\planks-037a\low\decod\tsnc_output_2_mip_11.png
+04:51:25 PM   low: PSNR {'base': 35.767, 'normal': 32.216, 'orm': 31.869}
+04:51:25 PM material 9/10 rock-030: tsnc-encoder HIGH (treino na GPU, 10000 passos)
+Compressed C:\EmberEngineB\scratch\tsnc-piloto\fontes\rock-030\base.png [31.313 dB]
+Compressed C:\EmberEngineB\scratch\tsnc-piloto\fontes\rock-030\normal.png [23.553 dB]
+Compressed C:\EmberEngineB\scratch\tsnc-piloto\fontes\rock-030\orm.png [35.879 dB]
+05:07:40 PM   high: 6994297 bytes, zstd 6642013, 975 s; decodificando
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\rock-030\high\decod\tsnc_output_0_mip_0.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\rock-030\high\decod\tsnc_output_1_mip_0.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\rock-030\high\decod\tsnc_output_2_mip_0.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\rock-030\high\decod\tsnc_output_0_mip_1.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\rock-030\high\decod\tsnc_output_1_mip_1.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\rock-030\high\decod\tsnc_output_2_mip_1.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\rock-030\high\decod\tsnc_output_0_mip_2.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\rock-030\high\decod\tsnc_output_1_mip_2.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\rock-030\high\decod\tsnc_output_2_mip_2.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\rock-030\high\decod\tsnc_output_0_mip_3.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\rock-030\high\decod\tsnc_output_1_mip_3.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\rock-030\high\decod\tsnc_output_2_mip_3.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\rock-030\high\decod\tsnc_output_0_mip_4.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\rock-030\high\decod\tsnc_output_1_mip_4.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\rock-030\high\decod\tsnc_output_2_mip_4.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\rock-030\high\decod\tsnc_output_0_mip_5.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\rock-030\high\decod\tsnc_output_1_mip_5.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\rock-030\high\decod\tsnc_output_2_mip_5.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\rock-030\high\decod\tsnc_output_0_mip_6.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\rock-030\high\decod\tsnc_output_1_mip_6.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\rock-030\high\decod\tsnc_output_2_mip_6.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\rock-030\high\decod\tsnc_output_0_mip_7.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\rock-030\high\decod\tsnc_output_1_mip_7.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\rock-030\high\decod\tsnc_output_2_mip_7.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\rock-030\high\decod\tsnc_output_0_mip_8.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\rock-030\high\decod\tsnc_output_1_mip_8.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\rock-030\high\decod\tsnc_output_2_mip_8.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\rock-030\high\decod\tsnc_output_0_mip_9.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\rock-030\high\decod\tsnc_output_1_mip_9.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\rock-030\high\decod\tsnc_output_2_mip_9.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\rock-030\high\decod\tsnc_output_0_mip_10.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\rock-030\high\decod\tsnc_output_1_mip_10.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\rock-030\high\decod\tsnc_output_2_mip_10.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\rock-030\high\decod\tsnc_output_0_mip_11.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\rock-030\high\decod\tsnc_output_1_mip_11.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\rock-030\high\decod\tsnc_output_2_mip_11.png
+05:07:47 PM   high: PSNR {'base': 31.313, 'normal': 22.444, 'orm': 35.879}
+05:07:47 PM material 9/10 rock-030: tsnc-encoder LOW (treino na GPU, 10000 passos)
+Compressed C:\EmberEngineB\scratch\tsnc-piloto\fontes\rock-030\base.png [26.846 dB]
+Compressed C:\EmberEngineB\scratch\tsnc-piloto\fontes\rock-030\normal.png [21.163 dB]
+Compressed C:\EmberEngineB\scratch\tsnc-piloto\fontes\rock-030\orm.png [32.909 dB]
+05:11:24 PM   low: 3715225 bytes, zstd 3569897, 216 s; decodificando
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\rock-030\low\decod\tsnc_output_0_mip_0.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\rock-030\low\decod\tsnc_output_1_mip_0.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\rock-030\low\decod\tsnc_output_2_mip_0.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\rock-030\low\decod\tsnc_output_0_mip_1.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\rock-030\low\decod\tsnc_output_1_mip_1.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\rock-030\low\decod\tsnc_output_2_mip_1.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\rock-030\low\decod\tsnc_output_0_mip_2.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\rock-030\low\decod\tsnc_output_1_mip_2.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\rock-030\low\decod\tsnc_output_2_mip_2.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\rock-030\low\decod\tsnc_output_0_mip_3.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\rock-030\low\decod\tsnc_output_1_mip_3.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\rock-030\low\decod\tsnc_output_2_mip_3.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\rock-030\low\decod\tsnc_output_0_mip_4.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\rock-030\low\decod\tsnc_output_1_mip_4.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\rock-030\low\decod\tsnc_output_2_mip_4.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\rock-030\low\decod\tsnc_output_0_mip_5.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\rock-030\low\decod\tsnc_output_1_mip_5.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\rock-030\low\decod\tsnc_output_2_mip_5.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\rock-030\low\decod\tsnc_output_0_mip_6.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\rock-030\low\decod\tsnc_output_1_mip_6.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\rock-030\low\decod\tsnc_output_2_mip_6.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\rock-030\low\decod\tsnc_output_0_mip_7.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\rock-030\low\decod\tsnc_output_1_mip_7.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\rock-030\low\decod\tsnc_output_2_mip_7.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\rock-030\low\decod\tsnc_output_0_mip_8.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\rock-030\low\decod\tsnc_output_1_mip_8.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\rock-030\low\decod\tsnc_output_2_mip_8.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\rock-030\low\decod\tsnc_output_0_mip_9.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\rock-030\low\decod\tsnc_output_1_mip_9.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\rock-030\low\decod\tsnc_output_2_mip_9.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\rock-030\low\decod\tsnc_output_0_mip_10.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\rock-030\low\decod\tsnc_output_1_mip_10.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\rock-030\low\decod\tsnc_output_2_mip_10.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\rock-030\low\decod\tsnc_output_0_mip_11.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\rock-030\low\decod\tsnc_output_1_mip_11.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\rock-030\low\decod\tsnc_output_2_mip_11.png
+05:11:30 PM   low: PSNR {'base': 26.846, 'normal': 20.012, 'orm': 32.909}
+05:11:30 PM material 10/10 tiles-083: tsnc-encoder HIGH (treino na GPU, 10000 passos)
+Compressed C:\EmberEngineB\scratch\tsnc-piloto\fontes\tiles-083\base.png [32.682 dB]
+Compressed C:\EmberEngineB\scratch\tsnc-piloto\fontes\tiles-083\normal.png [26.979 dB]
+Compressed C:\EmberEngineB\scratch\tsnc-piloto\fontes\tiles-083\orm.png [31.558 dB]
+05:23:24 PM   high: 6994297 bytes, zstd 6705347, 714 s; decodificando
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\tiles-083\high\decod\tsnc_output_0_mip_0.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\tiles-083\high\decod\tsnc_output_1_mip_0.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\tiles-083\high\decod\tsnc_output_2_mip_0.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\tiles-083\high\decod\tsnc_output_0_mip_1.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\tiles-083\high\decod\tsnc_output_1_mip_1.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\tiles-083\high\decod\tsnc_output_2_mip_1.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\tiles-083\high\decod\tsnc_output_0_mip_2.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\tiles-083\high\decod\tsnc_output_1_mip_2.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\tiles-083\high\decod\tsnc_output_2_mip_2.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\tiles-083\high\decod\tsnc_output_0_mip_3.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\tiles-083\high\decod\tsnc_output_1_mip_3.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\tiles-083\high\decod\tsnc_output_2_mip_3.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\tiles-083\high\decod\tsnc_output_0_mip_4.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\tiles-083\high\decod\tsnc_output_1_mip_4.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\tiles-083\high\decod\tsnc_output_2_mip_4.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\tiles-083\high\decod\tsnc_output_0_mip_5.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\tiles-083\high\decod\tsnc_output_1_mip_5.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\tiles-083\high\decod\tsnc_output_2_mip_5.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\tiles-083\high\decod\tsnc_output_0_mip_6.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\tiles-083\high\decod\tsnc_output_1_mip_6.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\tiles-083\high\decod\tsnc_output_2_mip_6.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\tiles-083\high\decod\tsnc_output_0_mip_7.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\tiles-083\high\decod\tsnc_output_1_mip_7.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\tiles-083\high\decod\tsnc_output_2_mip_7.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\tiles-083\high\decod\tsnc_output_0_mip_8.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\tiles-083\high\decod\tsnc_output_1_mip_8.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\tiles-083\high\decod\tsnc_output_2_mip_8.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\tiles-083\high\decod\tsnc_output_0_mip_9.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\tiles-083\high\decod\tsnc_output_1_mip_9.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\tiles-083\high\decod\tsnc_output_2_mip_9.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\tiles-083\high\decod\tsnc_output_0_mip_10.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\tiles-083\high\decod\tsnc_output_1_mip_10.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\tiles-083\high\decod\tsnc_output_2_mip_10.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\tiles-083\high\decod\tsnc_output_0_mip_11.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\tiles-083\high\decod\tsnc_output_1_mip_11.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\tiles-083\high\decod\tsnc_output_2_mip_11.png
+05:23:31 PM   high: PSNR {'base': 32.682, 'normal': 25.806, 'orm': 31.558}
+05:23:31 PM material 10/10 tiles-083: tsnc-encoder LOW (treino na GPU, 10000 passos)
+Compressed C:\EmberEngineB\scratch\tsnc-piloto\fontes\tiles-083\base.png [30.549 dB]
+Compressed C:\EmberEngineB\scratch\tsnc-piloto\fontes\tiles-083\normal.png [23.382 dB]
+Compressed C:\EmberEngineB\scratch\tsnc-piloto\fontes\tiles-083\orm.png [30.046 dB]
+05:27:11 PM   low: 3715225 bytes, zstd 3575933, 219 s; decodificando
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\tiles-083\low\decod\tsnc_output_0_mip_0.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\tiles-083\low\decod\tsnc_output_1_mip_0.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\tiles-083\low\decod\tsnc_output_2_mip_0.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\tiles-083\low\decod\tsnc_output_0_mip_1.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\tiles-083\low\decod\tsnc_output_1_mip_1.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\tiles-083\low\decod\tsnc_output_2_mip_1.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\tiles-083\low\decod\tsnc_output_0_mip_2.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\tiles-083\low\decod\tsnc_output_1_mip_2.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\tiles-083\low\decod\tsnc_output_2_mip_2.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\tiles-083\low\decod\tsnc_output_0_mip_3.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\tiles-083\low\decod\tsnc_output_1_mip_3.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\tiles-083\low\decod\tsnc_output_2_mip_3.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\tiles-083\low\decod\tsnc_output_0_mip_4.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\tiles-083\low\decod\tsnc_output_1_mip_4.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\tiles-083\low\decod\tsnc_output_2_mip_4.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\tiles-083\low\decod\tsnc_output_0_mip_5.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\tiles-083\low\decod\tsnc_output_1_mip_5.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\tiles-083\low\decod\tsnc_output_2_mip_5.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\tiles-083\low\decod\tsnc_output_0_mip_6.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\tiles-083\low\decod\tsnc_output_1_mip_6.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\tiles-083\low\decod\tsnc_output_2_mip_6.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\tiles-083\low\decod\tsnc_output_0_mip_7.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\tiles-083\low\decod\tsnc_output_1_mip_7.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\tiles-083\low\decod\tsnc_output_2_mip_7.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\tiles-083\low\decod\tsnc_output_0_mip_8.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\tiles-083\low\decod\tsnc_output_1_mip_8.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\tiles-083\low\decod\tsnc_output_2_mip_8.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\tiles-083\low\decod\tsnc_output_0_mip_9.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\tiles-083\low\decod\tsnc_output_1_mip_9.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\tiles-083\low\decod\tsnc_output_2_mip_9.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\tiles-083\low\decod\tsnc_output_0_mip_10.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\tiles-083\low\decod\tsnc_output_1_mip_10.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\tiles-083\low\decod\tsnc_output_2_mip_10.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\tiles-083\low\decod\tsnc_output_0_mip_11.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\tiles-083\low\decod\tsnc_output_1_mip_11.png
+    [ok] C:\EmberEngineB\scratch\tsnc-piloto\saida\tiles-083\low\decod\tsnc_output_2_mip_11.png
+05:27:17 PM   low: PSNR {'base': 30.549, 'normal': 22.086, 'orm': 30.046}
+05:27:17 PM piloto TSNC: fim

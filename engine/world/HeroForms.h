@@ -17,7 +17,11 @@ struct BattleUnit;
 struct HeroForm {
   std::string id, name, nameEn, art;  // art: the catalog key drawn in this form ("" = the hero's own)
   int hpPct = 0, atkPct = 0, defPct = 0, mov = 0;  // over the class's stats at every level; mov: hexes more
+  int bodySize = 0;  // occupied hexes; 0 keeps the class's body size
   int guardPct = 100;  // his guards' share (Firmar o Pé, Cerrar Fileiras, Assumir o Peso) x this %
+  // "items": false = no items in this form (the user, 2026-12-04: "Garam's Full Wolf and Red Wolf forms. cant use itens, so their hot
+  // bar will be diferent, no itens automaticaly in there, just skills")
+  bool items = true;
   std::string about, aboutEn;  // the Party screen's line
 };
 
@@ -42,6 +46,8 @@ std::string heroFormTonight(std::string_view hero, std::string_view chosen, std:
 void applyHeroForm(BattleUnit& u, std::string_view form);
 // The unit's form's guard share (100 = the class's own).
 int heroFormGuardPct(const BattleUnit& u);
+// Whether the unit's form may use items (potions): false in Garam's wolf forms; true for every unit without a form.
+bool heroFormUsesItems(const BattleUnit& u);
 // Transformar in a fight: the form it goes to from the one it is in (the next of the choices), "" when it may not change (a form the
 // moon forced, or a hero with fewer than two choices).
 std::string nextHeroForm(const BattleUnit& u);

@@ -38,8 +38,11 @@ class AudioMixer {
   // --- music (audio.ts playTheme / playFile / playMenuMusic / stopMusic / pauseMusic / resumeMusic) ---
   // Plays `file` (under game/MUSIC) at `base` x the music volume, silencing every other track; the same file again is
   // left playing. A track not heard before starts at its beginning; one heard before carries on where it stopped.
-  void playMusic(const std::string& file, float base);
+  // `loop` false: the track plays once (a playlist's); `fromStart`: a track heard before starts again from its beginning.
+  void playMusic(const std::string& file, float base, bool loop = true, bool fromStart = false);
   void stopMusic();    // every track stops (keeps its place)
+  // The current track played once (loop false) has been heard to its very end.
+  bool musicFinished() const;
   bool musicPlaying() const { return !current_.empty() && !paused_; }
   const std::string& currentMusic() const { return current_; }
 

@@ -13,7 +13,8 @@
 //   Curar Doença     a pale teal shaft; the sickness drawn out of the body as dark motes; a clean ring spreading wide;
 //   Criar Comida e Água  a cool shaft on each fed ally, bread-gold and water-blue motes spiralling into it;
 //   Poção            no shaft: a burst at the chest, bubbles rising, a splash ring (red-orange heals, green cures,
-//                    blue restores spells).
+//                    blue restores spells); 28 bubbles held about 1.7 s, so it reads from the battle's distance (the user,
+//                    2026-12-07: "parece que não tem efeito para uso de poções": 12 small ones, gone within a second).
 // The light lands on `impact` (the rules apply the heal then); it begins leadIn() before. Drawn with the Holy material
 // (shaders/vfx.hlsl) over the scene; everything here is world space (y up), metres.
 

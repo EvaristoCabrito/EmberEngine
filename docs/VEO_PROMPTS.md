@@ -1,5 +1,187 @@
 # Veo prompts for character sprites
 
+## RULES FOR LIFE — read first, they win over everything below (the user, 2026-11-28: "RULES FOR LIFE !!! SAVE IT ALL")
+
+Learned the hard way on the Carnivorous Plant's attack and poison (an hour of rewrites, about 10,000 credits burned):
+
+0. **NEVER CHANGE THE ORIGINAL ACTION OF ANY PROMPT OR SCENE** (the user, 2026-11-30, pasted ~150 times: "NEVER CHANGE THE ACTION OF
+   ANY PROMPT OR SCENE NEVER NEVER NEVR"). His action sentences are kept word for word in every new prompt built from them (the wolves'
+   Claw Attack and Bite paragraphs: right front paw, as written); only a duration or a colour he names changes. Never call a video bad
+   from a number: look at the frames side by side first (`frame_zero_check.py` writes the picture).
+0b. **EVERY CAST IS GATHER AND RELEASE, INSIDE THE PICTURE** (the user, 2026-11-30: "stop making these animations where they cast
+   something outside of the frame, its gather and release always i hate these effects getting cut in the middle"): the power gathers
+   at its source (hands, staff orb, muzzle) and is released right there in a burst that flares and fades around the caster; never a
+   beam, blast or projectile travelling away out of the picture. Why: "like this i can thrown whatever i want in 3D it doesnt matter,
+   if you do that shit bolt garbage i cant do anything else of that animation but a shit bolt spell": one gather-and-release cast
+   serves every spell, because the game's 3D effects do the throwing; a baked bolt ties the animation to one spell.
+   **Specials too, and nothing is shot at all, not even inside the picture** (the user, 2026-12-09, Aldric's special attack: "avoid
+   making prompts where their spells shoot anything at all it makes them non usable for most cases"): no bolt, beam, wave, slash or energy
+   flying off; the energy bursts right there around its source and fades on it. Written positively ("bursts right there around the
+   spearhead and fades on it"), never a "no lightning / no bolts / nothing leaves" line: naming it draws it.
+1. **A fix changes only what he names.** He pastes his prompt and points at one thing ("eu só queria NO CLAW"): take HIS text, change
+   only those words, give it back whole, in a code block (the chat reflows plain text: "mudou totalmente a formatação e palavras").
+   Never rewrite the action, never swap the template, never vary the wording between tries ("você já estragou o modelo para sempre, ele
+   tá tão confuso com tantas descrições variadas").
+2. **His format, never deviate** ("ESSE É O FORMATO, NUNCA DESVIAR DO FORMATO"): `<Move> — <N> seconds: <action>. One single <move>, with
+   no additional movements.` / the `CRITICAL CAMERA AND FRAMING — ABSOLUTE PRIORITY` block word for word / `The ENTIRE <unit>, including
+   ..., must remain COMPLETELY INSIDE THE FRAME AT ALL TIMES ... Nothing may touch or cross the frame boundaries.` / `Preserve its exact
+   design ... Plain, solid BLACK background with a matching black floor. Fixed studio lighting.` / `Audio: ... only. No music
+   or voices.` (the PROMPT FORMAT section below).
+3. **ONE MOVE PER VIDEO, from 2026-11-29 on** (the user: "all moves need to be separated from now on or else they dont return to
+   frame zero"): every move (attack, special, cast, defence, hit, emote, turn...) is its own prompt and its own video, starting and
+   ending in the reference pose; never two moves in one prompt. (Older, replaced: "Two moves in one video = one prompt, 4 seconds + 4
+   seconds".) The walk combos of rule 11 are not changed by this until he says so.
+4. **Every ATTACK is always aggressive and violent, full of fury, for every unit** ("ATT IS ALWAYS AGGRESSIVE AND VIOLENT, NEVER DO ATT
+   ANIMATIONS THAT ARE JANKY, NO FURY"). **Monsters are AGGRESSIVE in everything** ("STOP MAKING THEM NON AGGRESSIVE", "EVERYTHING MUST BE AGGRESSIVE"): the wind-up, the
+   strike, the return and the effect are savage from the first moment to the last. Never soft limits ("close to the body", "never reaching
+   far", "compact", "gently", "settles", "no wider than ..."): the frame block alone keeps it inside the picture.
+5. **Strikes, not swings** ("NO MORE SHITTY SWINGS", "JUST WHIP", "WHIP WITH THE TENTACLES"): a whip cracks and strikes; nothing sweeps
+   lazily to the sides, nothing turns in slow circles ("ficam dando voltinha, não é um ataque"). No "like spears".
+6. **The effect is big** ("EVEN THE MIST WAS NERFED", "A SHITLOAD OF MIST"): a spell's cloud / mist is huge and violent, and it comes
+   from where the creature makes it (the plant: out of its pods at the top; never from its base: "sai da bunda dela").
+7. **NOTHING that is not in the reference image** ("DON'T CREATE ANYTHING THAT IS NOT IN THE IMAGE"): no part, no shape, no colour,
+   no glow, no prop, no effect beyond the move he asked for. **Never invent a body part or an action** ("there are no claws", "SEM GARRAS SÃO TENTÁCULOS", "why this fucking action" about
+   "tentacles writhe"): only what the reference shows and what he asked.
+8. **No glow, no fire, no colour change on a creature that isn't light or fire** ("you made her glow red, she is weak to fire, a plant
+   using fire?"; "SEM MUDAR DE COR, SEM CRIAR NADA"): never "inner glow" in a cast; the template's "no colored, magical or glowing light
+   on the character" stays.
+9. Never "death" / "dies" / "dead" / "kill": "fall", "collapses", "lies still" (the models block the prompt).
+10. **In EVERY prompt (the user, same day: "para todos, assim fica seamless forever"), except the fall, which never comes back: this exact wording works with the video models** (the user, 2026-11-28: "this is an important
+    detail we must try on our Veo prompts, using this exact wording works for video models"): "... in place the same way, **with the
+    first and last frame matched so it loops seamlessly**." His example, word for word: "On it: this angle, floating forward in place
+    the same way, with the first and last frame matched so it loops seamlessly."
+10. **A hit react never says "hit"** ("takes a hit is guaranteed projectile every single time", 2026-11-28): no "hit", "takes a hit",
+   "struck", "impact", "blow", attacker, weapon, arrow or projectile anywhere in the prompt, the title included, and no "no projectile"
+   line either (naming it draws it). The move is titled "Recoil"; the motion is only the body's own sudden flinch, stagger and recovery
+   back into exactly the reference stance, the last frame identical to the first.
+11. **NO TURN SENTENCE IN THE MIDDLE OF A WALK COMBO EITHER (the user, 2026-11-29, later the same day, Neera's Left and Right with
+   "then she turns to face the right side of the frame and, for the last five seconds, walks right": "essa virada que voce botou no meio
+   do walk também fudeu tudo da um glitch medonho no arco"). The halves are joined as in the Garam Werewolf model: "...; then, for the
+   last five seconds, she walks in place toward the RIGHT side of the picture, ...". This wins over the turn-at-the-switch part below.**
+   **NO WALK EVER BEGINS WITH A TURN (the user, 2026-11-29, in capitals: "NENHUM ANDAR COMEÇA VIRANDO"): this wins over the rest of this rule; a walk video starts already walking, never turning; in a combo (left and right, up and down) the turn stays only at the switch in the middle ("then he turns to face the right side of the frame and, for the last five seconds, walks right"): without it the model walks one way for the whole video (the user, same day: "what the fuck you made a 10 seconds only LEFT").** (Older:) **THE WALK STANDARD: walks are combos where he TURNS, never a cut to the other angle** (the user, 2026-11-28, Salazar V2: "that
+   thing when he turned around instead of cutting to the other angle was amazing"; "you need to save it as the new standard for walk
+   prompts"). Every walk prompt is a combo, 10 seconds, 5 + 5, in place: Walk Up and Down (first half "he turns his back to the camera and
+   walks away from us in place, seen fully from behind", second half "he turns to face the camera and walks toward us in place, seen fully
+   from the front") and Walk Left and Right (first half "he turns to face the left side of the frame, seen in full side profile, and walks
+   left in place", second half "he turns to face the right side of the frame, seen in full side profile, and walks right in place"). Each
+   half opens with "he turns to face ...", so the video shows the turn; "He stays in the same spot in the frame the whole time." The
+   Salazar V2 walk prompts (2026-11-28) are the model, in THE PROMPT FORMAT below.
+12. **NEWEST OF ALL (the user, 2026-12-09, Kael's walks): THE BACKGROUND IS NEVER NAMED IN A PROMPT.** "são feitos com a referência,
+   não vou mudar, não pode mudar no prompt que fica piscando"; "stop changing the background in the middle of the videos". The reference
+   image carries the background; a colour written in the prompt that differs from it makes the wall change and flicker inside the video.
+   The Preserve paragraph keeps only: `Preserve the supplied reference exactly, maintaining the original design, anatomy, proportions,
+   equipment, and visual details without reinterpretation, with clean photorealistic detail. The background keeps exactly the same
+   brightness and color from the first frame to the last: it never turns white, never brightens, never darkens and never changes color.`
+   No "dark charcoal-gray", "light", "black" or "gray" background sentence. This wins over everything else in this rule.
+   The user, same day: "salva a regra: não mudar a luz do fundo; todas as referências por padrão já têm fundo neutro": every reference
+   image already comes with a neutral background, so a prompt never touches the background's colour or light.
+   (Older:) **NEWEST, WINS OVER THE REST OF THIS RULE: BLACK BACKGROUND FOR A DARK CHARACTER, LIGHT BACKGROUND FOR A LIGHT CHARACTER** (the
+   user, 2026-12-07: "a regra é fundo preto para personagens de cores escuras e claro para personagens claros"; never a contrasting
+   background). The background sentence, the same in every video of that unit:
+   - **a character of dark colours** (black / dark armour, robes, cloak, fur; Voss): `Use a plain, solid dark charcoal-gray background
+     and matching dark charcoal-gray floor, one even tone across the whole frame with no spotlight and no vignette, with clean
+     photorealistic detail.` (the user, 2026-12-07: "entao atualize nos prompts". Measured on the Voss EX picture, "plain, solid black"
+     gave a spotlight, RGB 58 behind the head down to 3-11 in the corners, and his hood, 24, against a wall of 27-30 beside it, almost
+     the same: the hood edge is where the cut fails. Pure black would swallow the hem, 2. The target is one even dark grey, ~40-50.)
+   - **a light character** (white / pale clothes, pale skin, a ghost): `Use a plain, solid light background and matching light floor,
+     with clean photorealistic detail.`
+   The "keeps exactly the same brightness and color from the first frame to the last ..." sentence stays. Why (his record and the
+   published matting notes): the edge of every cut-out keeps a little of the wall's colour; on a wall of the character's own tone that
+   rest does not show.
+   (Older, replaced: 2026-12-05 "a plain black background, every character"; 2026-11-30 the contrast rule below, which is WRONG.)
+   (Older:) **THE BACKGROUND CONTRASTS WITH THE CHARACTER AND NEVER CHANGES** (the user, 2026-11-30, after the Grok Apparition: a pale ghost on a
+   white wall that changed brightness inside the videos; "então tenho que usar contrastes escuro no claro e claro no escuro para
+   facilitar ?" - "precisa adicionar isso aos prompts, o grok é no geral bem mais instável"). The cut-out separates the figure from the
+   wall by their difference: a pale character on white or a dark one on dark loses its hair, tatters and edges. The background sentence of
+   the Preserve paragraph is chosen by the character, the same one in every video of that unit:
+   - **a light or pale character** (white / grey clothes, pale skin, a ghost): `Use a plain, evenly illuminated medium-dark neutral-gray
+     background and matching floor, clearly darker than the character, with clean photorealistic detail.`
+   - **a dark character** (black / dark armour, robes, fur): `Use a plain, evenly illuminated light neutral-gray background and matching
+     floor, clearly lighter than the character, with clean photorealistic detail.`
+   and, for every character, in place of "The background keeps exactly the same brightness and color throughout.": `The background keeps
+   exactly the same brightness and color from the first frame to the last: it never turns white, never brightens, never darkens and never
+   changes color.` (Grok especially: it filmed on white and changed the wall's brightness in the attack, the fall and the up / down.)
+
+13. **THE WAITING LOOP, NEVER "IDLE" — the most important loop a character has** (the user, 2026-12-02, pasted about a hundred times,
+   after five Voss prompts that came out too quiet, then deranged, then with a face in his hood, then "planted", then boring again: "ITS
+   WAITING LOOP !!!!! THE MOST IMPORTANT LOOP THE CHARACTER HAS !!! NOT IDLE !!!!! NOT BORING NOT IDLE NOT BREATHING NOT IDLE NOT
+   BORING !!!"). **This wins over every "idle" line below** (the "calm, restrained active idle", "relaxes ... lowers the weapon to rest").
+   - The prompt is titled `<Name> Waiting Loop` (6 s) and never says idle, rest, calm, restrained, relaxed or breathing: those words make
+     the model film a character just standing.
+   - **NO LOOKING TO THE SIDES, EVER, FOR EVERY UNIT** (the user, 2026-12-08: "chega de ficar olhando pros lados todo mundo"): no head
+     or hood turning left / right, no scanning, no sweep of the surroundings in any waiting loop of any unit; the head stays facing
+     forward as in the reference image. This wins over every "scans", "looks to both sides", "his hood turns" below and in older prompts.
+   - It is a scene of real action that shows the character's power, ready for battle, never frantic (Voss: he sweeps his left arm out
+     to his side). Never a fist closed and drawn in front of the chest (the user, 2026-12-08, about "closes the hand into a hard fist and
+     draws the fist in front": "NOOOOO"). Never "draws himself up (tall / to his full height)" (the user, 2026-12-08: "what the fuck is even
+     that?"), never a strike of anything on the floor (rule 14a). **Never swinging or twirling the
+     weapon around** (the user, 2026-12-02: "whats the fuck swingg staff around like a big dick"): the weapon stays in the hand as in the
+     reference; a strike on the floor is the most it does.
+     **No magic, energy, glow or effect in it, ever** (the user, 2026-12-02: "you will fuck up the idle with a casting in the middle"):
+     an effect there reads as a cast; only the body, the weapon and the clothes move. (Newer, the user 2026-12-08, Voss EX: "you could
+     make him playing with magic fire in his hands for example": a magic the user names in his waiting loop is written, in the unit's own
+     magic colour, never limited in size.) Too much (heavy shifting, rolling shoulders, flexing fingers all at once) reads "deranged".
+   - It **starts** in the reference pose (its first frame is the unit's frame 0) but **never returns to it** (the user, 2026-12-02: "he
+     doesnt have to return to zero because we ping pong it sucks when it returns to zero"): the game plays it back and forth (ping-pong),
+     so it needs no seam. No "flows back into the pose", no "ends in exactly the pose", no loop wording of rule 10, no LOOP markers; he
+     keeps moving to the very last moment. It closes "A powerful waiting loop full of action. One single waiting loop, with no additional
+     movements." Never "ready for battle" (the user, 2026-12-08: "ready for battle is not an action"): only actions are written.
+   - A faceless character (a hood, a helmet): never "looking", "gaze", "eyes" or "face" (Voss came out with a face); the head moves as
+     "his hood turns", with "the inside of his hood staying pitch black exactly as in the reference image".
+   - In the game files the pose keeps its name (idle / base); only the prompt wording is the waiting loop.
+
+14a. **NEVER "WHAT HE HOLDS" / "THE OBJECT IN HIS HAND", AND NO FOOT TAPPING IN THE WAITING LOOP** (the user, 2026-12-08, on a Voss EX
+   waiting prompt with "lifts what he holds ... strikes its foot down on the floor" and "weight shifting from one foot to the other": "ele
+   nao vai ficar sapateando na porra do idle ... ele pega no objeto da mao que objeto ????? nunca fazer isso jamais ele vai criar qualquer
+   merda que nao existe"). No words at all about anything held or carried (no "what he holds", "everything he holds / carries", no sound
+   of it, no strike of it on the floor): the model invents an object from them. The reference picture alone carries it. No stamping,
+   tapping or stepping of the feet, no weight shifting foot to foot in a waiting loop. This wins over the "what he holds" wording of rule
+   14 below and of every older prompt.
+14b. **NEVER "HE BEGINS IN EXACTLY THE POSE OF THE REFERENCE IMAGE" OR ANY "EXACTLY AS IN THE REFERENCE IMAGE"** (the user, 2026-12-08:
+   "you should not waste time saying that, we got reference, he can't deviate unless you tell him shit like that"). The reference picture
+   already fixes the pose and the look; words pointing at it make the model deviate. Not in the waiting loop, and no hood / inside-of-hood
+   sentence either (rule 14). (Whether this also replaces the "begins / ends in exactly the pose" wording of the moves: asked, not answered yet.)
+14. **NEVER DESCRIBE THE CHARACTER, IN ANY WAY** (the user, 2026-12-02, after Voss came out with a pointed hood, a face in it, a
+   different staff: "so its you who fucked every single motion with that shit ... nevr freaking describe the character in any way shape or
+   form or else it will deform"). Every word about the character's body, clothes or gear (hood, robe, cloak, chains, orb, the staff's
+   head, armour, fur, tentacles) makes the model redraw that part its own way. The motion paragraph says only "he / she / it", the body
+   moving (legs, arms, hands, shoulders, head, torso, weight) and "what he holds", "everything he holds stays exactly as in the reference
+   image". The reference picture alone is the design. The move's own name stays as he named it ("Staff Counter"). Audio: "his movement and
+   footsteps, and the sounds of what he wears and carries". This wins over every older line that names a part (the template's "full cloak,
+   the whole weapon from tip to end", "the staff stays rigid").
+
+15. **LIGHT MUST STAY CONSTANT THROUGH EVERY FRAME** (the user, 2026-12-03, Isolde Up and Down: "a luz vai mudando a cada frame ... precisa botar nos prompts para não ter mudança de luz"). Use the complete LIGHT AND COLOR paragraph below, including locked exposure, white balance, intensity, direction and color temperature, word for word. Keep this rule in the lighting block; never add clothing descriptions or change the requested action.
+
+## THE FRAME ZERO SYSTEM — how every unit's videos are made to join (the user, 2026-11-29: "lets mark down the frame zero system for future prompting and sprite building")
+
+Proved on Garam the same night: his new Idle (GaramIdleV2), Emote, Great Slash and Shield Bash V2 all open and close on the same frame
+(every join at or under ~1.3x a normal frame step; `tools/scripts/sprites/frame_zero_check.py`). The game restarts an MC's idle at its
+frame 0 after every move (`idleFromZero`, every MC but Kael), so every move must leave from that frame and come back to it.
+
+1. **Frame 0 of the idle is the unit's anchor.** It is the stance every video of the unit starts in and ends in. The idle is made first
+   (or the one in use is checked first); every later video is made from that same stance.
+   **Never write the words "frame zero" in a prompt** (the user, 2026-12-02: "dont say fram zero on promot he doesnt get iot"): the video
+   model does not know the term. The prompt says only "the pose of the reference image"; "frame zero" is our word for the cut and the
+   check, never the model's.
+2. **The reference picture of every move is that stance** (the same picture for the whole batch, so all the videos share the framing).
+3. **One move per video** (rule 3): never two moves in one prompt; the second half of a combo starts wherever the first ended.
+4. **NO FRAME ZERO FOR THE WALKS** (the user, 2026-11-30: "there is no frame zero for left and right or up and down"): a walk (Left and
+   Right, Up and Down) never says "begins / ends in exactly the pose of the reference image" (the frontal stance makes the model turn and
+   flip sides): its action is the Garam Werewolf walk model (docs/GARAM_WEREWOLF_PROMPTS.md, GaramWolfLeftandRight), no turn sentence,
+   and **NO TURNING** (the user, same day: "I dont want her turning ... I want clean 5 seconds to one side and to another"): "from the very
+   first frame she is already in full side profile facing the LEFT side ... then the shot cuts straight to her already in full side profile
+   facing the RIGHT side ... She does not turn around at any moment." (docs/APPARITION_PROMPTS.md, 6 and 7).
+   **Every other prompt but the fall says it**, word for word (rule 10): "... in place the same way, with the first and last frame matched so
+   it loops seamlessly." The motion paragraph starts "from the pose of the reference image" and ends "flows back into the pose of the
+   reference image".
+5. **(The prompt is the WAITING LOOP, rule 13: never "idle", never boring.)** **The idle keeps the unit's own idle motion.** A new idle is the old idle's motion done from the anchor stance, active, never a quiet
+   stand (the user, Garam: "he is too quiet on this idle i said make the same motion as the original"): Garam's lifts the axe upright to
+   his shoulder, looks to both sides, lowers it. The weapon may come to the shoulder; it never rises above the head.
+6. **Every video he adds is checked before he goes on** (the user: "please make sure they are a frame 0 match with his idle before I
+   continue"): `python -I tools/scripts/sprites/frame_zero_check.py <idle> <new videos>`: its last frame against its first, its first
+   and last against the idle's frame 0, each told as a multiple of a normal frame step; about 1.3x or less passes. Tell him the numbers
+   and which ones do not match, before anything is cut.
+
 ## THE ONE TEMPLATE — every prompt of every character is built from this, and only this (the user, 2026-11-26: "eu não aguento mais repetir as mesmas regras de prompt")
 
 Fill the two < > fields; copy every other line word for word. Plain text, one prompt per move, no options, no explanation. The reference
@@ -13,9 +195,9 @@ Nothing else appears on screen at any moment: no attacker, no other person, no p
 
 CRITICAL FRAMING — ABSOLUTE PRIORITY: wide 16:9 landscape, an extreme wide, zoomed-out full-body shot from the first frame. <He/She> occupies no more than 45% of the frame height (a fall: 30–35% standing, with enough floor on both sides for the whole body lying down), centered, with generous empty space on all four sides. <His/Her> whole body and everything <he/she> carries, every weapon tip included, stay fully inside the frame in every frame, at the same size. The camera never moves: no zoom, pan, tracking, cropping, reframing, rotation, or perspective change.
 
-LIGHT AND COLOR — IDENTICAL IN EVERY VIDEO OF EVERY CHARACTER: the same fixed, soft, neutral white studio light (daylight, about 5600 K) evenly from the front and both sides; the face and body exactly as bright as in the reference; true natural colors exactly as in the reference, with no color grading, no tint, no warm or cool cast, no change in saturation or contrast; no colored, magical or glowing light on the character, no rim glow, no dramatic, moody or dark lighting, no flicker. The light and the colors never change from the first frame to the last.
+LIGHT AND COLOR — IDENTICAL IN EVERY VIDEO OF EVERY CHARACTER: the same fixed, soft, neutral white studio light (daylight, about 5600 K) evenly from the front and both sides; the face and body exactly as bright as in the reference; true natural colors exactly as in the reference, with no color grading, no tint, no warm or cool cast, no change in saturation or contrast; no colored, magical or glowing light on the character, no rim glow, no dramatic, moody or dark lighting, no flicker. The light and the colors never change from the first frame to the last. Lock exposure, white balance, light intensity, light direction and color temperature for the entire shot. No automatic exposure adjustments, relighting, brightness pulses, moving light sources or frame-to-frame changes in illumination.
 
-Preserve the supplied reference exactly, maintaining the original design, anatomy, proportions, equipment, and visual details without reinterpretation. Use a plain, evenly illuminated light neutral-gray background and matching floor, with clean photorealistic detail. The background keeps exactly the same brightness and color throughout.
+Preserve the supplied reference exactly, maintaining the original design, anatomy, proportions, equipment, and visual details without reinterpretation. Use a plain, solid dark charcoal-gray background and matching dark charcoal-gray floor, one even tone across the whole frame with no spotlight and no vignette, with clean photorealistic detail. The background keeps exactly the same brightness and color throughout.
 
 Audio: only <his/her> own sound effects (<the sounds of this move>). No music, soundtrack, narration, or dialogue.
 ```
@@ -54,12 +236,48 @@ The rules for the motion paragraph:
 - **An archer's IDLE holds no arrow** (the user, 2026-11-26: "NO ARROW NO ARROW ...", "só no idle"): only in the idle prompt, its very
   first words are "NO ARROW. NO ARROW." and its very last words are "NO ARROW. NO ARROW.", and the motion paragraph says "<He/She> has NO
   ARROWS on <his/her> bow or in <his/her> hands".
-- **Idle (8 s):** a calm, restrained ACTIVE idle, never standing still: relaxes from the ready stance and lowers the weapon to rest, the
+- **(REPLACED by RULES FOR LIFE 13, the WAITING LOOP: never "idle", never calm or restrained; only the 6 s stays.)** **Idle (6 s, ALWAYS; the user, 2026-11-29: "IDLE IS ALWAYS 6 seconds"):** a calm, restrained ACTIVE idle, never standing still: relaxes from the ready stance and lowers the weapon to rest, the
   hands in their usual positions, shifts the weight subtly, scans the surroundings with small natural head movements, smoothly resumes the
   original ready stance; "Calm, restrained active-idle behavior with a perfectly seamless loop."
-- **Durations:** idle 8 s; walk right / left 6 s (never 8); walk up and walk down are ONE video of 10 s, 5 s going up (seen from
+- **The 3/4 walk is ONLY 6 s, never 10, NEVER A COMBO** (the user, 2026-11-29: "34 is only 6 seconds never 10"; after an agent wrote
+  a 3/4 "left and right" combo and the video turned round in the middle: "porque 34 em combo meu deus do ceu ???? combo de que ????"):
+  one direction (toward the camera and to the left, seen in three-quarter view), already walking at the first moment, no turn, no
+  second half. Combos are only Left and Right, and Up and Down.
+  **THE DEFAULT 3/4 WALK PROMPT — the same text for ANY unit, pasted as it is, nothing to fill in** (the user, 2026-12-02: "3/4 walk for
+  the skeletton man, make it default for any creature"; "I said make a default prompt i could use on any units walking 34"): no name, "the
+  character" / "it", the background contrast of rule 12 said for both cases, the reference picture decides the unit.
+  ```
+  LOOP Walk 3/4 Left — 6 seconds: from the very first frame the character is already seen in three-quarter view, facing toward the camera and the lower left of the picture, and it walks in place in that direction, as if on a treadmill: its body stays in the center of the picture while its legs and arms move in a steady, heavy, natural walking rhythm at a constant pace, anything it carries held exactly as in the reference image. It does not turn around at any moment. It is already walking at the first moment and keeps walking to the last moment, never slowing down and never stopping, walking in place the same way, with the first and last frame matched so it loops seamlessly. Anything it carries stays rigid and keeps exactly the same shape and length the whole time, never bending, morphing or changing, and it is never lifted higher than in the reference image. One single walk, with no additional movements. LOOP
+
+  Nothing else appears on screen at any moment: no attacker, no other person, no projectile, no arrow, no flash, no spark, no effect.
+
+  CRITICAL FRAMING — ABSOLUTE PRIORITY: wide 16:9 landscape, an extreme wide, zoomed-out full-body shot from the first frame. The character occupies no more than 45% of the frame height, centered, with generous empty space on all four sides. Its whole body and anything it carries, every tip and edge included, stay fully inside the frame in every frame, at the same size. The camera never moves: no zoom, pan, tracking, cropping, reframing, rotation, or perspective change.
+
+  LIGHT AND COLOR — IDENTICAL IN EVERY VIDEO OF EVERY CHARACTER: the same fixed, soft, neutral white studio light (daylight, about 5600 K) evenly from the front and both sides; the face and body exactly as bright as in the reference; true natural colors exactly as in the reference, with no color grading, no tint, no warm or cool cast, no change in saturation or contrast; no colored, magical or glowing light on the character, no rim glow, no dramatic, moody or dark lighting, no flicker. The light and the colors never change from the first frame to the last. Lock exposure, white balance, light intensity, light direction and color temperature for the entire shot. No automatic exposure adjustments, relighting, brightness pulses, moving light sources or frame-to-frame changes in illumination.
+
+  Preserve the supplied reference exactly, maintaining the original design, anatomy, proportions, equipment, and visual details without reinterpretation. Use a plain, evenly illuminated neutral-gray background and matching floor in a shade that contrasts clearly with the character: medium-dark gray if the character is pale or light, light gray if the character is dark, with clean photorealistic detail. The background keeps exactly the same brightness and color from the first frame to the last: it never turns white, never brightens, never darkens and never changes color.
+
+  Audio: only the character's own sound effects (its footsteps on the floor and the sounds of what it wears and carries). No music, soundtrack, narration, or dialogue.
+  ```
+- **Every attack is 4 seconds, never 5** (the user, 2026-11-30, the wolves' claw and bite: "the action on this one was 10 times better,
+  make all ATTs 4 seconds instead of 5"); a combo he asks at its own length (Garam's and the wolves' combos: 6 s).
+- **Durations:** idle 6 s, always; walks: see RULES FOR LIFE 11 (since 2026-11-28 left + right is ONE video of 10 s, 5 s + 5 s, with the turn); walk up and walk down are ONE video of 10 s, 5 s going up (seen from
   behind) then 5 s coming down (seen from the front), like every unit of the game (the user, 2026-11-26: "5 / 5 como todos os personagens
-  do jogo"; the cut takes both halves from it); hit 4 s; fall 6 s; turn around 4 s + 2 s still on the back = 6 s; any other short move 4 s.
+  do jogo"; the cut takes both halves from it); hit 4 s; fall 6 s; TWO turn-arounds, both kept (the user, 2026-11-28, Salazar V2: "I may or may not need both types so its not wasted", "lets make the
+  distinction Turn around for Casting and Turn Around for Depth Mechanics"): **Turn Around for Casting**, 6 s, the ideal one ("the ideal
+  turn around is fast and leave the character back animated for the last 2 seconds"; "turn around for casting needs 6 2 for idle back"):
+  the turn in the first 4 s, then 2 s of idle on his back, alive and moving (shoulders, head, weight, robe, grip), never still.
+  **THE TURN MOTION IS NEERA'S** (Attachments/NeeraVeo/NeeraTurnAroundV2.mp4; the user, 2026-11-28: "do you even understand the motion ?
+  look at Neeras turn around", then "thanks make it the standard moving forward"): "he turns around in one quick, natural turn of about two
+  seconds, his whole body turning together as his feet step around, passing through a side profile facing the left side of the frame until
+  his back is fully to the camera ... the turn starts at once and is finished well within the first 4 seconds, exactly half a turn, never
+  more" — never head-first, never slow or casual, never a spin, no invented reason. The Salazar V2 Turn Around for Casting (2026-11-28) is
+  the model prompt; **Turn Around for Depth Mechanics**, 6 s, ONE continuous turn
+  that never stops in the middle and ends as the back reaches the camera ("cant stop in the middle"); he tests whether it also serves the
+  cast or is too slow. In both, the weapon is "held up off the floor in his hand the whole
+  time, its foot never touching the ground": no turning it, no grip change, never banging it on the floor ("he shouldnt be playing with
+  the staff when he turns"; "he kept banging the staff on the floor and ruined any sensation that he was casting"). The old "4 s + 2 s
+  still on the back" is gone; any other short move 4 s.
 - **The light and the colors** are only the LIGHT AND COLOR block and the Garam paragraph above, word for word (the user, 2026-11-26: "eu
   não vejo nenhuma uniformização de cores e luzes nesses prompts"): no other word about light or color anywhere in the prompt. A spell's own
   glow is the only exception, and only in a cast / special prompt, described as the effect, never as light on the character.
@@ -71,13 +289,13 @@ The light and backdrop paragraph is the user's own text from Garam's casting pro
 character; no other light wording, no light described anywhere else in the prompt, never reworded:
 
 ```
-Preserve the supplied reference exactly, maintaining the original design, anatomy, proportions, equipment, and visual details without reinterpretation. Use a plain, evenly illuminated light neutral-gray background and matching floor, with clean photorealistic detail. The background keeps exactly the same brightness and color throughout.
+Preserve the supplied reference exactly, maintaining the original design, anatomy, proportions, equipment, and visual details without reinterpretation. Use a plain, solid dark charcoal-gray background and matching dark charcoal-gray floor, one even tone across the whole frame with no spotlight and no vignette, with clean photorealistic detail. The background keeps exactly the same brightness and color throughout.
 ```
 
 The move paragraph describes only the motion: never the costume, the weapon's side or the colours (the reference carries the design; words
 about it make the generator draw another person).
 
-**An idle is a calm, restrained ACTIVE idle, never standing still** (the user, 2026-11-26: "a menina nem se mexe no idle, isso não é
+**(REPLACED by RULES FOR LIFE 13, the WAITING LOOP.)** **An idle is a calm, restrained ACTIVE idle, never standing still** (the user, 2026-11-26: "a menina nem se mexe no idle, isso não é
 idle", then his own text for Neera): the character relaxes from the ready stance and lowers the weapon to rest, keeping the hands in their
 usual positions, shifts the weight subtly, scans the surroundings with small natural head movements, then smoothly resumes the original
 ready stance: "Calm, restrained active-idle behavior with a perfectly seamless loop." No big gestures, nothing drawn or loaded (an archer:
@@ -96,7 +314,7 @@ CRITICAL CAMERA AND FRAMING — ABSOLUTE PRIORITY: The camera must remain COMPLE
 
 The ENTIRE character, including <head, both feet, hands, full cloak, the whole weapon from tip to end>, must remain COMPLETELY INSIDE THE FRAME AT ALL TIMES. Leave GENEROUS empty space on all four sides, including above the <weapon> and below the boots. Nothing may touch or cross the frame boundaries.
 
-Preserve the supplied reference exactly, maintaining the original design, anatomy, proportions, equipment, and visual details without reinterpretation. Use a plain, evenly illuminated light neutral-gray background and matching floor, with clean photorealistic detail. The background keeps exactly the same brightness and color throughout.
+Preserve the supplied reference exactly, maintaining the original design, anatomy, proportions, equipment, and visual details without reinterpretation. Use a plain, solid dark charcoal-gray background and matching dark charcoal-gray floor, one even tone across the whole frame with no spotlight and no vignette, with clean photorealistic detail. The background keeps exactly the same brightness and color throughout.
 
 Audio: <the move's sound effects only>. No music or voices.
 ```
@@ -144,7 +362,7 @@ set the aspect ratio (vertical, 9:16) in the generator's own setting, never in t
 | Audio line: sound effects only, no narration (the user, 2026-11-19) | The game's unit sounds are cut from the videos' own audio; a narrated video can't be used for them. |
 | The same description in every video | The costume and the staff must not change between moves. |
 
-Settings (in the generator, not in the prompt): vertical 9:16, 1080 × 1920 when offered (720 × 1280 otherwise), 24 fps, walks 6 s (the user, 2026-11-20: "a walk is never more than 6"; never write 8 s for a walk), idles 8 s, 4 s is enough for a hit.
+Settings (in the generator, not in the prompt): vertical 9:16, 1080 × 1920 when offered (720 × 1280 otherwise), 24 fps, walks 6 s (the user, 2026-11-20: "a walk is never more than 6"; never write 8 s for a walk), idles 6 s always, 4 s is enough for a hit.
 
 ## Each move
 

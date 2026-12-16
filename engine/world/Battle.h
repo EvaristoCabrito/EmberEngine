@@ -41,6 +41,7 @@ struct BattleCell {
   bool blocked = false;  // a decoration stands here and stops walking (HEX_BLOCKED)
   int cover = 0;         // cover with the decorations folded in (hexDef: a spell's target cover)
   int hazardDice = 0, hazardFaces = 8;  // standing here hurts at the start of each own turn (flames, embers)
+  bool wet = false;      // a puddle of the rain lies here, where it is drawn (MapStage marks it each frame; Battle::wetAt)
   // Combat: the tile's own terrain (combat.ts terrainBonus, effectiveMaxRange; counters' line of fire) and the cell
   // with the decorations folded in (a shot's line of fire).
   struct Terrain {
@@ -110,11 +111,28 @@ struct CombatProfile {
   bool arcane = false;  // an arcane caster: its plain attack is an arcane bolt
   bool arrow = false;   // its plain attack is an arrow
   std::vector<std::pair<std::string, double>> resistances;
+  // Water and ice share one elemental defense (the user, 2026-11-27: "make it so water and ice spells share the same elemental defense
+  // so things dont spread too thin"): a water spell is met by the unit's ice resistance.
+  // Moon magic shares resistance with arcane (the user, 2026-11-30: "make it so moon magic is also considered arcane for resistances,
+  // similar to ice and water who share a resistance"): a moon spell is met by the unit's arcane resistance.
+  // Wind / Air / Storm shares resistance with lightning (the user, 2026-12-12: "Put Wind under Lightning (treat that resistance as
+  // Storm/Air). It's already your sky element, so wind damage checks Lightning resistance with no new stat bar or gear affix"):
+  // a wind spell is met by the unit's lightning resistance.
+  static const std::string& resistanceElement(const std::string& element) {
+    if (element == "water") return kIceElement;
+    if (element == "moon" || element == "lunar") return kArcaneElement;
+    if (element == "wind" || element == "air" || element == "storm") return kLightningElement;
+    return element;
+  }
   double resistance(const std::string& element) const {
+    const std::string& key = resistanceElement(element);
     for (const auto& [e, v] : resistances)
-      if (e == element) return v;
+      if (e == key) return v;
     return 0;
   }
+  inline static const std::string kIceElement = "ice";
+  inline static const std::string kArcaneElement = "arcane";
+  inline static const std::string kLightningElement = "lightning";
 };
 
 // One reachable hex: the movement it costs and the hex it is reached from (none for the start).
@@ -204,6 +222,8 @@ struct BattleUnit {
   std::optional<int> acidArrowCharges;
   // Ignite on casts of its own, on top of its tier uses (Rocco's two, an Ember class's "igniteCharges"); unset = its tier-2 uses
   std::optional<int> igniteCharges;
+  // Blaze (the monsters' tier-1 fire, 2026-11-28) on casts of its own a fight, an Ember class's "blazeCharges"; unset = none
+  std::optional<int> blazeCharges;
   int fantomDice = 0, fantomFaces = 0;
   int xp = 0;
   bool guaranteedDrop = false;
@@ -219,6 +239,7 @@ struct BattleUnit {
   std::string rank;  // ours: a non-party unit's class of strength, F .. S++ (content/enemy-ranks.json); empty = none
   std::string form;  // a hero's form in this fight (world/HeroForms.h: Garam's human / werewolf / fullWolf / redWolf); empty = none
   std::vector<std::array<int, 16>> formBase;  // its growth rows before any form (applyHeroForm starts from them on every change)
+  int formBaseSize = 0;  // the class's body size, restored when switching to a form without a bodySize override
   // A hero's growth: per level 1..30 the class's hp atk mag def dex and its uses per tier (levelUpUnit), and what its
   // gear adds over the class's stats.
   std::vector<std::array<int, 16>> growth;  // hp atk mag def dex, tier1..tier10 uses, mov
@@ -384,11 +405,25 @@ struct BattleUnit {
   double blessedHitBonusPct = 0;     // Bênção: +hit chance (a fraction) for some rounds
   int blessedRoundsLeft = 0;
   std::string summonerId;            // a familiar's conjurer
+  int saplingTurns = 0;
   bool burialWeightActive = false;   // Titan pressure commitment; lifted with its source effects
   int burialWeightAnchorX = 0, burialWeightAnchorY = 0;
   int spellCharges = 0;              // a familiar's own spell (Míssil Mágico / Bola de Fogo / Veneno Menor)
   std::optional<int> lifeDrainCharges;  // a Familiar Maior / Radiante's Dreno de Vida
+
+  bool isFemale() const {
+    if (name == "Aranha Gigante" || name == "aranha-gigante" || classId == "giantSpider" || sprite == "giant-spider") return true;
+    if (name == "Neera" || name == "Neera V1" || name == "Isolde" || name == "Isolde V1" || name == "Vespera" || name == "Bruxa" || name == "Nekomata") return true;
+    if (sprite == "neera" || sprite == "neeraV1" || sprite == "isolde" || sprite == "isolde-v2" || sprite == "vespera" || sprite == "witch" || sprite == "nekomata") return true;
+    return false;
+  }
 };
+
+inline bool isFemaleName(const std::string& name) {
+  if (name == "Aranha Gigante" || name == "aranha-gigante" || name == "giantSpider" || name == "giant-spider") return true;
+  if (name == "Neera" || name == "Neera V1" || name == "Isolde" || name == "Isolde V1" || name == "Vespera" || name == "Bruxa" || name == "Nekomata") return true;
+  return false;
+}
 
 // The Cruzado's Juramento (docs/SKILLS_CRUSADER.md), a passive: while the unit knows it and stands under kOathHpPct % of its HP, its ATK
 // is up by kOathAtkPct % (Combat.cpp fighterAt); it lifts as soon as the HP is back over the line.
@@ -518,6 +553,18 @@ class Battle {
   void resumeRoaming() { roaming_ = true; }
   const BattleCell& cell(int x, int y) const { return cells_[static_cast<size_t>(y * cols_ + x)]; }
   bool inBounds(int x, int y) const { return x >= 0 && y >= 0 && x < cols_ && y < rows_; }
+  // Standing water under a hex (the user, 2026-12-08: the rain's puddle carries the lightning, "água pode afetar magias de fogo
+  // negativamente"): the rain's puddles where they are drawn (MapStage marks them from the shader's own field) and the water's own
+  // cells. Spells.cpp: lightning runs through every wet hex joined to the one it strikes; fire on a wet hex does half.
+  // setWaterRules(false): Choices > "Água na batalha" off, nothing of it counts.
+  bool wetAt(int x, int y) const {
+    return waterRules_ && inBounds(x, y) && (cell(x, y).wet || cell(x, y).terrain == "water" || cell(x, y).terrain == "shallowWater");
+  }
+  void setWet(int x, int y, bool wet) {
+    if (inBounds(x, y)) cells_[static_cast<size_t>(y * cols_ + x)].wet = wet;
+  }
+  void setWaterRules(bool on) { waterRules_ = on; }
+  bool waterRules() const { return waterRules_; }
   std::vector<BattleUnit>& units() { return units_; }
   const std::vector<BattleUnit>& units() const { return units_; }
 
@@ -624,7 +671,35 @@ class Battle {
     std::string tier;  // a chest's loot: "base" | "better" | "best"
     std::vector<std::pair<int, BattleCell>> after;  // the cells opening it changes (index, the cell as it becomes)
     bool open = false;
+    // kind "topple" (A Cripta Submersa, the user 2026-12-11: "um pilar trincado ... e uma corrente suspensa ... podem ser
+    // ativados/derrubados por magias ou habilidades de campo para criar uma ponte seca ou bloquear uma passagem"): a map piece marked
+    // with "topple" in its draft. `effect` "bridge" (the piece falls over `fall`, which becomes dry floor) or "block" (the pieces
+    // `fallModel` hanging over `fall` drop and close those hexes); `text` = the line of the log when it falls.
+    std::string effect, fallModel, text;
+    std::vector<BattleHex> fall;
   };
+  // The first closed topple piece beside the unit (its index in locks(), else -1); adjacentLock never answers one.
+  int adjacentTopple(size_t unit) const;
+  // Nobody stands where a blocking fall would land (a fall that would close a hex under a unit is refused).
+  bool toppleClear(size_t lock) const;
+  // The piece falls: its cells change, the log says so. False when it is not a standing topple piece or the fall is refused.
+  bool topple(size_t lock);
+  // A spell swept these hexes: every standing topple piece on one of them falls. How many fell.
+  int toppleHit(const std::vector<BattleHex>& cells);
+  bool anyToppleStanding() const;
+  // Reinforcements (the same brief: "dois arcos laterais por onde entram reforços no meio da luta"): the map's draft lists, in
+  // "reinforcements", the gates that open by themselves when a foe (its boss) falls to a share of its life, or dies, or at a round.
+  // Checked at every turn's start (beginTurn). The units behind the gates are ordinary enemy spawns; nothing else is kept: a gate
+  // already open (picked, or opened before a save) is simply not opened again.
+  struct Reinforcement {
+    int unit = -1;        // the foe watched (index in units()), -1 = none
+    double hpBelow = 0;   // fires when its hp <= maxHp * hpBelow, or it is dead
+    int round = 0;        // or when the fight reaches this round (0 = never by round)
+    std::vector<int> locks;
+    std::string text;
+  };
+  const std::vector<Reinforcement>& reinforcements() const { return reinforcements_; }
+  bool checkReinforcements();
   std::vector<Lock>& locks() { return locks_; }
   const std::vector<Lock>& locks() const { return locks_; }
   // Ember adjacentLock: the first neighbour (hexNeighbors order) of the unit's hex that holds a closed lock; its index, else -1.
@@ -704,6 +779,9 @@ class Battle {
     double poisonChance = 0;
     std::map<std::string, int> struckRound;  // persistent damage fields: once per round per unit
     int statPct = 0;
+    // Howling Downdraft's wind (the user, 2026-12-12): every hex of it costs movAp more AP to step on (the rules' "-2 MOV" on the
+    // AP scale), and a ranged weapon's shot from inside it or through it loses accLoss points of its chance to hit.
+    int movAp = 0, accLoss = 0;
     // Meteoro: what lands (the centre hex's and the ring's weight and dice)
     double centreMul = 0, ringMul = 0;
     int centreDice = 0, centreFaces = 0, ringDice = 0, ringFaces = 0;
@@ -845,12 +923,14 @@ class Battle {
   std::vector<int> occupancy() const;  // per cell: the unit standing there, or -1
 
   std::string map_;
+  std::optional<BattleUnit> saplingTemplate_;
   bool debugFreeCast_ = false;
   bool roaming_ = false;
   bool explore_ = false;
   bool waypointsOnly_ = false;
   int cols_ = 0, rows_ = 0;
   std::vector<BattleCell> cells_;
+  bool waterRules_ = true;  // wetAt: the puddles and the water count in the fight (Choices can switch it off)
   std::vector<BattleUnit> units_;
   std::vector<std::tuple<std::string, std::string, double>> affinity_;
   std::vector<ForecastReference> forecastRefs_;
@@ -885,6 +965,8 @@ class Battle {
   std::vector<AuraZone> auraZones_;
   std::vector<WarpGate> warpGates_;
   std::vector<Lock> locks_;
+  std::vector<Reinforcement> reinforcements_;
+  void openLockCells(Lock& lock);
   std::set<std::string> ownedWeapons_;
   int lootEmber_ = 0;
   std::vector<std::string> lootWeapons_, lootEquipment_;
@@ -895,6 +977,18 @@ class Battle {
   std::vector<std::string> questFound_;
   bool turnRestrained_ = false;
   std::set<std::string> examined_;
+
+  // O Poço dos Sinos (map_ == "poco-dos-sinos"): standalone spiral dungeon events (fixed levels, no scaling).
+  struct PocoDosSinosState {
+    bool bridgeCut = false;
+    bool bellRung = false;
+    int bellDustRounds = 0;
+    bool reinforcementsSpawned = false;
+    bool bossPhase2 = false;
+    bool silenceLogged = false;
+  } poco_;
+  void tickPocoDosSinosRound();
+  void checkPocoDosSinosEvents();
 };
 
 }  // namespace ember

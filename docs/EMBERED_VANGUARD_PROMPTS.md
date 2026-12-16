@@ -12,7 +12,7 @@ CRITICAL CAMERA AND FRAMING — ABSOLUTE PRIORITY: The camera must remain COMPLE
 
 The ENTIRE character, including his head, both feet, both hands and the whole sword from tip to pommel, must remain COMPLETELY INSIDE THE FRAME AT ALL TIMES. Leave GENEROUS empty space on all four sides, including above the sword and below the boots. Nothing may touch or cross the frame boundaries.
 
-Preserve the supplied reference exactly, maintaining the original design, anatomy, proportions, equipment, and visual details without reinterpretation. Use a plain, evenly illuminated light neutral-gray background and matching floor, with clean photorealistic detail. The background keeps exactly the same brightness and color throughout.
+Preserve the supplied reference exactly, maintaining the original design, anatomy, proportions, equipment, and visual details without reinterpretation. Use a plain, solid black background and matching black floor, with clean photorealistic detail. The background keeps exactly the same brightness and color throughout.
 
 Audio: the armor creaking, the whoosh of the heavy blade and the steel ring of the strike, clearly audible. No music, soundtrack, narration, or dialogue.
 
@@ -24,6 +24,6 @@ CRITICAL CAMERA AND FRAMING — ABSOLUTE PRIORITY: The camera must remain COMPLE
 
 The ENTIRE character, including his head, both feet, both hands and the whole sword from tip to pommel, must remain COMPLETELY INSIDE THE FRAME AT ALL TIMES, also when he lies on the floor. Leave GENEROUS empty space on all four sides, including above his head and below the boots. Nothing may touch or cross the frame boundaries.
 
-Preserve the supplied reference exactly, maintaining the original design, anatomy, proportions, equipment, and visual details without reinterpretation. Use a plain, evenly illuminated light neutral-gray background and matching floor, with clean photorealistic detail. The background keeps exactly the same brightness and color throughout.
+Preserve the supplied reference exactly, maintaining the original design, anatomy, proportions, equipment, and visual details without reinterpretation. Use a plain, solid black background and matching black floor, with clean photorealistic detail. The background keeps exactly the same brightness and color throughout.
 
 Audio: the heavy impact on the armor, the armor clattering as he falls and the sword hitting the floor. No music, soundtrack, narration, or dialogue.

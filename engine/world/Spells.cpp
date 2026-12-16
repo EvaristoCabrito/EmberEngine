@@ -17,6 +17,7 @@
 #include "core/Log.h"
 #include "world/ActionPoints.h"
 #include "world/BattleExport.h"
+#include "world/Combat.h"
 #include "world/HeroForms.h"
 #include "world/Progression.h"
 #include "world/LightingSpells.h"
@@ -24,6 +25,10 @@
 namespace ember {
 
 namespace {
+
+// The Hipóstase's Swipe (the user, 2026-11-28: "swipe deveria ser uma habilidade dele similar a Cleave, adiciona ai"): Cleave's arc of 3
+// hexes in front, foes only, ×2 on large bodies, its numbers and talent; its own name, claw pose (specialAttack) and sound.
+bool cleaveLike(const std::string& kind) { return kind == "cleave" || kind == "swipe"; }
 
 constexpr double kSqrt3 = 1.7320508075688772;  // Math.sqrt(3)
 
@@ -59,6 +64,7 @@ constexpr SpellData kSpells[] = {
     {"multiShot", "Tiro Múltiplo", 3, "", true},
     {"provoke", "Provocar", 1, "", false},
     {"cleave", "Cleave", 2, "", true},
+    {"swipe", "Swipe", 2, "", true},
     {"sweep", "Varredura", 2, "", true},
     {"trip", "Rasteira", 3, "", true},
     {"bullRush", "Investida", 1, "", true},
@@ -73,6 +79,7 @@ constexpr SpellData kSpells[] = {
     {"warp", "Portal", 3, "arcane", false},
     {"bless", "Bênção", 1, "", false},
     {"burningHands", "Mãos Flamejantes", 2, "fire", false},
+    {"blaze", "Blaze", 1, "fire", false},  // the monsters' weak fire (the user, 2026-11-28): one small ball of fire at one foe, tier 1, its own uses
     {"ignite", "Ignite", 2, "fire", false},  // the monsters' and the Elementalista's (the user, 2026-11-17): the air over the aimed hex catches fire, radius 1 always (the user, 2026-11-25: smaller than the old 2)
     {"turnUndead", "Expulsar Mortos-Vivos", 3, "holy", false},
     {"divineBolt", "Raio Divino", 4, "holy", false},
@@ -98,9 +105,15 @@ constexpr SpellData kSpells[] = {
     {"intimidatingPresence", "Presença Intimidante", 5, "", false},
     {"secondWind", "Segundo Fôlego", 3, "", false},
     {"tendrilSwipe", "Golpe do Tentáculo", 0, "", false},
+    // the Three-headed Goose's (the user, 2026-12-09: "a area dele é todo o contorno tipo cleave não pega nas costas"): its weapon's blow on
+    // every foe round its body but behind it, each with its own roll (planEnemyCastRaw's arcStrike)
+    {"areaStrike", "Ataque em Área", 0, "", true},
+    // the Mid Horror's special (the user, 2026-12-10: "ATT special é um AOE estilo do Goose, mas vai deixar a area afetada com Ember por
+    // alguns turnos"): the same arc and blows, then the struck arc burns with ember for some rounds (layZone)
+    {"emberAreaStrike", "Golpe de Brasa em Área", 0, "", true},
     {"arcaneBeam", "Feixe de Luz", 2, "arcane", false},
-    {"anchoredLight", "Luz Ancorada", 2, "arcane", false},
-    {"luminousHalo", "Halo Luminoso", 2, "holy", false},
+    {"anchoredLight", "Luz Ancorada", 3, "arcane", false},
+    {"luminousHalo", "Halo Luminoso", 3, "holy", false},
 };
 constexpr int kMageIceStormLevel = 8;  // T4's first use in the Mago Negro's tier table.
 // EmberEngine's own spells: the Mago Negro's promotions, two per tier from T6 to T10 (docs/SPELLS_PROMOTIONS.md).
@@ -128,6 +141,30 @@ constexpr EmberSpell kEmberSpells[] = {
     // Maremoto (the user, 2026-11-26: "make it a Sahagin Spell", "and a tier 6 elementalist feel free do design"): a wave that rolls out from the caster over a cone of
     // hexes, striking the foes in it and pushing them back (vfx/WaterFx Wave)
     {{"tidalWave", "Maremoto", 6, "water", false}, "elementalist", 15},
+    // The water spells (the user, 2026-11-27: "faz mais 6 magias de agua de tiers variados, 1 delas exclusiva dos inimigos"), drawn by
+    // vfx/WaterFx. The Mago Negro's (the Bruxo and the Elementalista keep them): Gêiser (T2, at 3: a column of water under one foe, which
+    // is thrown a hex away) and Prisão d'Água (T4, at 8: a ball of water closes on one foe and bursts, its MOV down). The Elementalista's:
+    // Dilúvio (T7, at 16: water falls on an area, the foes in it thrown a hex away), Turbilhão (T8, at 18: a whirlpool on an area, heavy,
+    // the foes' MOV down) and Tsunami (T10, at 23: the Maremoto's cone, longer, taller, a push of 2). The enemies' own, never learned by
+    // a class (a monster carries it in its class's spellList and casts it from its tier-5 uses): Gêiseres de Salmoura (radius 1, foes only)
+    {{"geyser", "Gêiser", 2, "water", false}, "mage", 3},
+    {{"waterPrison", "Prisão d'Água", 4, "water", false}, "mage", 8},
+    {{"deluge", "Dilúvio", 7, "water", false}, "elementalist", 16},
+    {{"maelstrom", "Turbilhão", 8, "water", false}, "elementalist", 18},
+    {{"tsunami", "Tsunami", 10, "water", false}, "elementalist", 23},
+    {{"brineGeysers", "Gêiseres de Salmoura", 5, "water", false}, "", 99},
+    // The ice spells (the user, 2026-11-27: "make a new 6-pack one exclusive for enemies"), drawn by vfx/IceFx. The Mago Negro's (the
+    // Bruxo and the Elementalista keep them): Estilhaço de Gelo (T1, at 1: a shard thrown at one foe, its MOV down a little), Grilhão de
+    // Gelo (T3, at 6: ice closes round one foe's legs, it cannot move) and Granizo (T5, at 11: hail on an area, the foes' MOV down). The
+    // Elementalista's: Estilhaçar (T7, at 17: one foe frozen whole and burst; half as much again on a foe already slowed or held) and
+    // Era do Gelo (T10, at 25: a field of ice spikes over a wide area, heavy, the foes in it held). The enemies' own, never learned by a
+    // class (a monster carries it in its class's spellList and casts it from its tier-4 uses): Explosão Gélida (radius 1, MOV down)
+    {{"iceShard", "Estilhaço de Gelo", 1, "ice", false}, "mage", 2},
+    {{"iceShackle", "Grilhão de Gelo", 3, "ice", false}, "mage", 6},
+    {{"hail", "Granizo", 5, "ice", false}, "mage", 11},
+    {{"shatter", "Estilhaçar", 7, "ice", false}, "elementalist", 17},
+    {{"iceAge", "Era do Gelo", 10, "ice", false}, "elementalist", 25},
+    {{"frostNova", "Explosão Gélida", 4, "ice", false}, "", 99},
     {{"thunderstorm", "Tempestade Elétrica", 7, "lightning", false}, "elementalist", 16},
     {{"meteor", "Meteoro", 7, "fire", false}, "elementalist", 17},
     {{"absoluteZero", "Zero Absoluto", 8, "ice", false}, "elementalist", 18},
@@ -227,6 +264,36 @@ constexpr EmberSpell kEmberSpells[] = {
     // the level its gained"): the illusion that wounds a foe in sight, at T6 strength; drawn with Força Fantasmagórica 02's effect
     // (vfx/ArcaneFx Phantasmal: the two sigils, the energy closing round the body and folding in on it)
     {{"phantasmalForce2", "Força Fantasmagórica II", 6, "arcane", false}, "necromancer", 15},
+    // Chuva de Brasas (the user, 2026-11-27: "uma nova magia tier 7 de Ember para sorcerer e Necro"): the Arcanista's and the Necromante's T7,
+    // at 16 (T7 opens); the Necromante's in grantClassSpells. Embers thrown to the sky rain on the aimed area: the foes in it take Brasa
+    // damage and the ground stays in embers (zone `burning`, ember). Drawn by vfx/EmberFx (rain): sparks, glowing threads, soot, no flames
+    {{"emberRain", "Chuva de Brasas", 7, "ember", false}, "sorcerer", 16},
+    // The T9 of Brasa, one version each (the user, 2026-11-27: "crie mais uma tier 9 onde o Necro e o Sorcerer ganham uma versão diferente,
+    // a do Necro faz ele sacrificar pontos de vida para ter um beneficio superior a do Sorcerer que é mais balanceada e não custa vida"),
+    // at 21 (T9 opens). Lança de Brasa, the Arcanista's: one lance of embers at a foe in sight. Brasa de Sangue, the Necromante's: he
+    // burns a share of his own max HP (never his last point; not enough HP = no cast) into a heavier lance that reaches further.
+    // Drawn by vfx/EmberFx (lance): sparks, glowing threads, soot, no flames
+    {{"emberLance", "Lança de Brasa", 9, "ember", false}, "sorcerer", 21},
+    {{"bloodEmber", "Brasa de Sangue", 9, "ember", false}, "necromancer", 21},
+    // The enemies' Brasa (the user, 2026-11-27: "make a weaker tier 3, moderate tier 6 and a scary badass tier 9 ember spells for the
+    // enemies"): never learned by a class; a monster carries one in its class's spellList and casts it from its uses of that tier
+    // (content/ember-classes.json "spells"), the AI's ember casters (aiSpell). Fixed numbers, no track: the caster's MAG carries them.
+    // Fagulha: one spark at a foe. Estouro de Brasa: a spark lobbed at a hex that bursts over radius 1, the ground left in embers.
+    // Cataclismo de Brasa: the embers of the whole area rise into a red star over it, which falls and bursts twice over radius 2,
+    // the ground left in embers. Foes of the caster only. Drawn by vfx/EmberFx (streak / burst / cataclysm)
+    {{"emberSpit", "Fagulha", 3, "ember", false}, "", 99},
+    {{"emberBurst", "Estouro de Brasa", 6, "ember", false}, "", 99},
+    {{"emberCataclysm", "Cataclismo de Brasa", 9, "ember", false}, "", 99},
+    // The wind spells (the user, 2026-12-12: "you can also create these FX"; then, asked for their rules: "quero sim e escalonamento de
+    // 15 níveis para cada"). All four are resisted by Lightning; a crash against a wall or a body is never resisted. Cyclone Vortex,
+    // the Elementalista's T6 at 15: an area of radius 2, foes only, each drawn 1 hex toward its middle. Razor Squall, his T8 at 20: one
+    // foe thrown 2 hexes straight back; stopped short by a wall, an obstacle or a unit, the crash hurts (both bodies). The enemies':
+    // Gust Buffet (T3, anchored at 6), a cone of 3 that throws 1 hex back; Howling Downdraft (T6, anchored at 14), an area of radius 2
+    // that leaves a zone of wind for 2 rounds (dearer to walk, ranged shots from or through it less sure). Drawn by vfx/WindFx
+    {{"cycloneVortex", "Vórtice Ciclônico", 6, "lightning", false}, "elementalist", 15},
+    {{"razorSquall", "Rajada Navalha", 8, "lightning", false}, "elementalist", 20},
+    {{"gustBuffet", "Golpe de Vento", 3, "lightning", false}, "", 99},
+    {{"howlingDowndraft", "Vento Uivante", 6, "lightning", false}, "", 99},
     // the Arcanista's T8 summon (the user, 2026-10-27), beside the Necromante's Cão Zumbi (T8 since the same day, grantClassSpells)
     {{"summonSwampDeer", "Cervo Azul do Pântano", 8, "", false}, "sorcerer", 20},
     // Telesm, the shell defender (the user: "a new defender familiar, T2 for Selene, T3 for the others", docs/SKILLS_CONJURER.md): every
@@ -235,6 +302,8 @@ constexpr EmberSpell kEmberSpells[] = {
     // the Hipóstase, the ultimate summon of Ember I (the user, 2026-11-12): the Arcanista's and the Necromante's T10, at 23 (T10 opens);
     // the Necromante's in grantClassSpells
     {{"summonHypostasis", "Invocar Hipóstase", 10, "", false}, "sorcerer", 23},
+    // the Apostasis (the user, 2026-12-04: "do we have a summon apostasys spell ? make it tier 10 for sorcerer"): the Arcanista's T10, at 23
+    {{"summonApostasis", "Invocar Apostasis", 10, "", false}, "sorcerer", 23},
     {{"empowerSummons", "Fortalecer Invocações", 4, "", false}, "conjurer", 8},
     // Mago Negro (docs/SKILLS_MAGE.md, 2026-10-21; Voss, class `mage` / `voss`): the Bruxo and the Elementalista keep them
     {{"cloudOfDaggers", "Nuvem de Adagas", 4, "arcane", false}, "mage", 8},
@@ -379,6 +448,10 @@ int lightningDice(int level);
 double lightningMul(int level);
 constexpr double kLightningMul = 2.0;
 constexpr BattleUnit::Echo kLightningEcho{1, 12, 2, 0};
+// Blaze (the user, 2026-11-28: "uma nova magia de fogo para monstros mais fraca chamada Blaze com um efeito visual modesto ... equivalente
+// a tier 1"): one foe in reach and in sight, a small ball of fire; weaker than Ignite (one foe, never an area), as strong as a tier-1 bolt.
+constexpr int kBlazeRange = 5, kBlazeDice = 1, kBlazeFaces = 8, kBlazeBonus = 0;
+constexpr double kBlazeMul = 1.0;
 constexpr int kShockRange = 5, kShockDice = 1, kShockFaces = 6, kShockBonus = 0;
 constexpr double kShockMul = 0.67;
 constexpr BattleUnit::Echo kShockEcho{1, 4, 0, 0};
@@ -431,18 +504,19 @@ double fullnessOf(const BattleUnit& u) { return u.fullness ? std::max(0.0, std::
 struct PotionData {
   const char* id;
   const char* name;
+  const char* enName;
   int dice, faces, bonus;
   char effect;  // 'h' heal, 'd' disease, 'm' mana
   int manaRestore;
 };
 constexpr PotionData kPotions[] = {
-    {"weak", "Poção Fraca", 1, 8, 2, 'h', 0},
-    {"mid", "Poção Média", 2, 8, 4, 'h', 0},
-    {"potent", "Poção De Cura Potente", 2, 12, 6, 'h', 0},
-    {"disease", "Poção De Curar Doenças", 0, 0, 0, 'd', 0},
-    {"manaSmall", "Poção De Mana Pequena", 0, 0, 0, 'm', 1},
-    {"manaMid", "Poção De Mana Média", 0, 0, 0, 'm', 2},
-    {"manaLarge", "Poção De Mana Grande", 0, 0, 0, 'm', 3},
+    {"weak", "Poção Fraca", "Minor Healing Potion", 1, 8, 2, 'h', 0},
+    {"mid", "Poção Média", "Medium Healing Potion", 2, 8, 4, 'h', 0},
+    {"potent", "Poção De Cura Potente", "Potent Healing Potion", 2, 12, 6, 'h', 0},
+    {"disease", "Poção De Curar Doenças", "Cure Disease Potion", 0, 0, 0, 'd', 0},
+    {"manaSmall", "Poção De Mana Pequena", "Small Mana Potion", 0, 0, 0, 'm', 1},
+    {"manaMid", "Poção De Mana Média", "Medium Mana Potion", 0, 0, 0, 'm', 2},
+    {"manaLarge", "Poção De Mana Grande", "Large Mana Potion", 0, 0, 0, 'm', 3},
 };
 const PotionData* potionData(const std::string& id) {
   for (const PotionData& p : kPotions)
@@ -453,12 +527,16 @@ const PotionData* potionData(const std::string& id) {
 struct PoisonTier {
   const char* id;
   const char* name;
+  const char* enName;
   int dice, faces, penalty;
   int rank;
 };
 constexpr PoisonTier kPoisonTiers[] = {
-    {"lesser", "Veneno Menor", 1, 4, 0, 1}, {"poison", "Veneno", 1, 10, 10, 2},     {"greater", "Veneno Maior", 1, 10, 20, 3},
-    {"deadly", "Veneno Mortal", 2, 8, 40, 4}, {"lethal", "Veneno Letal", 3, 6, 50, 5},
+    {"lesser", "Veneno Menor", "Lesser Poison", 1, 4, 0, 1},
+    {"poison", "Veneno", "Poison", 1, 10, 10, 2},
+    {"greater", "Veneno Maior", "Greater Poison", 1, 10, 20, 3},
+    {"deadly", "Veneno Mortal", "Deadly Poison", 2, 8, 40, 4},
+    {"lethal", "Veneno Letal", "Lethal Poison", 3, 6, 50, 5},
 };
 const PoisonTier* poisonTier(const std::string& id) {
   for (const PoisonTier& t : kPoisonTiers)
@@ -520,9 +598,23 @@ constexpr SpellTrack kSpellTracks[] = {
     {"summonSwampDeer", 20, "- r1 - r1 - r1 - - r1 - r1 - r1 -"},
     {"summonTelesm", 6, "- r1 - r1 - r1 - - r1 - r1 - r1 -"},
     {"summonHypostasis", 23, "- r1 - r1 - r1 - - r1 - r1 - r1 -"},
+    {"summonApostasis", 23, "- r1 - r1 - r1 - - r1 - r1 - r1 -"},
     {"empowerSummons", 15, "p1 p1 p1 R1 p1 p1 p1 p1 p1 p1 R1 p1 p1 p1"},
     {"boneLance", 15, "m0.1 l1 d1 f2 Z1 m0.1 t1 p10 m0.1 l1 d1 f2 p10 m0.1"},
     {"phantasmalForce2", 15, "r1 m0.05 d1 r1 m0.05 f2 r1 m0.05 d1 r1 m0.05 f2 r1 m0.05"},
+    {"emberRain", 16, "r1 m0.1 a1 r1 d1 R1 - r1 m0.1 h1 r1 f2 m0.1 r1"},
+    {"iceShard", 1, "r1 m0.05 d1 r1 m0.05 f2 r1 m0.05 p5 r1 m0.05 f2 r1 m0.05"},
+    {"iceShackle", 6, "r1 m0.05 d1 r1 m0.05 f2 t1 m0.05 r1 d1 m0.05 f2 r1 m0.05"},
+    {"hail", 11, "r1 m0.1 a1 r1 d1 p5 - r1 m0.1 f2 r1 p5 m0.1 r1"},
+    {"shatter", 17, "r1 m0.05 d1 r1 m0.05 f2 r1 m0.05 d1 r1 m0.05 f2 r1 m0.05"},
+    {"iceAge", 25, "r1 m0.1 a1 d1 r1 a1 - m0.1 r1 f2 m0.1 d1 r1 m0.1"},
+    {"geyser", 3, "r1 m0.05 d1 r1 m0.05 f2 r1 m0.05 d1 r1 m0.05 f2 r1 m0.05"},
+    {"waterPrison", 8, "r1 m0.05 d1 p5 m0.05 r1 f2 m0.05 t1 r1 d1 p5 m0.05 r1"},
+    {"deluge", 16, "r1 m0.1 a1 r1 d1 m0.1 - r1 f2 m0.1 r1 P1 m0.1 r1"},
+    {"maelstrom", 18, "m0.05 r1 m0.05 a1 r1 p5 - d1 m0.05 r1 f2 p5 r1 m0.05"},
+    {"tsunami", 23, "m0.05 l1 m0.05 f2 m0.05 d1 m0.05 l1 P1 m0.05 f2 m0.05 l1 m0.05"},
+    {"emberLance", 21, "r1 m0.1 d1 r1 m0.1 f2 r1 m0.1 d1 r1 m0.1 f2 r1 m0.1"},
+    {"bloodEmber", 21, "r1 m0.1 d1 r1 m0.1 f2 r1 m0.1 d1 r1 m0.1 f2 r1 m0.1"},
     {"arcaneBlade", 1, "r1 - - r1 - - r1 - - r1 - r1 - -"},
     {"markOfRuin", 15, "r1 p5 m0.05 r1 t1 d1 r1 p5 m0.05 f2 r1 p5 m0.05 r1"},
     {"creepingPlague", 15, "r1 m0.05 d1 r1 m0.05 v1 r1 s1 f2 m0.05 r1 d1 m0.05 r1"},
@@ -558,6 +650,7 @@ constexpr SpellTrack kSpellTracks[] = {
     {"doubleStrike", 1, "m0.05 m0.05 d1 m0.05 f2 m0.05 m0.05 Z1 m0.05 m0.05 d1 m0.05 f2 m0.05"},
     {"provoke", 3, "r1 p10 r1 p10 Z1 r1 - p10 r1 p10 r1 p10 r1 p10"},
     {"cleave", 4, "m0.05 m0.05 f2 m0.05 m0.05 d1 m0.05 m0.05 Z1 m0.05 m0.05 f2 m0.05 m0.05"},
+    {"swipe", 4, "m0.05 m0.05 f2 m0.05 m0.05 d1 m0.05 m0.05 Z1 m0.05 m0.05 f2 m0.05 m0.05"},
     {"shieldBash", 4, "m0.05 f2 m0.05 d1 m0.05 f2 t1 m0.05 Z1 m0.05 f2 m0.05 f2 m0.05"},
     {"bullRush", 8, "m0.05 r1 f2 K2 m0.05 d1 k1 m0.05 Z1 m0.05 r1 f2 K2 m0.05"},
     {"executionerStrike", 8, "M0.15 m0.05 f2 p5 M0.15 d1 M0.15 m0.05 Z1 M0.15 f2 p5 m0.05 M0.15"},
@@ -578,6 +671,11 @@ constexpr SpellTrack kSpellTracks[] = {
     {"impaleDrag", 15, "e0.01 m0.05 f2 e0.01 m0.05 l1 e0.01 d1 Z1 m0.05 e0.01 f2 m0.05 e0.01"},
     {"sentinelVigil", 17, "m0.1 b1 f2 m0.1 d1 m0.1 - b1 m0.1 Z1 m0.1 f2 b1 m0.1"},
     {"cloudOfDaggers", 8, "- - - c1 - - c1 - - - - - - -"},
+    // the wind spells (2026-12-12), written by hand: tracks.py does not know them (nor several of the tracks above; it is not run)
+    {"cycloneVortex", 15, "r1 m0.05 d1 r1 m0.05 f2 r1 m0.05 d1 r1 m0.05 f2 m0.05 P1"},
+    {"razorSquall", 20, "r1 m0.1 k1 r1 m0.1 d1 r1 m0.1 K2 r1 m0.1 d1 P1 m0.1"},
+    {"gustBuffet", 6, "m0.05 d1 m0.05 l1 m0.05 f2 m0.05 k1 m0.05 d1 m0.05 l1 m0.05 P1"},
+    {"howlingDowndraft", 14, "r1 m0.05 p5 r1 d1 m0.05 R1 r1 f2 m0.05 p5 d1 t1 m0.05"},
 };
 // The talents (Z): name and what it does, PT / EN
 struct SpellTalent {
@@ -587,6 +685,7 @@ constexpr SpellTalent kSpellTalents[] = {
     {"doubleStrike", "Terceiro Golpe", "um terceiro golpe com metade do dano, sem contra-ataque", "Third Blow", "a third blow at half damage, no counter"},
     {"provoke", "Fúria Contida", "o guerreiro ganha +10% de ATK por 2 turnos", "Held Fury", "the warrior gains +10% ATK for 2 turns"},
     {"cleave", "Corte Baixo", "os atingidos ficam Paralisados (-25% de MOV) por 1 turno", "Low Cut", "the struck are Crippled (-25% MOV) for 1 turn"},
+    {"swipe", "Corte Baixo", "os atingidos ficam Paralisados (-25% de MOV) por 1 turno", "Low Cut", "the struck are Crippled (-25% MOV) for 1 turn"},
     {"shieldBash", "Empurrão de Escudo", "o alvo é empurrado 1 hex para longe", "Shield Shove", "the target is pushed 1 hex away"},
     {"bullRush", "Contra a Parede", "se o empurrão bate em algo, o alvo fica atordoado 1 turno", "Into the Wall", "if the shove hits something, the target is stunned 1 turn"},
     {"executionerStrike", "Sentença", "se o golpe mata, o uso da habilidade volta", "Sentence", "if the blow kills, the skill's use comes back"},
@@ -669,8 +768,9 @@ int areaRadius(const std::string& kind, int base, int level) {
   if (!progressionEnabled() || !trackGrows(kind, 'a')) return base;
   return spellGains(kind, level).n('a');
 }
-// What an area stage reads as ("3 hexes", "raio 2").
-std::string areaLabel(int stage) { return stage <= 0 ? std::string("3 hexes") : std::format("raio {}", stage); }
+const char* pick(const char* pt, const char* en);
+// What an area stage reads as ("3 hexes", "raio 2" / "radius 2").
+std::string areaLabel(int stage) { return stage <= 0 ? std::string("3 hexes") : std::format("{} {}", pick("raio", "radius"), stage); }
 // A skill's talent (Z on its track) is open at this level.
 bool hasTalent(const std::string& kind, int level) { return spellGains(kind, level).n('Z') > 0; }
 // The track drives a skill from its learning level on; under it (an enemy's) the skill keeps its old table.
@@ -919,6 +1019,80 @@ EmberNumbers emberNumbers(const std::string& kind, int level) {
   else if (kind == "pillarOfFlame") {
     n.range = 6, n.radius = 1, n.mul = mul(2.0), n.dice = dice(2), n.faces = faces(8);
     n.hazardDice = 1 + g.n('h'), n.hazardFaces = 8, n.rounds = 1 + g.n('R');
+  } else if (kind == "iceShard") {  // the Mago Negro's T1: one foe, its MOV down a little
+    n.range = 5, n.mul = mul(1.1), n.dice = dice(1), n.faces = faces(6);
+    n.pct = 20 + g.n('p'), n.turns = 1;
+  } else if (kind == "iceShackle") {  // the Mago Negro's T3: one foe, held (it cannot move)
+    n.range = 5, n.mul = mul(1.3), n.dice = dice(2), n.faces = faces(6);
+    n.pct = 100, n.turns = 1 + g.n('t');
+  } else if (kind == "hail") {  // the Mago Negro's T5: an area, foes only, their MOV down
+    n.range = 6, n.radius = 1, n.mul = mul(1.7), n.dice = dice(2), n.faces = faces(8);
+    n.pct = 30 + g.n('p'), n.turns = 2;
+    n.jumps = 25;  // (the fear's chance, %: each struck foe, 1 turn; what it adds over the Tempestade de Gelo)
+  } else if (kind == "shatter") {  // the Elementalista's T7: one foe; tickMul times on a foe already slowed or held
+    n.range = 6, n.mul = mul(2.4), n.dice = dice(3), n.faces = faces(10);
+    n.tickMul = 1.5;
+  } else if (kind == "iceAge") {  // the Elementalista's T10: an area, foes only, heavy, held a turn
+    n.range = 7, n.radius = 1, n.mul = mul(3.0), n.dice = dice(5), n.faces = faces(8);
+    n.pct = 100, n.turns = 1;
+    n.spread = 25;  // (the mark, %: frozen brittle, more damage from any source for 2 turns; what it adds over the Zero Absoluto)
+  } else if (kind == "frostNova") {  // the enemies' T4: radius 1, fixed numbers (the caster's MAG carries them)
+    n.range = 5, n.radius = 1, n.mul = 1.5, n.dice = 2, n.faces = 6;
+    n.pct = 30, n.turns = 1;
+  } else if (kind == "geyser") {  // the Mago Negro's T2: one foe, thrown a hex away
+    n.range = 5, n.mul = mul(1.6), n.dice = dice(2), n.faces = faces(6);
+    n.push = 1;
+  } else if (kind == "waterPrison") {  // the Mago Negro's T4: one foe, its MOV down
+    n.range = 6, n.mul = mul(1.6), n.dice = dice(2), n.faces = faces(8);
+    n.pct = 40 + g.n('p'), n.turns = 2 + g.n('t');
+    n.rounds = 1;  // (its turns unable to cast, and one use of its strongest tier lost; what it adds over a Tiro Paralisante)
+  } else if (kind == "deluge") {  // the Elementalista's T7: an area, foes only, thrown away
+    n.range = 6, n.radius = 1, n.mul = mul(2.0), n.dice = dice(3), n.faces = faces(8);
+    n.push = 1 + g.n('P');
+  } else if (kind == "maelstrom") {  // the Elementalista's T8: an area, foes only, heavy, their MOV down
+    n.range = 6, n.radius = 1, n.mul = mul(2.5), n.dice = dice(3), n.faces = faces(10);
+    n.pct = 40 + g.n('p'), n.turns = 2;
+    n.spread = 15;  // (the mark, %, 2 turns)
+  } else if (kind == "tsunami") {  // the Elementalista's T10: the Maremoto's cone, 6 rows, a push of 2
+    n.length = 6 + g.n('l'), n.mul = mul(3.0), n.dice = dice(5), n.faces = faces(8);
+    n.push = 2 + g.n('P');
+    n.pct = 50, n.turns = 2;  // (the swept are left slowed: what it adds over the Maremoto)
+  } else if (kind == "brineGeysers") {  // the enemies' T5: radius 1, fixed numbers (the caster's MAG carries them)
+    n.range = 6, n.radius = 1, n.mul = 1.7, n.dice = 2, n.faces = 8;
+    n.tickDice = 1, n.tickFaces = 6, n.durDice = 1, n.durFaces = 3;  // (salt in the wounds: the bleed, heals halved)
+  } else if (kind == "emberSpit") {  // the enemies' T3: weak, one foe
+    n.range = 5, n.mul = 1.2, n.dice = 1, n.faces = 8;
+    n.pct = 10, n.turns = 2;  // (the mark: more damage from any source)
+  } else if (kind == "emberBurst") {  // the enemies' T6: moderate, radius 1
+    n.range = 6, n.radius = 1, n.mul = 1.8, n.dice = 2, n.faces = 8;
+    n.hazardDice = 1, n.hazardFaces = 6, n.rounds = 1;
+    n.jumps = 30;  // (the fear's chance, %: each struck foe, 1 turn)
+  } else if (kind == "emberCataclysm") {  // the enemies' T9: radius 2, heavy
+    n.range = 7, n.radius = 2, n.mul = 2.8, n.dice = 4, n.faces = 10;
+    n.hazardDice = 2, n.hazardFaces = 8, n.rounds = 2;
+    n.jumps = 40, n.spread = 20;  // (the fear's chance, 2 turns; the mark, %, 2 turns)
+  } else if (kind == "emberLance") {  // the Arcanista's T9: one foe, no price
+    n.range = 7, n.mul = mul(3.2), n.dice = dice(4), n.faces = faces(10);
+    n.tickDice = 2, n.tickFaces = 6, n.durDice = 1, n.durFaces = 4;  // (the wound keeps burning: the bleed, heals halved)
+  } else if (kind == "bloodEmber") {  // the Necromante's T9: one foe, heavier and further, for pct % of his max HP
+    n.range = 8, n.mul = mul(4.2), n.dice = dice(6), n.faces = faces(10);
+    n.pct = 20;
+  } else if (kind == "emberRain") {  // the Arcanista's and the Necromante's T7: foes only, the ground left in embers
+    n.range = 6, n.radius = 1, n.mul = mul(2.1), n.dice = dice(2), n.faces = faces(10);
+    n.hazardDice = 1 + g.n('h'), n.hazardFaces = 8, n.rounds = 2 + g.n('R');
+    n.spread = 15;  // (the mark, %, 2 turns: what it adds over the Coluna de Fogo, the summoners' opening for their summons)
+  } else if (kind == "cycloneVortex") {  // the Elementalista's T6: radius 2, foes only, each drawn toward the middle
+    n.range = 6, n.radius = 2, n.mul = mul(1.6), n.dice = dice(2), n.faces = faces(6);
+    n.push = 1 + g.n('P');  // (the pull, hexes)
+  } else if (kind == "razorSquall") {  // his T8: one foe, thrown straight back; the crash's dice when it is stopped short
+    n.range = 7, n.mul = mul(2.4), n.dice = dice(3), n.faces = faces(8);
+    n.push = 2 + g.n('P'), n.tickDice = 2 + g.n('k'), n.tickFaces = 8 + g.n('K');
+  } else if (kind == "gustBuffet") {  // the enemies' T3: a cone of 3, thrown 1 hex back; the crash's dice
+    n.length = 3 + g.n('l'), n.mul = mul(1.1), n.dice = dice(1), n.faces = faces(6);
+    n.push = 1 + g.n('P'), n.tickDice = 1 + g.n('k'), n.tickFaces = 6;
+  } else if (kind == "howlingDowndraft") {  // the enemies' T6: radius 2; the zone: its rounds, the AP a hex of it costs, the shots' loss
+    n.range = 6, n.radius = 2, n.mul = mul(1.4), n.dice = dice(2), n.faces = faces(6);
+    n.rounds = 2 + g.n('R'), n.turns = 2 + g.n('t'), n.pct = 25 + g.n('p');
   } else if (kind == "tidalWave") {  // a cone of 4 rows (the Vendaval Glacial's shape, the T9 has 5), foes only, a push of 1
     n.length = 4 + g.n('l'), n.mul = mul(2.0), n.dice = dice(3), n.faces = faces(8);
     n.push = 1 + g.n('P');
@@ -969,7 +1143,9 @@ bool emberBothSides(const std::string& kind) {
 bool emberAreaSpell(const std::string& kind) {
   return kind == "shroudOfShadows" || kind == "profaneSilence" || kind == "blackPestilence" || kind == "soulHarvest" || kind == "pillarOfFlame" ||
          kind == "thunderstorm" || kind == "meteor" || kind == "absoluteZero" || kind == "primordialEmber" || kind == "circleOfHealing" ||
-         kind == "judgment" || kind == "nightmare";
+         kind == "judgment" || kind == "nightmare" || kind == "emberRain" || kind == "emberBurst" || kind == "emberCataclysm" ||
+         kind == "deluge" || kind == "maelstrom" || kind == "brineGeysers" || kind == "hail" || kind == "iceAge" || kind == "frostNova" ||
+         kind == "cycloneVortex" || kind == "howlingDowndraft";
 }
 // The classes' spells with an area, whose area grows (areaRadius); single-target spells and the weapon skills never gain one.
 bool emberAreaGrows(const std::string& kind) { return emberAreaSpell(kind) || kind == "eruption" || kind == "detonateSummon" || archerVolley(kind); }
@@ -985,8 +1161,11 @@ int fallenAllyAt(const Battle& b, size_t caster, BattleHex cell) {
 // Aimed at a visible foe.
 bool emberBoltSpell(const std::string& kind) {
   return kind == "markOfRuin" || kind == "creepingPlague" || kind == "lifeDrain" || kind == "hemorrhage" || kind == "curseOfDecay" ||
-         kind == "devouringVoid" || kind == "chainLightning" || kind == "wrathOfTheSkies" || kind == "phantasmalForce2";
+         kind == "devouringVoid" || kind == "chainLightning" || kind == "wrathOfTheSkies" || kind == "phantasmalForce2" || kind == "emberLance" || kind == "bloodEmber" || kind == "emberSpit" ||
+         kind == "geyser" || kind == "waterPrison" || kind == "iceShard" || kind == "iceShackle" || kind == "shatter" || kind == "razorSquall";
 }
+// Brasa de Sangue: the HP the Necromante burns to cast it (a share of his max HP).
+int bloodPrice(const BattleUnit& u, const EmberNumbers& n) { return std::max(1, static_cast<int>(std::floor(u.maxHp * n.pct / 100.0))); }
 
 // Experience (data.ts)
 constexpr int kMaxLevel = 30;
@@ -1154,10 +1333,11 @@ std::vector<BattleHex> frostTiles(const Battle& b, BattleHex origin, BattleHex t
 // --- Charges ----------------------------------------------------------------------------------------------------------
 
 int tierRemaining(const BattleUnit& u, const std::string& kind) {
-  if (isLightingSpell(kind)) return u.mana >= lightingSpellManaCost(kind) ? 1 : 0;
+  if (isLightingSpell(kind)) return (u.level >= lightingSpellLearnLevel(kind) && u.mana >= lightingSpellManaCost(kind)) ? 1 : 0;
   if (kind == "frost" && u.side == "enemy") return u.frostCharges;
   if (kind == "acidArrow" && u.acidArrowCharges) return *u.acidArrowCharges;  // its own casts, never its tier-2 uses
   if (kind == "ignite" && u.igniteCharges) return *u.igniteCharges;            // its own casts, never its tier-2 uses
+  if (kind == "blaze") return u.blazeCharges.value_or(0);                       // its own casts a fight (a class's "blazeCharges")
   if (kind == "poisonBreath" && u.level < 3) return 0;  // POISON_BREATH.unlockLevel
   if (kind == "burningHands" && u.level < 5) return 0;
   if (kind == "shiftForm") return heroFormCanShift(u) ? 1 : 0;  // Garam's Transformar: no tier use, only a form he may leave
@@ -1166,6 +1346,7 @@ int tierRemaining(const BattleUnit& u, const std::string& kind) {
 }
 void spendTier(BattleUnit& u, const std::string& kind) {
   if (kind == "shiftForm") return;  // Garam's Transformar spends no tier use (its AP only)
+  if (kind == "swipe" && u.classId == "hypostasis") return;  // its Swipe, as its Ressonância Geminada: AP only, no tier pool
   if (isLightingSpell(kind)) {
     u.mana = std::max(0, u.mana - lightingSpellManaCost(kind));
     return;
@@ -1180,6 +1361,10 @@ void spendTier(BattleUnit& u, const std::string& kind) {
   }
   if (kind == "ignite" && u.igniteCharges) {
     u.igniteCharges = std::max(0, *u.igniteCharges - 1);
+    return;
+  }
+  if (kind == "blaze") {
+    if (u.blazeCharges) u.blazeCharges = std::max(0, *u.blazeCharges - 1);
     return;
   }
   const int tier = unitTierOf(u, kind);
@@ -1300,16 +1485,17 @@ void trainResistance(BattleUnit& u, const std::string& element, std::optional<in
     amount = trainingGain(u.level, *enemyLevel, skip);
     if (skip) return;
   }
-  double* slot = skillSlot(u, element + "Resistance");
+  const std::string effective = CombatProfile::resistanceElement(element);
+  double* slot = skillSlot(u, effective + "Resistance");
   const double current = *slot;
   if (rng() >= skillGainChance(current)) return;  // rollSkillGain
   const double gained = std::min(kSkillCap, jsRound((current + amount.value_or(kSkillGain)) * 100) / 100);
   *slot = gained;
-  noteSkillGain(u, gLogEnglish ? elementLabelPt(element) + " Resistance" : "Resistência a " + elementLabelPt(element), current, gained);
+  noteSkillGain(u, gLogEnglish ? elementLabelPt(effective) + " Resistance" : "Resistência a " + elementLabelPt(effective), current, gained);
   bool found = false;
   for (auto& [e, v] : u.combat.resistances)
-    if (e == element) v = jsRound((v + gained - current) * 100) / 100, found = true;  // Number(x.toFixed(2))
-  if (!found) u.combat.resistances.emplace_back(element, jsRound((gained - current) * 100) / 100);
+    if (e == effective) v = jsRound((v + gained - current) * 100) / 100, found = true;  // Number(x.toFixed(2))
+  if (!found) u.combat.resistances.emplace_back(effective, jsRound((gained - current) * 100) / 100);
 }
 
 void trainHealing(BattleUnit& u, Mulberry32& rng) {
@@ -1412,9 +1598,11 @@ std::string elementOf(const std::string& kind) {
 
 std::string elementLabelPt(const std::string& element) {
   static const std::pair<const char*, const char*> kLabels[] = {{"fire", "Fogo"},   {"lightning", "Raio"},   {"ice", "Gelo"},       {"arcane", "Arcana"},
-                                                                {"darkness", "Trevas"}, {"holy", "Sagrado"}, {"poison", "Veneno"}, {"ember", "Brasa"}, {"water", "Água"}};
+                                                                {"darkness", "Trevas"}, {"holy", "Sagrado"}, {"poison", "Veneno"}, {"ember", "Brasa"},
+                                                                {"water", "Água"}, {"moon", "Lua"}, {"wind", "Vento"}, {"air", "Ar"}, {"storm", "Tempestade"}};
   static const std::pair<const char*, const char*> kEnglish[] = {{"fire", "Fire"},   {"lightning", "Lightning"},   {"ice", "Ice"},       {"arcane", "Arcane"},
-                                                                 {"darkness", "Darkness"}, {"holy", "Holy"}, {"poison", "Poison"}, {"ember", "Ember"}, {"water", "Water"}};
+                                                                 {"darkness", "Darkness"}, {"holy", "Holy"}, {"poison", "Poison"}, {"ember", "Ember"},
+                                                                 {"water", "Water"}, {"moon", "Moon"}, {"wind", "Wind"}, {"air", "Air"}, {"storm", "Storm"}};
   for (const auto& [id, label] : gLogEnglish ? kEnglish : kLabels)
     if (element == id) return label;
   return element;
@@ -1481,6 +1669,10 @@ double staffBonus(const CombatProfile& p, const std::string& element) {
   if (!p.staff) return 0;
   for (const auto& [e, v] : p.staffBonuses)
     if (e == element) return v;
+  const std::string& shared = CombatProfile::resistanceElement(element);
+  if (shared != element)
+    for (const auto& [e, v] : p.staffBonuses)
+      if (e == shared) return v;
   return 0;
 }
 void staffDrain(BattleUnit& u, int actual) {
@@ -1599,6 +1791,70 @@ bool pushAway(Battle& b, size_t unit, BattleHex from, int steps) {
     moved = true;
   }
   return moved;
+}
+// The wind spells' moves (the user, 2026-12-12). Open ground: a hex a body can be put on.
+bool windOpen(const Battle& b, BattleHex n) {
+  if (!b.inBounds(n.x, n.y)) return false;
+  const BattleCell& c = b.cell(n.x, n.y);
+  return c.passable && !c.blocked && c.terrain != "void" && c.terrain != "water" && c.terrain != "barricade" && b.unitAt(n.x, n.y) < 0;
+}
+// Cyclone Vortex: draws a one-hex unit `steps` hexes toward `centre`, onto open ground (the straightest way in). False = it did not move.
+bool pullToward(Battle& b, size_t unit, BattleHex centre, int steps) {
+  BattleUnit& u = b.units()[unit];
+  if (u.size > 1 || u.footprintOffsets) return false;
+  bool moved = false;
+  for (int s = 0; s < steps; ++s) {
+    const int here = hexDist(centre, {u.x, u.y});
+    if (here <= 0) break;
+    const auto [cx, cz] = hexCentre(centre);
+    const auto [ux, uz] = hexCentre({u.x, u.y});
+    std::optional<BattleHex> best;
+    double bestDot = -1e9;
+    for (const BattleHex& n : Battle::neighbors(u.x, u.y)) {
+      if (hexDist(centre, n) >= here || !windOpen(b, n)) continue;
+      const auto [nx, nz] = hexCentre(n);
+      const double dot = (nx - ux) * (cx - ux) + (nz - uz) * (cz - uz);
+      if (!best || dot > bestDot) best = n, bestDot = dot;
+    }
+    if (!best) break;
+    u.x = best->x, u.y = best->y;
+    moved = true;
+  }
+  return moved;
+}
+// Razor Squall / Gust Buffet: throws a one-hex unit up to `steps` hexes straight back from `from`. A wall, an obstacle, the board's
+// edge or a unit in the way stops it short (`crashed`; `into` = the unit, or -1); water or a drop stops it with no crash.
+struct WindSlam {
+  bool moved = false, crashed = false;
+  int into = -1;
+};
+WindSlam slamBack(Battle& b, size_t unit, BattleHex from, int steps) {
+  WindSlam out;
+  BattleUnit& u = b.units()[unit];
+  if (u.size > 1 || u.footprintOffsets) return out;
+  const auto [fx, fz] = hexCentre(from);
+  const auto [sx, sz] = hexCentre({u.x, u.y});
+  const double awayX = sx - fx, awayZ = sz - fz;  // the one straight line of the whole throw
+  if (std::hypot(awayX, awayZ) < 1e-6) return out;
+  for (int s = 0; s < steps; ++s) {
+    const auto [ux, uz] = hexCentre({u.x, u.y});
+    std::optional<BattleHex> next;
+    double bestDot = -1e9;
+    for (const BattleHex& n : Battle::neighbors(u.x, u.y)) {
+      const auto [nx, nz] = hexCentre(n);
+      const double dot = (nx - ux) * awayX + (nz - uz) * awayZ;
+      if (dot > bestDot) next = n, bestDot = dot;
+    }
+    if (!next) break;
+    if (!b.inBounds(next->x, next->y)) { out.crashed = true; break; }
+    if (const int other = b.unitAt(next->x, next->y); other >= 0) { out.crashed = true, out.into = other; break; }
+    const BattleCell& c = b.cell(next->x, next->y);
+    if (c.terrain == "void" || c.terrain == "water") break;
+    if (!c.passable || c.blocked || c.terrain == "barricade") { out.crashed = true; break; }
+    u.x = next->x, u.y = next->y;
+    out.moved = true;
+  }
+  return out;
 }
 // Poisons a unit with a tier (a weaker tier never replaces a stronger one), remembering the poisoner's MAG, whether it
 // spreads (Praga Rastejante) and whether it bursts on death (Peste Negra).
@@ -2082,6 +2338,22 @@ std::optional<std::vector<BattleStep>> castEmber(Battle& b, size_t caster, const
     if (kind == "markOfRuin") s.markPct = n.pct, s.markTurns = n.turns;
     else if (kind == "creepingPlague") s.poisonTier = n.tier, s.plagueSpread = n.spread;
     else if (kind == "lifeDrain") s.drainPct = n.pct;
+    // (What each of the day's spells adds over the older spell it resembled: the user, 2026-11-27, "voce vai ter que fazer as dupes
+    // valerem a pena com novos efeitos no jogo sem mudar os graficos", "versoes melhoradas de tier maior qualquer coisa para valer a
+    // pena". Lança de Brasa: the wound keeps burning (the bleed: damage a turn, heals halved). Fagulha: the foe is marked. Prisão
+    // d'Água: it cannot cast while it drowns. Estilhaço de Gelo: it cannot counter.)
+    else if (kind == "geyser") s.push = n.push;
+    else if (kind == "razorSquall") s.windSlam = n.push, s.slamDice = n.tickDice, s.slamFaces = n.tickFaces, s.slamBoth = true;
+    else if (kind == "emberLance") s.bleedDice = n.tickDice, s.bleedFaces = n.tickFaces, s.bleedTurnsDice = n.durDice, s.bleedTurnsFaces = n.durFaces;
+    else if (kind == "emberSpit") s.markPct = n.pct, s.markTurns = n.turns;
+    else if (kind == "iceShard") s.hobblePct = n.pct, s.hobbleTurns = n.turns, s.stagger = true;
+    else if (kind == "iceShackle") s.hobblePct = n.pct, s.hobbleTurns = n.turns;
+    else if (kind == "shatter") s.perTargetMul = {b.units()[static_cast<size_t>(foe)].cond.hobblePct > 0 ? n.tickMul : 1.0};
+    else if (kind == "waterPrison") s.hobblePct = n.pct, s.hobbleTurns = n.turns, s.silenceTurns = n.rounds;
+    else if (kind == "bloodEmber") {
+      s.lifeCost = bloodPrice(u, n);
+      if (u.hp <= s.lifeCost) return fail(std::format("Vida insuficiente para o sacrifício ({} HP).", s.lifeCost));
+    }
     else if (kind == "hemorrhage") s.bleedDice = n.tickDice, s.bleedFaces = n.tickFaces, s.bleedTurnsDice = n.durDice, s.bleedTurnsFaces = n.durFaces;
     else if (kind == "devouringVoid") s.execPct = n.pct, s.shredDarkness = n.spread;
     else if (kind == "curseOfDecay")
@@ -2277,6 +2549,17 @@ std::optional<std::vector<BattleStep>> castEmber(Battle& b, size_t caster, const
         for (size_t id : s.ids) s.perTargetMul.push_back(b.units()[id].asleep ? n.tickMul / 1.25 : 1.0);  // 1.25 = kWebSleepBonusDamage (SpellsCore.inc)
         s.fearPct = n.pct, s.fearTurns = n.turns;
       }
+      if (kind == "deluge") s.push = n.push;
+      if (kind == "cycloneVortex") s.windPull = n.push;
+      if (kind == "maelstrom" || kind == "hail" || kind == "iceAge" || kind == "frostNova") s.hobblePct = n.pct, s.hobbleTurns = n.turns;
+      // What each adds over the older spell it resembled (the user, 2026-11-27: the note in the one-foe spells above). Chuva de
+      // Brasas, Turbilhão, Era do Gelo: the struck are marked (more damage from any source: the summons', the party's). Estouro de
+      // Brasa, Cataclismo, Granizo: each struck foe may be afraid. Cataclismo marks too. Gêiseres de Salmoura: salt in the wounds
+      // (the bleed). Dilúvio, Explosão Gélida: knocked off their feet, they cannot counter.
+      if (kind == "emberRain" || kind == "maelstrom" || kind == "iceAge" || kind == "emberCataclysm") s.markPct = n.spread, s.markTurns = 2;
+      if (kind == "emberBurst" || kind == "emberCataclysm" || kind == "hail") s.fearPct = n.jumps, s.fearTurns = kind == "emberCataclysm" ? 2 : 1;
+      if (kind == "brineGeysers") s.bleedDice = n.tickDice, s.bleedFaces = n.tickFaces, s.bleedTurnsDice = n.durDice, s.bleedTurnsFaces = n.durFaces;
+      if (kind == "deluge" || kind == "frostNova") s.stagger = true;
       if (kind == "profaneSilence") s.silenceTurns = n.turns;
       else if (kind == "blackPestilence") s.poisonTier = n.tier, s.plagueBurst = true;
       else if (kind == "soulHarvest") s.harvest = true, s.harvestHealPct = n.pct;
@@ -2315,12 +2598,21 @@ std::optional<std::vector<BattleStep>> castEmber(Battle& b, size_t caster, const
     for (size_t k = 0; k < s.ids.size(); ++k) s.perTargetMul.push_back(k == 0 ? 1.0 : n.pct / 100.0);
     spend();
     steps.push_back(s);
-  } else if (kind == "tidalWave") {
+  } else if (kind == "tidalWave" || kind == "tsunami") {
     const std::vector<BattleHex> cone = coneHexes(b, from, cell, n.length);
     if (cone.empty()) return fail("Escolha uma direção a partir do personagem.");
     s.tiles = cone;
     s.ids = unitsOn(b, caster, cone, false);
     s.push = n.push;
+    if (kind == "tsunami") s.hobblePct = n.pct, s.hobbleTurns = n.turns;  // what it adds over the Maremoto: the swept are left slowed
+    spend();
+    steps.push_back(s);
+  } else if (kind == "gustBuffet") {  // (cast) the cone of wind: foes only, each thrown back; a crash hurts the thrown one
+    const std::vector<BattleHex> cone = coneHexes(b, from, cell, n.length);
+    if (cone.empty()) return fail("Escolha uma direção a partir do personagem.");
+    s.tiles = cone;
+    s.ids = unitsOn(b, caster, cone, false);
+    s.windSlam = n.push, s.slamDice = n.tickDice, s.slamFaces = n.tickFaces;
     spend();
     steps.push_back(s);
   } else if (kind == "glacialGale") {
@@ -2607,12 +2899,20 @@ void layZone(Battle& b, const BattleStep& step, const Fighter& A) {
   z.radius = n.radius, z.rounds = n.rounds;
   z.cells = areaTiles(b, z.centre, n.radius);  // its own area stage (3 hexes, then rings)
   z.element = elementOf(step.kind);
-  if (step.kind == "pillarOfFlame" || step.kind == "primordialEmber") {
+  if (step.kind == "pillarOfFlame" || step.kind == "primordialEmber" || step.kind == "emberRain" || step.kind == "emberBurst" || step.kind == "emberCataclysm") {
     z.kind = "burning", z.hazardDice = n.hazardDice, z.hazardFaces = n.hazardFaces;
   } else if (step.kind == "eruption") {
     z.kind = "burning", z.ring = true, z.hazardDice = n.hazardDice, z.hazardFaces = n.hazardFaces;
+  } else if (step.kind == "howlingDowndraft") {
+    z.movAp = n.turns, z.accLoss = n.pct;
   } else if (step.kind == "shroudOfShadows") {
     z.statPct = n.pct, z.dice = n.tickDice, z.faces = n.tickFaces, z.mul = n.tickMul;
+  } else if (step.kind == "emberAreaStrike") {
+    // the Mid Horror's: the arc it struck (its own hexes), burning with ember as the enemies' Explosão de Brasa leaves it (its 1D6 hazard),
+    // for 3 rounds ("por alguns turnos": first value, the user's to set)
+    const EmberNumbers burst = emberNumbers("emberBurst", att.level);
+    z.kind = "burning", z.element = "ember", z.cells = step.tiles, z.centre = BattleHex{att.x, att.y}, z.radius = 1, z.rounds = 3;
+    z.hazardDice = burst.hazardDice, z.hazardFaces = burst.hazardFaces;
   } else if (step.kind == "meteor") {
     z.rounds = 99, z.centreMul = n.mul, z.centreDice = n.dice, z.centreFaces = n.faces, z.ringMul = n.ringMul, z.ringDice = n.ringDice, z.ringFaces = n.ringFaces;
   } else {
@@ -2621,7 +2921,7 @@ void layZone(Battle& b, const BattleStep& step, const Fighter& A) {
   b.addZone(z);
 }
 bool leavesZone(const std::string& kind) {
-  return kind == "pillarOfFlame" || kind == "primordialEmber" || kind == "eruption" || kind == "shroudOfShadows" || kind == "meteor";
+  return kind == "emberAreaStrike" || kind == "pillarOfFlame" || kind == "primordialEmber" || kind == "emberRain" || kind == "emberBurst" || kind == "emberCataclysm" || kind == "eruption" || kind == "shroudOfShadows" || kind == "meteor" || kind == "howlingDowndraft";
 }
 
 #include "SpellsCore.inc"
@@ -2631,11 +2931,25 @@ bool leavesZone(const std::string& kind) {
 
 // --- Public ----------------------------------------------------------------------------------------------------------
 
+bool spellIsSummon(const std::string& kind) { return summonSpec(kind) != nullptr; }
+int summonOutFor(const Battle& b, size_t caster, const std::string& kind) {
+  const SummonSpec* sp = summonSpec(kind);
+  if (!sp || caster >= b.units().size()) return -1;
+  const auto it = summonData().classes.find(sp->classId);
+  if (it == summonData().classes.end()) return -1;
+  const BattleUnit& c = b.units()[caster];
+  for (size_t i = 0; i < b.units().size(); ++i)
+    if (b.units()[i].alive && b.units()[i].summonerId == c.id && b.units()[i].classId == it->second.id) return static_cast<int>(i);
+  return -1;
+}
+int summonRange(const std::string& kind) { const SummonSpec* sp = summonSpec(kind); return sp ? sp->range : 4; }
+
 std::string emberSpellClass(const std::string& kind) {
   const EmberSpell* e = emberSpell(kind);
   return e ? e->cls : "";
 }
 int spellLearnLevel(const std::string& kind) {
+  if (isLightingSpell(kind)) return lightingSpellLearnLevel(kind);
   if (kind == "iceStorm") return kMageIceStormLevel;
   if (kind == "arcaneBanquet") return arcaneBanquetPower(0).unlock;
   const EmberSpell* e = emberSpell(kind);
@@ -2716,7 +3030,7 @@ std::vector<std::string> checkSpellTracks(std::vector<std::string>* report) {
     } else if (kind == "doubleStrike") {
       const Dice p = doubleStrikePower(lv);
       add({double(p.dice), double(p.faces), skillMul(kind, lv)});
-    } else if (kind == "cleave") {
+    } else if (cleaveLike(kind)) {
       const DiceFaces p = cleavePower(lv);
       add({double(p.dice), double(p.faces), skillMul(kind, lv)});
     } else if (kind == "shieldBash") {
@@ -2784,13 +3098,13 @@ std::vector<std::string> checkSpellTracks(std::vector<std::string>* report) {
 void grantClassSpells(BattleUnit& u) {
   const std::string fam = emberClassFamily(u.classId);
   if (u.side == "player") {
-    if (fam == "mage") {
-      if (!contains(u.spellList, std::string("arcaneBeam"))) u.spellList.push_back("arcaneBeam");
-    } else if (fam == "conjurer") {
-      if (!contains(u.spellList, std::string("anchoredLight"))) u.spellList.push_back("anchoredLight");
-    } else if (fam == "healer") {
-      if (!contains(u.spellList, std::string("luminousHalo"))) u.spellList.push_back("luminousHalo");
-    }
+    auto syncLight = [&](const char* kind, bool has) {
+      if (!has) std::erase(u.spellList, std::string(kind));
+      else if (!contains(u.spellList, std::string(kind))) u.spellList.push_back(kind);
+    };
+    syncLight("arcaneBeam", fam == "mage" && u.level >= lightingSpellLearnLevel("arcaneBeam"));
+    syncLight("anchoredLight", fam == "conjurer" && u.level >= lightingSpellLearnLevel("anchoredLight"));
+    syncLight("luminousHalo", fam == "healer" && u.level >= lightingSpellLearnLevel("luminousHalo"));
   }
   if (u.maxMana <= 0) {
     u.maxMana = std::max(20, u.mag * 3 + u.level * 2);
@@ -2811,11 +3125,18 @@ void grantClassSpells(BattleUnit& u) {
     std::erase_if(u.spellList, [](const std::string& k) { return k != "doubleStrike" && !techniqueKind(k); });
   for (const std::string& k : emberSpells(u.classId, u.level, u.name))
     if (!contains(u.spellList, k)) u.spellList.push_back(k);
+  // Garam's Guardião da Lua (the user, 2026-11-29: "make sure his class also learns the basic shiled Bash Skill"): the Guerreiro's
+  // Golpe de Escudo, at the Guerreiro's level (4, battle-rules.json swordsman); it asks for a shield in his off hand, as anyone's
+  if (u.classId == "moonwarden" && u.level >= 4 && !contains(u.spellList, std::string("shieldBash"))) u.spellList.push_back("shieldBash");
   if (u.classId == "hypostasis" && !contains(u.spellList, std::string("twinResonance"))) u.spellList.push_back("twinResonance");
+  // its Swipe (the user, 2026-11-28: "swipe deveria ser uma habilidade dele similar a Cleave, adiciona ai")
+  if (u.classId == "hypostasis" && !contains(u.spellList, std::string("swipe"))) u.spellList.push_back("swipe");
   // Selene summons Telesm from 3 (her T2), the other Conjuradores from 6 (kEmberSpells)
   if (u.side == "player" && u.name == "Selene" && u.level >= 3 && !contains(u.spellList, std::string("summonTelesm"))) u.spellList.push_back("summonTelesm");
   // the Necromante summons the Hipóstase from 23 as the Arcanista does (kEmberSpells)
   if (u.classId == "necromancer" && u.level >= 23 && !contains(u.spellList, std::string("summonHypostasis"))) u.spellList.push_back("summonHypostasis");
+  // ... and casts the Chuva de Brasas from 16 as the Arcanista does (kEmberSpells)
+  if (u.classId == "necromancer" && u.level >= 16 && !contains(u.spellList, std::string("emberRain"))) u.spellList.push_back("emberRain");
   // The ordinary spell bar and casting checks must grant Voss the same storm the effects preview can play.
   // Keep its existing casting implementation; this is a class unlock, not a new spell formula.
   if (u.side == "player" && emberClassFamily(u.classId) == std::string("mage") && u.level >= kMageIceStormLevel &&
@@ -2824,6 +3145,11 @@ void grantClassSpells(BattleUnit& u) {
   // Ignite (the monsters' T2 fire): the Elementalista gains it as one more spell once he takes the specialization (the user,
   // 2026-11-17: "make elementalist gain access to it as additional spell when he picks the specialization"); his tier-2 uses
   if (u.classId == "elementalist" && !contains(u.spellList, std::string("ignite"))) u.spellList.push_back("ignite");
+  // Voss EX casts Ignite too, placed before his Raio (lightning) when he has it (the user, 2026-12-08: "give for him before Raio for fun")
+  if (u.name == "Voss EX" && !contains(u.spellList, std::string("ignite"))) {
+    const auto at = std::find(u.spellList.begin(), u.spellList.end(), std::string("lightning"));
+    u.spellList.insert(at, "ignite");
+  }
   if (progressionEnabled() && u.side == "player") {
     // the user, 2026-10-27: the Numen (the old Familiar Titã) is a T6 the Arcanista and the Necromante share (T6 opens at 15), the Cão Zumbi the
     // Necromante's T8, both T8 summons from 20 (the user, 2026-10-27: "espaçar mais o ganho de familiares"), beside the Arcanista's Cervo
@@ -2885,30 +3211,42 @@ void setPromotion(BattleUnit& u, const std::string& classId) {
 std::vector<std::string> conditionsDetailedList(const BattleUnit& u) {
   std::vector<std::string> list;
   const std::function<void(const std::string&)> add = [&](const std::string& part) { if (!part.empty()) list.push_back(part); };
+  const bool en = gLogEnglish;
+  const bool fem = !en && u.isFemale();
   if (const LightSpellInstance* inst = LightingSpellRegistry::get().findCasterSpell(u.id)) {
     const int64_t rem = inst->minutesRemaining(LightingSpellRegistry::get().currentMinute());
-    add(std::format("{}: ilumina a área ao redor ({} min)", lightingSpellDisplayName(inst->spellKind), rem));
+    const std::string spell = spellNameIn(inst->spellKind, en);
+    add(en ? std::format("{}: illuminates the surrounding area ({} min)", spell, rem)
+           : std::format("{}: ilumina a área ao redor ({} min)", spell, rem));
   }
   if (u.cond.markTurns > 0)
-    add(std::format("{}: +{}% de dano recebido de todas as fontes ({} rodadas)", pick("Marca da Ruína", "Mark of Ruin"), u.cond.markPct, u.cond.markTurns));
+    add(en ? std::format("Mark of Ruin: +{}% damage taken from all sources ({} rounds)", u.cond.markPct, u.cond.markTurns)
+           : std::format("Marca da Ruína: +{}% de dano recebido de todas as fontes ({} rodadas)", u.cond.markPct, u.cond.markTurns));
   if (u.poisoned) {
     if (const PoisonTier* t = poisonTier(u.poisonTier))
-      add(std::format("{}: sofre dano no início de cada turno{}", t->name, u.cond.plagueSpread > 0 ? " (contagia aliados adjacentes)" : ""));
+      add(en ? std::format("{}: takes damage at turn start{}", t->enName, u.cond.plagueSpread > 0 ? " (spreads to adjacent allies)" : "")
+             : std::format("{}: sofre dano no início de cada turno{}", t->name, u.cond.plagueSpread > 0 ? " (contagia aliados adjacentes)" : ""));
     else
-      add(pick("Envenenado: sofre dano no início de cada turno", "Poisoned: takes damage at turn start"));
+      add(pick(fem ? "Envenenada: sofre dano no início de cada turno" : "Envenenado: sofre dano no início de cada turno", "Poisoned: takes damage at turn start"));
   }
   if (u.cond.bleedTurns > 0)
-    add(std::format("{}: sofre {}D{} de dano a cada ação ou movimento ({} rodadas)", pick("Sangrando", "Bleeding"), u.cond.bleedDice, u.cond.bleedFaces, u.cond.bleedTurns));
+    add(en ? std::format("Bleeding: takes {}D{} damage on each action or move ({} rounds)", u.cond.bleedDice, u.cond.bleedFaces, u.cond.bleedTurns)
+           : std::format("Sangrando: sofre {}D{} de dano a cada ação ou movimento ({} rodadas)", u.cond.bleedDice, u.cond.bleedFaces, u.cond.bleedTurns));
   if (u.cond.acidTurns > 0)
-    add(std::format("{}: sofre {}D{} de dano ácido por turno ({} rodadas)", pick("Ácido", "Acid"), u.cond.acidDice, u.cond.acidFaces, u.cond.acidTurns));
+    add(en ? std::format("Acid: takes {}D{} acid damage per turn ({} rounds)", u.cond.acidDice, u.cond.acidFaces, u.cond.acidTurns)
+           : std::format("Ácido: sofre {}D{} de dano ácido por turno ({} rodadas)", u.cond.acidDice, u.cond.acidFaces, u.cond.acidTurns));
   if (u.cond.silenceTurns > 0)
-    add(std::format("{}: impedido de conjurar magias ({} rodadas)", pick("Silenciado", "Silenced"), u.cond.silenceTurns));
+    add(en ? std::format("Silenced: unable to cast spells ({} rounds)", u.cond.silenceTurns)
+           : std::format("{}: {} de conjurar magias ({} rodadas)", fem ? "Silenciada" : "Silenciado", fem ? "impedida" : "impedido", u.cond.silenceTurns));
   if (u.cond.decayTurns > 0)
-    add(std::format("{}: -{}% em todos os atributos ({} rodadas)", pick("Decadência", "Decay"), u.cond.decayPct, u.cond.decayTurns));
+    add(en ? std::format("Decay: -{}% to all attributes ({} rounds)", u.cond.decayPct, u.cond.decayTurns)
+           : std::format("Decadência: -{}% em todos os atributos ({} rodadas)", u.cond.decayPct, u.cond.decayTurns));
   if (u.cond.sunderPct > 0)
-    add(std::format("{}: -{}% de Defesa ({} rodadas)", pick("Guarda Quebrada", "Guard Broken"), u.cond.sunderPct, u.cond.sunderTurns + 1));
+    add(en ? std::format("Guard Broken: -{}% Defense ({} rounds)", u.cond.sunderPct, u.cond.sunderTurns + 1)
+           : std::format("Guarda Quebrada: -{}% de Defesa ({} rodadas)", u.cond.sunderPct, u.cond.sunderTurns + 1));
   if (u.cond.arcaneMarkDice > 0)
-    add(std::format("{}: detona sofrendo {}D{} de dano arcano no próximo acerto ({} rodadas)", pick("Marca Arcana", "Arcane Mark"), u.cond.arcaneMarkDice, u.cond.arcaneMarkFaces, u.cond.arcaneMarkTurns + 1));
+    add(en ? std::format("Arcane Mark: detonates for {}D{} arcane damage on next hit ({} rounds)", u.cond.arcaneMarkDice, u.cond.arcaneMarkFaces, u.cond.arcaneMarkTurns + 1)
+           : std::format("Marca Arcana: detona sofrendo {}D{} de dano arcano no próximo acerto ({} rodadas)", u.cond.arcaneMarkDice, u.cond.arcaneMarkFaces, u.cond.arcaneMarkTurns + 1));
   if (u.cond.witchStitchDice > 0)
     add(pick("Costura da Bruxa: sofre dano sombrio e rompe ao mudar de hex", "Witch's Stitch: ruptures and takes shadow damage on move"));
   if (!u.cond.burialRootSources.empty())
@@ -2916,51 +3254,71 @@ std::vector<std::string> conditionsDetailedList(const BattleUnit& u) {
   if (u.burialWeightActive)
     add(pick("Peso Sepulcral: ancorado e incapaz de mover", "Burial Weight: anchored, unable to move"));
   if (u.cond.rallyPct > 0)
-    add(std::format("{}: +{}% de dano nos ataques ({} rodadas)", pick("Grito de Guerra", "War Cry"), u.cond.rallyPct, u.cond.rallyTurns + 1));
+    add(en ? std::format("War Cry: +{}% attack damage ({} rounds)", u.cond.rallyPct, u.cond.rallyTurns + 1)
+           : std::format("Grito de Guerra: +{}% de dano nos ataques ({} rodadas)", u.cond.rallyPct, u.cond.rallyTurns + 1));
   if (u.cond.mantleDice > 0)
-    add(std::format("{}: +{}D{} de dano sagrado nos ataques ({} rodadas)", pick("Manto do Cruzado", "Crusader's Mantle"), u.cond.mantleDice, u.cond.mantleFaces, u.cond.mantleTurns + 1));
+    add(en ? std::format("Crusader's Mantle: +{}D{} holy damage on attacks ({} rounds)", u.cond.mantleDice, u.cond.mantleFaces, u.cond.mantleTurns + 1)
+           : std::format("Manto do Cruzado: +{}D{} de dano sagrado nos ataques ({} rodadas)", u.cond.mantleDice, u.cond.mantleFaces, u.cond.mantleTurns + 1));
   if (oathActive(u))
-    add(std::format("{}: +{}% de dano contra o alvo jurado", pick("Juramento", "Oath"), kOathAtkPct));
+    add(en ? std::format("Oath: +{}% damage against the sworn target", kOathAtkPct)
+           : std::format("Juramento: +{}% de dano contra o alvo jurado", kOathAtkPct));
   if (u.cond.hobblePct >= 100)
-    add(std::format("{}: movimento completamente impedido ({} rodadas)", pick("Empalado", "Impaled"), u.cond.hobbleTurns + 1));
+    add(en ? std::format("Impaled: movement completely prevented ({} rounds)", u.cond.hobbleTurns + 1)
+           : std::format("{}: movimento completamente impedido ({} rodadas)", fem ? "Empalada" : "Empalado", u.cond.hobbleTurns + 1));
   else if (u.cond.hobblePct > 0)
-    add(std::format("{}: -{}% de alcance de movimento ({} rodadas)", pick("Aleijado", "Crippled"), u.cond.hobblePct, u.cond.hobbleTurns + 1));
+    add(en ? std::format("Crippled: -{}% movement range ({} rounds)", u.cond.hobblePct, u.cond.hobbleTurns + 1)
+           : std::format("{}: -{}% de alcance de movimento ({} rodadas)", fem ? "Aleijada" : "Aleijado", u.cond.hobblePct, u.cond.hobbleTurns + 1));
   if (u.cond.disarmPct > 0)
-    add(std::format("{}: -{}% de dano de ataque e sem contra-ataque ({} rodadas)", pick("Desarmado", "Disarmed"), u.cond.disarmPct, u.cond.disarmTurns + 1));
+    add(en ? std::format("Disarmed: -{}% attack damage and cannot counter ({} rounds)", u.cond.disarmPct, u.cond.disarmTurns + 1)
+           : std::format("{}: -{}% de dano de ataque e sem contra-ataque ({} rodadas)", fem ? "Desarmada" : "Desarmado", u.cond.disarmPct, u.cond.disarmTurns + 1));
   if (u.cond.staggered)
-    add(std::format("{}: desequilibrado, sem reação ou contra-ataque ({} rodadas)", pick("Desequilibrado", "Off Balance"), u.cond.staggerTurns + 1));
+    add(en ? std::format("Off Balance: cannot react or counter ({} rounds)", u.cond.staggerTurns + 1)
+           : std::format("{}: {}, sem reação ou contra-ataque ({} rodadas)", fem ? "Desequilibrada" : "Desequilibrado", fem ? "desequilibrada" : "desequilibrado", u.cond.staggerTurns + 1));
   if (u.cond.vigilPct > 0)
-    add(std::format("{}: golpe de reação ({:g}× ATK) se atacarem aliado a até {} hexes", pick("Vigília da Sentinela", "Sentinel's Vigil"), u.cond.vigilPct / 100.0, u.cond.vigilRadius));
+    add(en ? std::format("Sentinel's Vigil: reaction strike ({:g}× ATK) if an ally within {} hexes is attacked", u.cond.vigilPct / 100.0, u.cond.vigilRadius)
+           : std::format("Vigília da Sentinela: golpe de reação ({:g}× ATK) se atacarem aliado a até {} hexes", u.cond.vigilPct / 100.0, u.cond.vigilRadius));
   if (u.cond.mirrorCopies > 0)
-    add(std::format("{}: {} cópia{} ilusória{} absorve{} ataques diretos ({} rodadas)", pick("Imagem Espelhada", "Mirror Image"), u.cond.mirrorCopies, u.cond.mirrorCopies > 1 ? "s" : "", u.cond.mirrorCopies > 1 ? "s" : "", u.cond.mirrorCopies > 1 ? "m" : "", u.cond.mirrorRounds));
+    add(en ? std::format("Mirror Image: {} illusory {} absorb{} direct hits ({} rounds)", u.cond.mirrorCopies, u.cond.mirrorCopies > 1 ? "copies" : "copy", u.cond.mirrorCopies > 1 ? "" : "s", u.cond.mirrorRounds)
+           : std::format("Imagem Espelhada: {} cópia{} ilusória{} absorve{} ataques diretos ({} rodadas)", u.cond.mirrorCopies, u.cond.mirrorCopies > 1 ? "s" : "", u.cond.mirrorCopies > 1 ? "s" : "", u.cond.mirrorCopies > 1 ? "m" : "", u.cond.mirrorRounds));
   if (u.cond.bondPct > 0)
-    add(std::format("{}: redireciona {}% do dano sofrido para o conjurador", pick("Elo de Sacrifício", "Sacrifice Bond"), u.cond.bondPct));
+    add(en ? std::format("Sacrifice Bond: redirects {}% of damage taken to the caster", u.cond.bondPct)
+           : std::format("Elo de Sacrifício: redireciona {}% do dano sofrido para o conjurador", u.cond.bondPct));
   if (u.cond.reflectTurns > 0)
-    add(std::format("{}: reflete {}% do dano mágico ao atacante{} ({} rodadas)", pick("Reflexo Arcano", "Arcane Reflection"), u.cond.reflectPct,
-                    u.cond.reflectHealPct > 0 ? std::format(" e regenera {}%", u.cond.reflectHealPct) : "", u.cond.reflectTurns));
+    add(en ? std::format("Arcane Reflection: reflects {}% of spell damage to attacker{} ({} rounds)", u.cond.reflectPct,
+                         u.cond.reflectHealPct > 0 ? std::format(" and heals {}%", u.cond.reflectHealPct) : "", u.cond.reflectTurns)
+           : std::format("Reflexo Arcano: reflete {}% do dano mágico ao atacante{} ({} rodadas)", u.cond.reflectPct,
+                         u.cond.reflectHealPct > 0 ? std::format(" e regenera {}%", u.cond.reflectHealPct) : "", u.cond.reflectTurns));
   if (u.cond.empowerPct > 0)
-    add(std::format("{}: +{}% de poder mágico nos feitiços ({} rodadas)", pick("Fortalecido", "Empowered"), u.cond.empowerPct, u.cond.empowerRounds));
+    add(en ? std::format("Empowered: +{}% spell power ({} rounds)", u.cond.empowerPct, u.cond.empowerRounds)
+           : std::format("{}: +{}% de poder mágico nos feitiços ({} rodadas)", fem ? "Fortalecida" : "Fortalecido", u.cond.empowerPct, u.cond.empowerRounds));
   if (u.cond.daggers > 0)
-    add(std::format("{}: {} lâmina{} intercepta{} projéteis e fere{} inimigos adjacentes", pick("Nuvem de Adagas", "Cloud of Daggers"), u.cond.daggers, u.cond.daggers > 1 ? "s" : "", u.cond.daggers > 1 ? "m" : "", u.cond.daggers > 1 ? "m" : ""));
+    add(en ? std::format("Cloud of Daggers: {} blade{} intercept{} projectiles and strike{} adjacent foes", u.cond.daggers, u.cond.daggers > 1 ? "s" : "", u.cond.daggers > 1 ? "" : "s", u.cond.daggers > 1 ? "" : "s")
+           : std::format("Nuvem de Adagas: {} lâmina{} intercepta{} projéteis e fere{} inimigos adjacentes", u.cond.daggers, u.cond.daggers > 1 ? "s" : "", u.cond.daggers > 1 ? "m" : "", u.cond.daggers > 1 ? "m" : ""));
   if (u.diseased)
     add(pick("Doente: -10% em todos os atributos", "Diseased: -10% to all attributes"));
   // Ember's statuses
   if (u.stunned)
-    add(std::format("{}: atordoado, perde o turno ({} rodadas)", pick("Atordoado", "Stunned"), u.stunTurns));
+    add(en ? std::format("Stunned: loses turn ({} rounds)", u.stunTurns)
+           : std::format("{}: {}, perde o turno ({} rodadas)", fem ? "Atordoada" : "Atordoado", fem ? "atordoada" : "atordoado", u.stunTurns));
   if (u.asleep)
-    add(std::format("{}: dormindo, indefeso até sofrer dano ({} rodadas)", pick("Adormecido", "Asleep"), u.sleepTurns));
+    add(en ? std::format("Asleep: helpless until damaged ({} rounds)", u.sleepTurns)
+           : std::format("{}: dormindo, {} até sofrer dano ({} rodadas)", fem ? "Adormecida" : "Adormecido", fem ? "indefesa" : "indefeso", u.sleepTurns));
   if (u.bleeding)
-    add(u.bleedRoundsLeft ? std::format("{}: sofre 1D8 de dano a cada ação ({} rodadas)", pick("Sangrando", "Bleeding"), *u.bleedRoundsLeft)
-                          : std::format("{}: sofre 1D8 de dano a cada ação", pick("Sangrando", "Bleeding")));
+    add(u.bleedRoundsLeft ? (en ? std::format("Bleeding: takes 1D8 damage on each action ({} rounds)", *u.bleedRoundsLeft)
+                                : std::format("Sangrando: sofre 1D8 de dano a cada ação ({} rodadas)", *u.bleedRoundsLeft))
+                          : pick("Sangrando: sofre 1D8 de dano a cada ação", "Bleeding: takes 1D8 damage on each action"));
   if (u.crippled)
-    add(pick("Aleijado: -10% de movimento", "Crippled: -10% movement"));
+    add(pick(fem ? "Aleijada: -10% de movimento" : "Aleijado: -10% de movimento", "Crippled: -10% movement"));
   if (u.fearTurns > 0)
-    add(std::format("{}: amedrontado, tenta fugir ({} rodadas)", pick("Com Medo", "Afraid"), u.fearTurns));
+    add(en ? std::format("Afraid: frightened, tries to flee ({} rounds)", u.fearTurns)
+           : std::format("Com Medo: amedrontado, tenta fugir ({} rodadas)", u.fearTurns));
   if (u.blessedRoundsLeft > 0)
-    add(std::format("{}: +{}% de chance de acerto nos ataques ({} rodadas)", pick("Abençoado", "Blessed"), static_cast<int>(jsRound(u.blessedHitBonusPct * 100)), u.blessedRoundsLeft));
+    add(en ? std::format("Blessed: +{}% attack hit chance ({} rounds)", static_cast<int>(jsRound(u.blessedHitBonusPct * 100)), u.blessedRoundsLeft)
+           : std::format("{}: +{}% de chance de acerto nos ataques ({} rodadas)", fem ? "Abençoada" : "Abençoado", static_cast<int>(jsRound(u.blessedHitBonusPct * 100)), u.blessedRoundsLeft));
   techniqueConditions(u, add);  // Kael's guards and stances, Garam's wards, the marks on foes
   if (u.cond.twinResonancePercent > 0)
-    add(std::format("{}: transfere {}% do dano de choque ao aliado vinculado", pick("Ressonância Geminada", "Twin Resonance"), u.cond.twinResonancePercent));
+    add(en ? std::format("Twin Resonance: transfers {}% of shock damage to linked ally", u.cond.twinResonancePercent)
+           : std::format("Ressonância Geminada: transfere {}% do dano de choque ao aliado vinculado", u.cond.twinResonancePercent));
   return list;
 }
 
@@ -3003,8 +3361,10 @@ std::string spellExplain(const std::string& kind, bool en) {
        "A cone of fire in front of you: everyone in it takes damage, allies too."},
       {"fireball", "Explode no hex que você mira: todos na área levam o mesmo dano, aliados também. Precisa de linha de tiro até o hex.",
        "Bursts on the hex you aim at: everyone in the area takes the same damage, allies too. Needs a clear shot to the hex."},
-      {"ignite", "O ar sobre o hex mirado pega fogo, raio 1 em todo nível; só os inimigos de quem lança levam o dano. Precisa de linha de tiro até o hex.",
-       "The air over the aimed hex catches fire, radius 1 at every level; only the caster's foes take the damage. Needs a clear shot to the hex."},
+      {"blaze", "Uma pequena bola de fogo num inimigo à vista: dano de fogo em um só alvo. Usos próprios por combate.",
+       "A small ball of fire at one foe in sight: fire damage to a single target. Its own uses a fight."},
+      {"ignite", "O ar sobre o hex mirado pega fogo: só esse hex no primeiro nível, raio 1 dois níveis depois; só os inimigos de quem lança levam o dano. Precisa de linha de tiro até o hex.",
+       "The air over the aimed hex catches fire: that hex alone on its first level, radius 1 two levels later; only the caster's foes take the damage. Needs a clear shot to the hex."},
       {"causticVenom", "Ácido venenoso no hex mirado: quem está no centro leva o golpe forte, os outros na área levam o respingo; todos ficam envenenados, aliados também.",
        "Poisonous acid on the aimed hex: whoever stands in the centre takes the strong hit, the others in the area the splash; all are poisoned, allies too."},
       {"minorVenom", "Veneno fraco no hex mirado: o centro leva o golpe, a área em volta o respingo; todos ficam envenenados.",
@@ -3031,7 +3391,48 @@ std::string spellExplain(const std::string& kind, bool en) {
       {"phantasmalForce", "Uma ilusão que fere um inimigo que você vê.", "An illusion that wounds a foe you can see."},
       {"phantasmalForce2", "Uma ilusão mais forte que fere um inimigo que você vê.", "A stronger illusion that wounds a foe you can see."},
       {"tidalWave", "Uma onda que avança em leque, fere os inimigos nela e os empurra.", "A wave rolling out in a cone that strikes the foes in it and pushes them back."},
+      {"cycloneVortex", "Um redemoinho de vento na área mirada: fere os inimigos nela e puxa cada um para o centro.",
+       "A whirlwind on the aimed area: it wounds the foes in it and draws each one toward its centre."},
+      {"razorSquall", "Uma lâmina de vento num inimigo que você vê: fere e o arremessa para trás; se ele bate em algo, a colisão fere os dois.",
+       "A blade of wind at a foe you can see: it wounds it and slams it back; if it hits something, the crash hurts both."},
+      {"gustBuffet", "Uma rajada em leque: fere os inimigos nela e os joga para trás; quem bate em algo se fere.",
+       "A gust rolling out in a cone: it wounds the foes in it and throws them back; whoever hits something is hurt."},
+      {"howlingDowndraft", "O vento desaba na área mirada: fere os inimigos nela e deixa uma zona de vento que atrasa quem anda e desvia tiros.",
+       "Wind crashes down on the aimed area: it wounds the foes in it and leaves a zone of wind that slows walking and turns shots aside."},
+      {"emberSpit", "Uma fagulha de brasa num inimigo à vista.", "A spark of ember at a foe in sight."},
+      {"emberBurst", "Uma brasa lançada no hex mirado estoura: fere os inimigos de quem lança na área e deixa o chão em brasa.",
+       "An ember lobbed at the aimed hex bursts: it wounds the caster's foes in the area and leaves the ground in embers."},
+      {"emberCataclysm", "As brasas de toda a área sobem numa estrela vermelha que cai e estoura duas vezes: fere os inimigos de quem lança e deixa o chão em brasa.",
+       "The embers of the whole area rise into a red star that falls and bursts twice: it wounds the caster's foes and leaves the ground in embers."},
+      {"emberLance", "Uma lança de brasas num inimigo que você vê.", "A lance of embers at a foe you can see."},
+      {"bloodEmber", "O Necromante queima parte da própria vida numa lança de brasas mais forte, num inimigo que ele vê. Nunca gasta o último ponto de vida.",
+       "The Necromancer burns part of his own life into a heavier lance of embers at a foe he can see. It never takes his last hit point."},
+      {"emberRain", "Brasas lançadas ao céu chovem sobre a área mirada: ferem os inimigos nela e deixam o chão em brasa.",
+       "Embers thrown to the sky rain on the aimed area: they wound the foes in it and leave the ground in embers."},
       {"waterJet", "Um jato de água num inimigo que você vê.", "A jet of water at a foe you can see."},
+      {"iceShard", "Um estilhaço de gelo num inimigo que você vê: ele fica um pouco mais lento por um turno.",
+       "A shard of ice at a foe you can see: it is slowed a little for a turn."},
+      {"iceShackle", "O gelo se fecha nas pernas de um inimigo que você vê: ele não consegue andar.",
+       "Ice closes round the legs of a foe you can see: it cannot move."},
+      {"hail", "Granizo sobre a área mirada: fere os inimigos nela e os deixa mais lentos.", "Hail on the aimed area: it wounds the foes in it and slows them."},
+      {"shatter", "Congela um inimigo que você vê por inteiro e estoura o gelo. Fere muito mais quem já está lento ou preso.",
+       "Freezes a foe you can see whole and bursts the ice. It wounds a foe already slowed or held far more."},
+      {"iceAge", "Um campo de espinhos de gelo rompe o chão de toda a área mirada: fere forte os inimigos nela e os prende no lugar.",
+       "A field of ice spikes breaks the ground all over the aimed area: it wounds the foes in it heavily and holds them in place."},
+      {"frostNova", "Uma explosão de gelo na área mirada: fere os inimigos de quem lança e os deixa mais lentos.",
+       "A burst of ice on the aimed area: it wounds the caster's foes and slows them."},
+      {"geyser", "Uma coluna de água rompe o chão sob um inimigo que você vê e o joga um hex para longe.",
+       "A column of water breaks the ground under a foe you can see and throws it a hex away."},
+      {"waterPrison", "Uma esfera de água se fecha sobre um inimigo que você vê e estoura: ele fica mais lento por alguns turnos.",
+       "A ball of water closes on a foe you can see and bursts: it is slowed for a few turns."},
+      {"deluge", "Uma massa de água cai sobre a área mirada: fere os inimigos nela e os arrasta para longe.",
+       "A mass of water falls on the aimed area: it wounds the foes in it and sweeps them away."},
+      {"maelstrom", "Um redemoinho na área mirada: fere forte os inimigos nela e os deixa mais lentos.",
+       "A whirlpool on the aimed area: it wounds the foes in it heavily and slows them."},
+      {"tsunami", "Uma muralha de água avança em leque: fere os inimigos nela e os empurra longe.",
+       "A wall of water rolling out in a cone: it strikes the foes in it and pushes them far back."},
+      {"brineGeysers", "Colunas de água salgada rompem o chão de toda a área mirada e ferem os inimigos de quem lança.",
+       "Columns of brine break the ground all over the aimed area and wound the caster's foes."},
       {"webOfDreams", "Uma teia no hex mirado que fica 3 rodadas: quem está nela pode adormecer (1D4 turnos), aliados também; quem dorme leva 25% a mais de dano.",
        "A web on the aimed hex that stays 3 rounds: whoever is in it may fall asleep (1D4 turns), allies too; sleepers take 25% more damage."},
       {"twinResonance", "Vincula dois inimigos visíveis. Até o começo do próximo turno da Hipóstase, cada um ecoa no outro parte do dano que realmente sofreu, após as resistências; dano de aliados não ecoa.",
@@ -3044,6 +3445,7 @@ std::string spellExplain(const std::string& kind, bool en) {
       {"summonSwampDeer", "Invoca o Cervo Azul do Pântano num hex livre até o alcance; ele luta ao seu lado.", "Summons the Swamp Blue Deer on a free hex within reach; it fights at your side."},
       {"summonTelesm", "Invoca o Telesm num hex livre até o alcance: a concha que fica entre os inimigos e você.", "Summons Telesm on a free hex within reach: the shell that stands between the enemies and you."},
       {"summonHypostasis", "Invoca a Hipóstase num hex livre até o alcance: a invocação suprema, com a Ressonância Geminada.", "Summons the Hypostasis on a free hex within reach: the ultimate summon, with its Twin Resonance."},
+      {"summonApostasis", "Invoca a Apostasis num hex livre até o alcance; ela luta ao seu lado.", "Summons the Apostasis on a free hex within reach; it fights at your side."},
       {"longShot", "Um tiro de arco de longe: o dano da arma mais os dados da habilidade.", "A long bow shot: the weapon's damage plus the skill's dice."},
       {"bloodyShot", "Um tiro que multiplica o dano da arma e deixa o alvo sangrando por algumas rodadas.",
        "A shot that multiplies the weapon's damage and leaves the target bleeding for some rounds."},
@@ -3054,6 +3456,8 @@ std::string spellExplain(const std::string& kind, bool en) {
        "Draws the attention of the foes in the aimed area: they turn to attack you."},
       {"cleave", "Um golpe em arco nos 3 hexes à sua frente, só nos inimigos; contra corpos grandes (3 hexes ou mais) o dano dobra.",
        "A sweeping blow over the 3 hexes in front of you, foes only; against large bodies (3 hexes or more) the damage doubles."},
+      {"swipe", "Um golpe de garras em arco nos 3 hexes à sua frente, só nos inimigos; contra corpos grandes (3 hexes ou mais) o dano dobra.",
+       "A claw swipe over the 3 hexes in front of you, foes only; against large bodies (3 hexes or more) the damage doubles."},
       {"shieldBash", "Um golpe com o escudo (precisa de escudo): dano e o alvo fica atordoado.",
        "A blow with the shield (needs a shield): damage, and the target is stunned."},
       {"bullRush", "Corre em linha até o inimigo, tirando do caminho quem estiver nele, e empurra o alvo; se ele bater em algo, leva o dano da parede. Sem contra-ataque.",
@@ -3173,9 +3577,11 @@ std::string spellScaleTextRaw(const BattleUnit& c, const std::string& kind, bool
     return std::format("{} {} hexes · {} {}", pick("cone de", "cone of"), p.radius, damage, dmg(p.mul, p.dice, p.faces));
   }
   if (kind == "fireball") return std::format("{} · {} · {} {}", reach(kFireballRange), area(kFireballSize), damage, dmg(kFireballMul, fireballDice(lv), kFireballFaces));
+  if (kind == "blaze") return std::format("{} · {} {}", reach(kBlazeRange), damage, dmg(kBlazeMul, kBlazeDice, kBlazeFaces));
   if (kind == "ignite") {
     const IgniteP p = ignitePower(lv);
-    return std::format("{} · {} · {} {}", reach(kIgniteRange), area(kIgniteRadius), damage, dmg(p.mul, p.dice, p.faces));
+    return std::format("{} · {} · {} {}", reach(kIgniteRange), lv >= igniteWideFrom() ? area(kIgniteRadius) : std::string("1 hex"), damage,
+                       dmg(p.mul, p.dice, p.faces));
   }
   if (kind == "acidCloud") {
     const IceStormP p = acidCloudPower(lv);
@@ -3259,7 +3665,7 @@ std::string spellScaleTextRaw(const BattleUnit& c, const std::string& kind, bool
     const Dice p = doubleStrikePower(lv);
     return std::format("{} · {}", pick("2 golpes", "2 blows"), weapon(p.dice, p.faces, skillMul(kind, lv)));
   }
-  if (kind == "cleave") {
+  if (cleaveLike(kind)) {
     const DiceFaces p = cleavePower(lv);
     return std::format("{} · {} · {}", pick("arco de 3 hexes", "3-hex arc"), weapon(p.dice, p.faces, skillMul(kind, lv)), pick("×2 nos grandes", "×2 on large bodies"));
   }
@@ -3306,34 +3712,63 @@ std::string spellScaleTextRaw(const BattleUnit& c, const std::string& kind, bool
   return {};
 }
 std::string spellTooltip(const BattleUnit& c, const std::string& kind, int moon) {
+  const bool en = gLogEnglish;
   if (isLightingSpell(kind)) {
-    const int power = effectiveLightPower(c.level);
+    const int power = effectiveLightPower(kind, c.level);
+    const int learn = lightingSpellLearnLevel(kind);
+    const int cap = learn + kLightingScaleSteps - 1;
+    const int tier = lightingSpellTier(kind);
     const LightSpellMetrics m = lightMetricsForPower(power);
     const int ap = lightingSpellApCost(kind, c.level);
     const int mana = lightingSpellManaCost(kind, c.level);
+    const std::string display = spellNameIn(kind, en);
     if (kind == "arcaneBeam") {
-      return std::format("T2 · Arcano · {} PA · {} Mana · Nível {} ({})\n"
-                         "Cone fixo projetado à frente a partir da posição e direção de lançamento.\n"
-                         "Abertura: {:.0f}° · Comprimento: {:g} hexes · Duração: {} min.\n"
-                         "Vínculo: Posição e direção fixas no mapa.\n"
-                         "Encerramento: Ao expirar ou ao sair do mapa lógico.",
-                         ap, mana, power, lightingSpellDisplayName(kind), m.coneAngleDegrees, m.coneLengthHex, m.durationMinutes);
+      return en ? std::format("T{} · Arcane · {} AP · {} Mana · Rank {}/{} (levels {}–{}) ({})\n"
+                              "Fixed cone projected forward from cast position and direction.\n"
+                              "Spread: {:.0f}° · Length: {:g} hexes · Duration: {} min.\n"
+                              "Binding: Fixed position and direction on the map.\n"
+                              "Ends: On expiration or leaving the logical map.",
+                              tier, ap, mana, power, kLightingScaleSteps, learn, cap, display,
+                              m.coneAngleDegrees, m.coneLengthHex, m.durationMinutes)
+                : std::format("T{} · Arcano · {} PA · {} Mana · Grau {}/{} (níveis {}–{}) ({})\n"
+                              "Cone fixo projetado à frente a partir da posição e direção de lançamento.\n"
+                              "Abertura: {:.0f}° · Comprimento: {:g} hexes · Duração: {} min.\n"
+                              "Vínculo: Posição e direção fixas no mapa.\n"
+                              "Encerramento: Ao expirar ou ao sair do mapa lógico.",
+                              tier, ap, mana, power, kLightingScaleSteps, learn, cap, display,
+                              m.coneAngleDegrees, m.coneLengthHex, m.durationMinutes);
     }
     if (kind == "anchoredLight") {
-      return std::format("T2 · Arcano · {} PA · {} Mana · Nível {} ({})\n"
-                         "Esfera luminosa posicionada em um ponto escolhido.\n"
-                         "Raio: {:g} hexes · Alcance de posicionamento: {:g} hexes · Duração: {} min.\n"
-                         "Vínculo: Posição fixa no mapa.\n"
-                         "Encerramento: Ao expirar ou ao sair do mapa lógico.",
-                         ap, mana, power, lightingSpellDisplayName(kind), m.conjurerRadiusHex, m.conjurerRangeHex, m.durationMinutes);
+      return en ? std::format("T{} · Arcane · {} AP · {} Mana · Rank {}/{} (levels {}–{}) ({})\n"
+                              "Luminous sphere placed at a chosen point.\n"
+                              "Radius: {:g} hexes · Placement range: {:g} hexes · Duration: {} min.\n"
+                              "Binding: Fixed position on the map.\n"
+                              "Ends: On expiration or leaving the logical map.",
+                              tier, ap, mana, power, kLightingScaleSteps, learn, cap, display,
+                              m.conjurerRadiusHex, m.conjurerRangeHex, m.durationMinutes)
+                : std::format("T{} · Arcano · {} PA · {} Mana · Grau {}/{} (níveis {}–{}) ({})\n"
+                              "Esfera luminosa posicionada em um ponto escolhido.\n"
+                              "Raio: {:g} hexes · Alcance de posicionamento: {:g} hexes · Duração: {} min.\n"
+                              "Vínculo: Posição fixa no mapa.\n"
+                              "Encerramento: Ao expirar ou ao sair do mapa lógico.",
+                              tier, ap, mana, power, kLightingScaleSteps, learn, cap, display,
+                              m.conjurerRadiusHex, m.conjurerRangeHex, m.durationMinutes);
     }
     if (kind == "luminousHalo") {
-      return std::format("T2 · Sagrado · {} PA · {} Mana · Nível {} ({})\n"
-                         "Luz centrada no conjurador, iluminando seu corpo e o entorno.\n"
-                         "Raio: {:g} hexes · Acompanha o personagem entre andares · Duração: {} min.\n"
-                         "Vínculo: Móvel (entidade do conjurador).\n"
-                         "Encerramento: Ao expirar ou ao sair do mapa lógico.",
-                         ap, mana, power, lightingSpellDisplayName(kind), m.healerRadiusHex, m.durationMinutes);
+      return en ? std::format("T{} · Holy · {} AP · {} Mana · Rank {}/{} (levels {}–{}) ({})\n"
+                              "Light centered on the caster, illuminating body and surroundings.\n"
+                              "Radius: {:g} hexes · Follows character across floors · Duration: {} min.\n"
+                              "Binding: Mobile (caster entity).\n"
+                              "Ends: On expiration or leaving the logical map.",
+                              tier, ap, mana, power, kLightingScaleSteps, learn, cap, display,
+                              m.healerRadiusHex, m.durationMinutes)
+                : std::format("T{} · Sagrado · {} PA · {} Mana · Grau {}/{} (níveis {}–{}) ({})\n"
+                              "Luz centrada no conjurador, iluminando seu corpo e o entorno.\n"
+                              "Raio: {:g} hexes · Acompanha o personagem entre andares · Duração: {} min.\n"
+                              "Vínculo: Móvel (entidade do conjurador).\n"
+                              "Encerramento: Ao expirar ou ao sair do mapa lógico.",
+                              tier, ap, mana, power, kLightingScaleSteps, learn, cap, display,
+                              m.healerRadiusHex, m.durationMinutes);
     }
   }
   if (techniqueKind(kind)) return techniqueTooltip(c, kind, moon);  // Kael's and Garam's techniques: their numbers at the rank (Garam's: the moon)
@@ -3342,107 +3777,298 @@ std::string spellTooltip(const BattleUnit& c, const std::string& kind, int moon)
   const EmberNumbers n = emberNumbers(kind, c.level);
   const int half = static_cast<int>(std::floor(c.mag / 2.0));
   auto dmg = [&](double mul, int dice, int faces) { return std::format("{} + {}D{}", static_cast<int>(std::floor(half * mul)), dice, faces); };
-  static const std::map<std::string, const char*> kElements = {{"darkness", "Escuridão"}, {"poison", "Veneno"}, {"fire", "Fogo"}, {"ice", "Gelo"},
-                                                               {"lightning", "Relâmpago"}, {"ember", "Brasa"}, {"holy", "Sagrado"}, {"arcane", "Arcano"}, {"water", "Água"}};
+  static const std::map<std::string, const char*> kElementsPt = {{"darkness", "Escuridão"}, {"poison", "Veneno"}, {"fire", "Fogo"}, {"ice", "Gelo"},
+                                                                 {"lightning", "Relâmpago"}, {"ember", "Brasa"}, {"holy", "Sagrado"}, {"arcane", "Arcano"}, {"water", "Água"}};
+  static const std::map<std::string, const char*> kElementsEn = {{"darkness", "Darkness"}, {"poison", "Poison"}, {"fire", "Fire"}, {"ice", "Ice"},
+                                                                 {"lightning", "Lightning"}, {"ember", "Ember"}, {"holy", "Holy"}, {"arcane", "Arcane"}, {"water", "Water"}};
+  const auto& kElements = en ? kElementsEn : kElementsPt;
   const std::string element = e->data.element;
-  std::string s = std::format("T{} · {}", e->data.tier, kElements.contains(element) ? std::string(kElements.at(element)) : element.empty() ? std::string("Arma") : element);
-  if (n.range > 0 && kind != "leapingStrike") s += std::format(" · alcance {}", n.range);
+  std::string s = std::format("T{} · {}", e->data.tier, kElements.contains(element) ? std::string(kElements.at(element)) : element.empty() ? std::string(pick("Arma", "Weapon")) : element);
+  if (n.range > 0 && kind != "leapingStrike") s += std::format(" · {} {}", pick("alcance", "range"), n.range);
   // The Guerreiro's (the weapon's own roll, hit chance and mastery, plus the dice)
-  if (kind == "steelWhirlwind") return s + std::format("\ngira uma vez: golpe de arma + {}D{} em todo inimigo vizinho · sem contra-ataque", n.dice, n.faces);
-  if (kind == "guardBreak") return s + std::format("\ngolpe de arma + {}D{} · Guarda quebrada: -{}% DEF por {} turnos", n.dice, n.faces, n.pct, n.turns);
-  if (kind == "warCry") return s + std::format("\nem volta de si, raio {} · aliados +{}% ATK por {} turnos{}", n.radius, n.pct, n.turns, n.spread > 0 ? " · inimigos no raio com medo 1 turno" : "");
+  if (kind == "steelWhirlwind")
+    return s + (en ? std::format("\nspins once: weapon strike + {}D{} to every adjacent foe · no counter", n.dice, n.faces)
+                   : std::format("\ngira uma vez: golpe de arma + {}D{} em todo inimigo vizinho · sem contra-ataque", n.dice, n.faces));
+  if (kind == "guardBreak")
+    return s + (en ? std::format("\nweapon strike + {}D{} · Guard broken: -{}% DEF for {} turns", n.dice, n.faces, n.pct, n.turns)
+                   : std::format("\ngolpe de arma + {}D{} · Guarda quebrada: -{}% DEF por {} turnos", n.dice, n.faces, n.pct, n.turns));
+  if (kind == "warCry")
+    return s + (en ? std::format("\naround caster, radius {} · allies +{}% ATK for {} turns{}", n.radius, n.pct, n.turns, n.spread > 0 ? " · foes in radius feared for 1 turn" : "")
+                   : std::format("\nem volta de si, raio {} · aliados +{}% ATK por {} turnos{}", n.radius, n.pct, n.turns, n.spread > 0 ? " · inimigos no raio com medo 1 turno" : ""));
   if (kind == "leapingStrike")
-    return s + std::format("\nsalta até {} hexes para junto do inimigo · ×{:g} da arma + {}D{} · sem contra-ataque{}", n.range, n.mul, n.dice, n.faces,
-                           n.pct > 0 ? std::format(" · onda de choque: os outros inimigos vizinhos do pouso levam {}%", n.pct) : "");
+    return s + (en ? std::format("\nleaps up to {} hexes beside the foe · ×{:g} weapon + {}D{} · no counter{}", n.range, n.mul, n.dice, n.faces,
+                                 n.pct > 0 ? std::format(" · shockwave: other foes beside landing take {}%", n.pct) : "")
+                   : std::format("\nsalta até {} hexes para junto do inimigo · ×{:g} da arma + {}D{} · sem contra-ataque{}", n.range, n.mul, n.dice, n.faces,
+                                 n.pct > 0 ? std::format(" · onda de choque: os outros inimigos vizinhos do pouso levam {}%", n.pct) : ""));
   // The Cruzado's
-  if (kind == "holyStrike") return s + std::format("\ngolpe de arma + {}D{} sagrado · mortos-vivos: o sagrado ×{:g}", n.dice, n.faces, n.tickMul);
+  if (kind == "holyStrike")
+    return s + (en ? std::format("\nweapon strike + {}D{} holy · undead: holy ×{:g}", n.dice, n.faces, n.tickMul)
+                   : std::format("\ngolpe de arma + {}D{} sagrado · mortos-vivos: o sagrado ×{:g}", n.dice, n.faces, n.tickMul));
   // Selene's
   if (kind == "arcaneBlade")
-    return s + std::format("\ngolpe de arma num inimigo a até {} hexes · acertou: Marca Arcana por {} {} · se ele andar, explode: {}D{} arcano", n.range,
-                           n.turns, n.turns == 1 ? "turno" : "turnos", n.dice, n.faces);
-  if (kind == "holyTouch") return s + std::format("\num aliado ao lado cura {} HP", dmg(n.mul, n.dice, n.faces));
-  if (kind == "crusaderOath") return std::format("T{} · passiva\nabaixo de {}% do HP: +{}% ATK até voltar a passar de {}% · não gasta uso", e->data.tier, n.spread, n.pct, n.spread);
+    return s + (en ? std::format("\nweapon strike at a foe within {} hexes · on hit: Arcane Mark for {} {} · if it walks, detonates: {}D{} arcane", n.range,
+                                 n.turns, n.turns == 1 ? "turn" : "turns", n.dice, n.faces)
+                   : std::format("\ngolpe de arma num inimigo a até {} hexes · acertou: Marca Arcana por {} {} · se ele andar, explode: {}D{} arcano", n.range,
+                                 n.turns, n.turns == 1 ? "turno" : "turnos", n.dice, n.faces));
+  if (kind == "holyTouch")
+    return s + (en ? std::format("\nan adjacent ally heals {} HP", dmg(n.mul, n.dice, n.faces))
+                   : std::format("\num aliado ao lado cura {} HP", dmg(n.mul, n.dice, n.faces)));
+  if (kind == "crusaderOath")
+    return en ? std::format("T{} · passive\nbelow {}% HP: +{}% ATK until back above {}% · spends no use", e->data.tier, n.spread, n.pct, n.spread)
+              : std::format("T{} · passiva\nabaixo de {}% do HP: +{}% ATK até voltar a passar de {}% · não gasta uso", e->data.tier, n.spread, n.pct, n.spread);
   if (kind == "crusaderMantle")
-    return s + std::format("\nem volta de si, raio {} · ele e cada aliado somam {}D{} sagrado a cada golpe por {} turnos", n.radius, n.dice, n.faces, n.turns);
+    return s + (en ? std::format("\naround caster, radius {} · caster and each ally add {}D{} holy to each hit for {} turns", n.radius, n.dice, n.faces, n.turns)
+                   : std::format("\nem volta de si, raio {} · ele e cada aliado somam {}D{} sagrado a cada golpe por {} turnos", n.radius, n.dice, n.faces, n.turns));
   // The Arqueiro's (the bow's own roll, hit chance and mastery, plus the dice)
-  if (archerShot(kind)) s += std::format(" · alcance do arco{}", n.length > 0 ? std::format(" + {}", n.length) : "");
-  if (kind == "venomArrow") return s + std::format("\ntiro de arco + {}D{} · {}", n.dice, n.faces, poisonTier(n.tier)->name);
-  if (kind == "arrowRain") return s + std::format("\nalcance {} · {} · ×{:g} do arco + {}D{} em cada inimigo · sem linha de tiro", n.range, areaLabel(n.radius), n.mul, n.dice, n.faces);
-  if (kind == "explosiveArrow") return s + std::format("\n×{:g} do arco + {}D{} · os inimigos vizinhos do alvo levam {}%", n.mul, n.dice, n.faces, n.pct);
-  if (kind == "cripplingShot") return s + std::format("\ntiro de arco + {}D{} · Paralisado: -{}% MOV por {} turnos", n.dice, n.faces, n.pct, n.turns);
-  if (kind == "arrowStorm") return s + std::format("\nalcance {} · {} · ×{:g} do arco + {}D{} em cada inimigo · sem linha de tiro", n.range, areaLabel(n.radius), n.mul, n.dice, n.faces);
-  if (kind == "deathShot") return s + std::format("\n×{:g} do arco + {}D{} · abaixo de {}% do HP, morre", n.mul, n.dice, n.faces, n.pct);
+  if (archerShot(kind)) s += std::format(" · {}{}", pick("alcance do arco", "bow range"), n.length > 0 ? std::format(" + {}", n.length) : "");
+  if (kind == "venomArrow") {
+    const PoisonTier* pt = poisonTier(n.tier);
+    return s + (en ? std::format("\nbow shot + {}D{} · {}", n.dice, n.faces, pt->enName)
+                   : std::format("\ntiro de arco + {}D{} · {}", n.dice, n.faces, pt->name));
+  }
+  if (kind == "arrowRain")
+    return s + (en ? std::format("\nrange {} · {} · ×{:g} bow + {}D{} per foe · no line of sight", n.range, areaLabel(n.radius), n.mul, n.dice, n.faces)
+                   : std::format("\nalcance {} · {} · ×{:g} do arco + {}D{} em cada inimigo · sem linha de tiro", n.range, areaLabel(n.radius), n.mul, n.dice, n.faces));
+  if (kind == "explosiveArrow")
+    return s + (en ? std::format("\n×{:g} bow + {}D{} · foes adjacent to target take {}%", n.mul, n.dice, n.faces, n.pct)
+                   : std::format("\n×{:g} do arco + {}D{} · os inimigos vizinhos do alvo levam {}%", n.mul, n.dice, n.faces, n.pct));
+  if (kind == "cripplingShot")
+    return s + (en ? std::format("\nbow shot + {}D{} · Crippled: -{}% MOV for {} turns", n.dice, n.faces, n.pct, n.turns)
+                   : std::format("\ntiro de arco + {}D{} · Paralisado: -{}% MOV por {} turnos", n.dice, n.faces, n.pct, n.turns));
+  if (kind == "arrowStorm")
+    return s + (en ? std::format("\nrange {} · {} · ×{:g} bow + {}D{} per foe · no line of sight", n.range, areaLabel(n.radius), n.mul, n.dice, n.faces)
+                   : std::format("\nalcance {} · {} · ×{:g} do arco + {}D{} em cada inimigo · sem linha de tiro", n.range, areaLabel(n.radius), n.mul, n.dice, n.faces));
+  if (kind == "deathShot")
+    return s + (en ? std::format("\n×{:g} bow + {}D{} · below {}% HP, dies", n.mul, n.dice, n.faces, n.pct)
+                   : std::format("\n×{:g} do arco + {}D{} · abaixo de {}% do HP, morre", n.mul, n.dice, n.faces, n.pct));
   // The Lanceiro's (the lance's own roll, hit chance and mastery, plus the dice)
   auto bonus = [&] { return n.dice > 0 ? std::format(" + {}D{}", n.dice, n.faces) : std::string(); };
   if (kind == "spearToss")
-    return s + std::format("\nergue o inimigo vizinho com a lança e o lança {} hexes na direção escolhida · ×{:g} da lança{} · se cair sobre outra unidade, as duas levam {}D{} de colisão",
-                           n.range, n.mul, bonus(), n.tickDice, n.tickFaces);
+    return s + (en ? std::format("\nlifts adjacent foe on lance and hurls {} hexes in chosen direction · ×{:g} lance{} · if it hits another unit, both take {}D{} collision",
+                                 n.range, n.mul, bonus(), n.tickDice, n.tickFaces)
+                   : std::format("\nergue o inimigo vizinho com a lança e o lança {} hexes na direção escolhida · ×{:g} da lança{} · se cair sobre outra unidade, as duas levam {}D{} de colisão",
+                                 n.range, n.mul, bonus(), n.tickDice, n.tickFaces));
   if (kind == "hookPull")
-    return s + std::format("\nengancha um inimigo a 2–{} hexes e o puxa para junto de si · ×{:g} da lança{} · Desequilibrado: não contra-ataca até o próximo turno{}",
-                           n.range, n.mul, bonus(), n.turns > 0 ? " e mais um" : "");
+    return s + (en ? std::format("\nhooks a foe 2–{} hexes away and pulls it beside you · ×{:g} lance{} · Off balance: cannot counter until next turn{}",
+                                 n.range, n.mul, bonus(), n.turns > 0 ? " and one more" : "")
+                   : std::format("\nengancha um inimigo a 2–{} hexes e o puxa para junto de si · ×{:g} da lança{} · Desequilibrado: não contra-ataca até o próximo turno{}",
+                                 n.range, n.mul, bonus(), n.turns > 0 ? " e mais um" : ""));
   if (kind == "poleVault")
-    return s + std::format("\nsalta por cima do inimigo vizinho e cai nas costas dele · golpe pela retaguarda garantido · ×{:g} da lança{} · sem contra-ataque", n.mul, bonus());
-  if (kind == "disarm") return s + std::format("\ngolpe de lança{} · Desarmado: -{}% ATK e sem contra-ataque por {} turnos", bonus(), n.pct, n.turns);
+    return s + (en ? std::format("\nvaults over adjacent foe and lands behind it · guaranteed back attack · ×{:g} lance{} · no counter", n.mul, bonus())
+                   : std::format("\nsalta por cima do inimigo vizinho e cai nas costas dele · golpe pela retaguarda garantido · ×{:g} da lança{} · sem contra-ataque", n.mul, bonus()));
+  if (kind == "disarm")
+    return s + (en ? std::format("\nlance strike{} · Disarmed: -{}% ATK and no counter for {} turns", bonus(), n.pct, n.turns)
+                   : std::format("\ngolpe de lança{} · Desarmado: -{}% ATK e sem contra-ataque por {} turnos", bonus(), n.pct, n.turns));
   if (kind == "swapPost")
-    return s + std::format("\ntroca de lugar com um aliado a até {} hexes · depois golpeia um inimigo ao alcance do novo posto · ×{:g} da lança{}", n.range, n.mul, bonus());
+    return s + (en ? std::format("\nswaps places with an ally within {} hexes · then strikes a foe in reach from the new post · ×{:g} lance{}", n.range, n.mul, bonus())
+                   : std::format("\ntroca de lugar com um aliado a até {} hexes · depois golpeia um inimigo ao alcance do novo posto · ×{:g} da lança{}", n.range, n.mul, bonus()));
   if (kind == "impaleDrag")
-    return s + std::format("\nempala o inimigo vizinho e o arrasta até {} hexes · ×{:g} da lança +{:g} por hex arrastado{}", n.length, n.mul, n.decay, bonus());
+    return s + (en ? std::format("\nimpales adjacent foe and drags up to {} hexes · ×{:g} lance +{:g} per hex dragged{}", n.length, n.mul, n.decay, bonus())
+                   : std::format("\nempala o inimigo vizinho e o arrasta até {} hexes · ×{:g} da lança +{:g} por hex arrastado{}", n.length, n.mul, n.decay, bonus()));
   if (kind == "sentinelVigil")
-    return s + std::format("\npostura até o próximo turno · quem atacar você ou um aliado a até {} hex{} leva a sua estocada antes · ×{:g} da lança{}", n.radius,
-                           n.radius > 1 ? "es" : "", n.mul, bonus());
+    return s + (en ? std::format("\nstance until next turn · anyone attacking you or an ally within {} hex{} takes your thrust first · ×{:g} lance{}", n.radius,
+                                 n.radius > 1 ? "es" : "", n.mul, bonus())
+                   : std::format("\npostura até o próximo turno · quem atacar você ou um aliado a até {} hex{} leva a sua estocada antes · ×{:g} da lança{}", n.radius,
+                                 n.radius > 1 ? "es" : "", n.mul, bonus()));
   // The Conjurador's
-  if (kind == "placeSwap") return s + "\ntroca de lugar com um aliado ou uma invocação ao alcance";
+  if (kind == "placeSwap")
+    return s + (en ? "\nswaps places with an ally or summon within reach"
+                   : "\ntroca de lugar com um aliado ou uma invocação ao alcance");
   if (kind == "arcaneReflection")
-    return s + std::format("\nem si mesmo, por {} turnos seus: a primeira magia inimiga que o atingir volta {}% para quem lançou, e a guarda acaba · "
-                           "o resto você recebe{}", n.turns, n.pct, n.spread > 0 ? std::format(", menos {}% dele, que vira cura", n.spread) : std::string());
+    return s + (en ? std::format("\non self, for {} of your turns: the first enemy spell that hits you reflects {}% back to the caster, and the ward ends · "
+                                 "you take the rest{}", n.turns, n.pct, n.spread > 0 ? std::format(", minus {}% of it turned into healing", n.spread) : std::string())
+                   : std::format("\nem si mesmo, por {} turnos seus: a primeira magia inimiga que o atingir volta {}% para quem lançou, e a guarda acaba · "
+                                 "o resto você recebe{}", n.turns, n.pct, n.spread > 0 ? std::format(", menos {}% dele, que vira cura", n.spread) : std::string()));
   if (kind == "boneLance")
-    return s + std::format("\nreta de {} hexes a partir de si · {} em cada inimigo na reta · Empalado: não anda por {} turno(s){}", n.length,
-                           dmg(n.mul, n.dice, n.faces), n.turns, n.pct > 0 ? std::format(" · Estilhaços: os vizinhos da ponta levam {}%", n.pct) : std::string());
-  if (kind == "mirrorImage") return s + std::format("\n{} cópias ilusórias em um aliado por {} rodadas · cada ataque tem 1 chance em 3 de acertar uma cópia, que some", n.count, n.rounds);
-  if (kind == "detonateSummon") return s + std::format("\nexplode uma invocação sua · todos a até {} hex{} dela levam {} · a invocação some", n.radius, n.radius > 1 ? "es" : "", dmg(n.mul, n.dice, n.faces));
-  if (kind == "sacrificeBond") return s + std::format("\naté o fim da batalha, {}% do dano que você recebe vai para a sua invocação mais próxima", n.pct);
-  if (kind == "nightmare") return s + std::format("\n{} · {} em cada inimigo · quem dorme leva o dobro · {}% de chance de medo por {} turno{}", areaLabel(n.radius), dmg(n.mul, n.dice, n.faces), n.pct, n.turns, n.turns > 1 ? "s" : "");
-  if (kind == "empowerSummons") return s + std::format("\ntodas as suas invocações: +{}% em todos os atributos por {} rodadas", n.pct, n.rounds);
+    return s + (en ? std::format("\nline of {} hexes from caster · {} to each foe on line · Impaled: cannot move for {} turn(s){}", n.length,
+                                 dmg(n.mul, n.dice, n.faces), n.turns, n.pct > 0 ? std::format(" · Splinters: tip neighbors take {}%", n.pct) : std::string())
+                   : std::format("\nreta de {} hexes a partir de si · {} em cada inimigo na reta · Empalado: não anda por {} turno(s){}", n.length,
+                                 dmg(n.mul, n.dice, n.faces), n.turns, n.pct > 0 ? std::format(" · Estilhaços: os vizinhos da ponta levam {}%", n.pct) : std::string()));
+  if (kind == "mirrorImage")
+    return s + (en ? std::format("\n{} illusory copies on an ally for {} rounds · each attack has a 1 in 3 chance to hit a copy, destroying it", n.count, n.rounds)
+                   : std::format("\n{} cópias ilusórias em um aliado por {} rodadas · cada ataque tem 1 chance em 3 de acertar uma cópia, que some", n.count, n.rounds));
+  if (kind == "detonateSummon")
+    return s + (en ? std::format("\ndetonates one of your summons · everyone within {} hex{} takes {} · the summon vanishes", n.radius, n.radius > 1 ? "es" : "", dmg(n.mul, n.dice, n.faces))
+                   : std::format("\nexplode uma invocação sua · todos a até {} hex{} dela levam {} · a invocação some", n.radius, n.radius > 1 ? "es" : "", dmg(n.mul, n.dice, n.faces)));
+  if (kind == "sacrificeBond")
+    return s + (en ? std::format("\nuntil battle ends, {}% of damage you take goes to your nearest summon", n.pct)
+                   : std::format("\naté o fim da batalha, {}% do dano que você recebe vai para a sua invocação mais próxima", n.pct));
+  if (kind == "nightmare")
+    return s + (en ? std::format("\n{} · {} to each foe · sleeping targets take double · {}% chance of fear for {} turn{}", areaLabel(n.radius), dmg(n.mul, n.dice, n.faces), n.pct, n.turns, n.turns > 1 ? "s" : "")
+                   : std::format("\n{} · {} em cada inimigo · quem dorme leva o dobro · {}% de chance de medo por {} turno{}", areaLabel(n.radius), dmg(n.mul, n.dice, n.faces), n.pct, n.turns, n.turns > 1 ? "s" : ""));
+  if (kind == "empowerSummons")
+    return s + (en ? std::format("\nall your summons: +{}% to all attributes for {} rounds", n.pct, n.rounds)
+                   : std::format("\ntodas as suas invocações: +{}% em todos os atributos por {} rodadas", n.pct, n.rounds));
   // The Mago Negro's
   if (kind == "cloudOfDaggers")
-    return s + std::format("\n{} adagas girando em volta de si até serem usadas · cada uma reage sozinha, sem gastar a sua ação: um inimigo que termina o movimento "
-                           "colado em você, um golpe corpo a corpo em você ({} na hora, antes do golpe) ou uma flecha mirada em você (interceptada, não acerta) · "
-                           "lançar de novo repõe o total",
-                           n.count, dmg(n.mul, n.dice, n.faces));
-  if (kind == "daggerStrike") return s + std::format("\numa adaga da Nuvem voa em quem vem contra você · {}", dmg(n.mul, n.dice, n.faces));
+    return s + (en ? std::format("\n{} daggers spinning around you until spent · each reacts on its own, spending no action: a foe ending movement "
+                                 "adjacent to you, a melee strike against you ({} immediately, before the blow) or an arrow aimed at you (intercepted, misses) · "
+                                 "recasting restores the count",
+                                 n.count, dmg(n.mul, n.dice, n.faces))
+                   : std::format("\n{} adagas girando em volta de si até serem usadas · cada uma reage sozinha, sem gastar a sua ação: um inimigo que termina o movimento "
+                                 "colado em você, um golpe corpo a corpo em você ({} na hora, antes do golpe) ou uma flecha mirada em você (interceptada, não acerta) · "
+                                 "lançar de novo repõe o total",
+                                 n.count, dmg(n.mul, n.dice, n.faces)));
+  if (kind == "daggerStrike")
+    return s + (en ? std::format("\na dagger from the Cloud flies at whoever moves against you · {}", dmg(n.mul, n.dice, n.faces))
+                   : std::format("\numa adaga da Nuvem voa em quem vem contra você · {}", dmg(n.mul, n.dice, n.faces)));
   if (kind == "dispelMagic")
-    return s + std::format("\nraio {} · sem dano · nos inimigos, tira Bênção, Grito de Guerra, Vigília e auras · apaga as zonas dos inimigos na área · "
-                           "nos aliados, tira sono, medo, silêncio, marcas e maldições (veneno e sangramento ficam)", n.radius);
+    return s + (en ? std::format("\nradius {} · no damage · on foes, removes Bless, War Cry, Vigil and auras · erases enemy zones in area · "
+                                 "on allies, removes sleep, fear, silence, marks and curses (poison and bleed remain)", n.radius)
+                   : std::format("\nraio {} · sem dano · nos inimigos, tira Bênção, Grito de Guerra, Vigília e auras · apaga as zonas dos inimigos na área · "
+                                 "nos aliados, tira sono, medo, silêncio, marcas e maldições (veneno e sangramento ficam)", n.radius));
   if (kind == "globeOfInvulnerability")
-    return s + std::format("\nbolha de raio {} em volta de si, parada onde foi lançada, por {} rodadas · magias de tier 1 a {} lançadas de fora não entram "
-                           "(dos dois lados, curas também) · zonas não fazem efeito dentro · golpes, flechas e lanças passam · quem está dentro lança para fora",
-                           n.radius, n.rounds, n.pct);
+    return s + (en ? std::format("\nbubble of radius {} around you, fixed where cast, for {} rounds · tier 1 to {} spells cast from outside cannot enter "
+                                 "(both sides, healing too) · zones have no effect inside · strikes, arrows and lances pass · casters inside can cast out",
+                                 n.radius, n.rounds, n.pct)
+                   : std::format("\nbolha de raio {} em volta de si, parada onde foi lançada, por {} rodadas · magias de tier 1 a {} lançadas de fora não entram "
+                                 "(dos dois lados, curas também) · zonas não fazem efeito dentro · golpes, flechas e lanças passam · quem está dentro lança para fora",
+                                 n.radius, n.rounds, n.pct));
   // The Curandeiro's (the cures' formula; the healing skill adds +1 % a point)
-  if (kind == "circleOfHealing") return s + std::format("\n{} · cada aliado na área cura {} HP", areaLabel(n.radius), dmg(n.mul, n.dice, n.faces));
-  if (kind == "resurrection") return s + std::format("\num aliado caído ao lado volta com {} HP · age no seu próximo turno", dmg(n.mul, n.dice, n.faces));
-  if (kind == "judgment") return s + std::format("\n{} · {} em cada inimigo · mortos-vivos ×{:g}", areaLabel(n.radius), dmg(n.mul, n.dice, n.faces), n.tickMul);
-  if (kind == "markOfRuin") s += std::format("\n{} · o alvo recebe +{}% de dano por {} turnos", dmg(n.mul, n.dice, n.faces), n.pct, n.turns);
-  else if (kind == "creepingPlague") s += std::format("\n{} · {} que passa a {} vizinho{} por turno", dmg(n.mul, n.dice, n.faces), poisonTier(n.tier)->name, n.spread, n.spread > 1 ? "s" : "");
-  else if (kind == "lifeDrain") s += std::format("\n{} · cura {}% do dano causado", dmg(n.mul, n.dice, n.faces), n.pct);
-  else if (kind == "shroudOfShadows") s += std::format("\nzona {} por {} rodadas · -{}% ATK e MAG · {} por turno a quem está dentro", areaLabel(n.radius), n.rounds, n.pct, dmg(n.tickMul, n.tickDice, n.tickFaces));
-  else if (kind == "hemorrhage") s += std::format("\n{} · sangra {}D{} por turno durante {}D{} turnos · curas pela metade", dmg(n.mul, n.dice, n.faces), n.tickDice, n.tickFaces, n.durDice, n.durFaces);
-  else if (kind == "profaneSilence") s += std::format("\n{} · {} · silenciados por {} turnos, -1 uso do maior tier", areaLabel(n.radius), dmg(n.mul, n.dice, n.faces), n.turns);
-  else if (kind == "blackPestilence") s += std::format("\n{} (os dois lados) · {} · {} · quem morre envenenado contagia os vizinhos", areaLabel(n.radius), dmg(n.mul, n.dice, n.faces), poisonTier(n.tier)->name);
-  else if (kind == "curseOfDecay") s += std::format("\n{} · -{}% de todos os atributos por turno até -{}% · {} por turno · {} turnos", dmg(n.mul, n.dice, n.faces), n.spread, n.pct, dmg(n.tickMul, n.tickDice, n.tickFaces), n.turns);
-  else if (kind == "soulHarvest") s += std::format("\n{} · {} em cada inimigo · venenos, sangrias e maldições batem mais uma vez · cura {}% do HP por inimigo", areaLabel(n.radius), dmg(n.mul, n.dice, n.faces), n.pct);
+  if (kind == "circleOfHealing")
+    return s + (en ? std::format("\n{} · each ally in area heals {} HP", areaLabel(n.radius), dmg(n.mul, n.dice, n.faces))
+                   : std::format("\n{} · cada aliado na área cura {} HP", areaLabel(n.radius), dmg(n.mul, n.dice, n.faces)));
+  if (kind == "resurrection")
+    return s + (en ? std::format("\nan adjacent fallen ally returns with {} HP · acts on its next turn", dmg(n.mul, n.dice, n.faces))
+                   : std::format("\num aliado caído ao lado volta com {} HP · age no seu próximo turno", dmg(n.mul, n.dice, n.faces)));
+  if (kind == "judgment")
+    return s + (en ? std::format("\n{} · {} to each foe · undead ×{:g}", areaLabel(n.radius), dmg(n.mul, n.dice, n.faces), n.tickMul)
+                   : std::format("\n{} · {} em cada inimigo · mortos-vivos ×{:g}", areaLabel(n.radius), dmg(n.mul, n.dice, n.faces), n.tickMul));
+  if (kind == "markOfRuin")
+    s += en ? std::format("\n{} · target takes +{}% damage for {} turns", dmg(n.mul, n.dice, n.faces), n.pct, n.turns)
+            : std::format("\n{} · o alvo recebe +{}% de dano por {} turnos", dmg(n.mul, n.dice, n.faces), n.pct, n.turns);
+  else if (kind == "creepingPlague") {
+    const PoisonTier* pt = poisonTier(n.tier);
+    s += en ? std::format("\n{} · {} that spreads to {} neighbor{} per turn", dmg(n.mul, n.dice, n.faces), pt->enName, n.spread, n.spread > 1 ? "s" : "")
+            : std::format("\n{} · {} que passa a {} vizinho{} por turno", dmg(n.mul, n.dice, n.faces), pt->name, n.spread, n.spread > 1 ? "s" : "");
+  } else if (kind == "lifeDrain")
+    s += en ? std::format("\n{} · heals {}% of damage dealt", dmg(n.mul, n.dice, n.faces), n.pct)
+            : std::format("\n{} · cura {}% do dano causado", dmg(n.mul, n.dice, n.faces), n.pct);
+  else if (kind == "shroudOfShadows")
+    s += en ? std::format("\n{} zone for {} rounds · -{}% ATK & MAG · {} per turn to those inside", areaLabel(n.radius), n.rounds, n.pct, dmg(n.tickMul, n.tickDice, n.tickFaces))
+            : std::format("\nzona {} por {} rodadas · -{}% ATK e MAG · {} por turno a quem está dentro", areaLabel(n.radius), n.rounds, n.pct, dmg(n.tickMul, n.tickDice, n.tickFaces));
+  else if (kind == "hemorrhage")
+    s += en ? std::format("\n{} · bleeds {}D{} per turn for {}D{} turns · healing halved", dmg(n.mul, n.dice, n.faces), n.tickDice, n.tickFaces, n.durDice, n.durFaces)
+            : std::format("\n{} · sangra {}D{} por turno durante {}D{} turnos · curas pela metade", dmg(n.mul, n.dice, n.faces), n.tickDice, n.tickFaces, n.durDice, n.durFaces);
+  else if (kind == "profaneSilence")
+    s += en ? std::format("\n{} · {} · silenced for {} turns, -1 use of highest tier", areaLabel(n.radius), dmg(n.mul, n.dice, n.faces), n.turns)
+            : std::format("\n{} · {} · silenciados por {} turnos, -1 uso do maior tier", areaLabel(n.radius), dmg(n.mul, n.dice, n.faces), n.turns);
+  else if (kind == "blackPestilence") {
+    const PoisonTier* pt = poisonTier(n.tier);
+    s += en ? std::format("\n{} (both sides) · {} · {} · poisoned deaths infect neighbors", areaLabel(n.radius), dmg(n.mul, n.dice, n.faces), pt->enName)
+            : std::format("\n{} (os dois lados) · {} · {} · quem morre envenenado contagia os vizinhos", areaLabel(n.radius), dmg(n.mul, n.dice, n.faces), pt->name);
+  } else if (kind == "curseOfDecay")
+    s += en ? std::format("\n{} · -{}% to all stats per turn up to -{}% · {} per turn · {} turns", dmg(n.mul, n.dice, n.faces), n.spread, n.pct, dmg(n.tickMul, n.tickDice, n.tickFaces), n.turns)
+            : std::format("\n{} · -{}% de todos os atributos por turno até -{}% · {} por turno · {} turnos", dmg(n.mul, n.dice, n.faces), n.spread, n.pct, dmg(n.tickMul, n.tickDice, n.tickFaces), n.turns);
+  else if (kind == "soulHarvest")
+    s += en ? std::format("\n{} · {} to each foe · poisons, bleeds and curses tick again · heals {}% HP per foe", areaLabel(n.radius), dmg(n.mul, n.dice, n.faces), n.pct)
+            : std::format("\n{} · {} em cada inimigo · venenos, sangrias e maldições batem mais uma vez · cura {}% do HP por inimigo", areaLabel(n.radius), dmg(n.mul, n.dice, n.faces), n.pct);
   else if (kind == "phantasmalForce2") s += std::format("\n{}", dmg(n.mul, n.dice, n.faces));
-  else if (kind == "devouringVoid") s += std::format("\n{} · -{} de resistência a Escuridão pelo resto da batalha · abaixo de {}% do HP, morre", dmg(n.mul, n.dice, n.faces), n.spread, n.pct);
-  else if (kind == "pillarOfFlame") s += std::format("\n{} · {} · o chão arde {}D{} por {} rodada{}", areaLabel(n.radius), dmg(n.mul, n.dice, n.faces), n.hazardDice, n.hazardFaces, n.rounds, n.rounds > 1 ? "s" : "");
-  else if (kind == "iceLance") s += std::format("\nreta até a borda · {} · os seguintes recebem {}%", dmg(n.mul, n.dice, n.faces), n.pct);
-  else if (kind == "thunderstorm") s += std::format("\n{} · {} · cada atingido ecoa {}D{}+{} num vizinho", areaLabel(n.radius), dmg(n.mul, n.dice, n.faces), n.tickDice, n.tickFaces, n.bonus);
-  else if (kind == "meteor") s += std::format("\n{} · cai no início do seu próximo turno · centro {} · anel {}", areaLabel(n.radius), dmg(n.mul, n.dice, n.faces), dmg(n.ringMul, n.ringDice, n.ringFaces));
-  else if (kind == "absoluteZero") s += std::format("\n{} · {} · ×1.5 dentro de uma Tempestade de Gelo", areaLabel(n.radius), dmg(n.mul, n.dice, n.faces));
-  else if (kind == "chainLightning") s += std::format("\n{} · salta até {} vezes (a {} hexes), -{}% por salto", dmg(n.mul, n.dice, n.faces), n.jumps, n.length, static_cast<int>(n.decay * 100));
-  else if (kind == "eruption") s += std::format("\nem volta de si, {} · {} em cada inimigo · o anel arde {} rodadas", areaLabel(n.radius), dmg(n.mul, n.dice, n.faces), n.rounds);
-  else if (kind == "glacialGale") s += std::format("\ncone de {} hexes (os dois lados) · {} · empurra {} hex", n.length, dmg(n.mul, n.dice, n.faces), n.push);
-  else if (kind == "tidalWave") s += std::format("\ncone de {} hexes (só inimigos) · {} · empurra {} hex", n.length, dmg(n.mul, n.dice, n.faces), n.push);
-  else if (kind == "wrathOfTheSkies") s += std::format("\n{} raios à escolha · {} cada · eco 2D12+8", n.count, dmg(n.mul, n.dice, n.faces));
-  else if (kind == "primordialEmber") s += std::format("\n{} (os dois lados) · {} · o chão fica em brasa {}D{} por {} rodadas", areaLabel(n.radius), dmg(n.mul, n.dice, n.faces), n.hazardDice, n.hazardFaces, n.rounds);
+  else if (kind == "devouringVoid")
+    s += en ? std::format("\n{} · -{} Darkness resistance for rest of battle · below {}% HP, dies", dmg(n.mul, n.dice, n.faces), n.spread, n.pct)
+            : std::format("\n{} · -{} de resistência a Escuridão pelo resto da batalha · abaixo de {}% do HP, morre", dmg(n.mul, n.dice, n.faces), n.spread, n.pct);
+  else if (kind == "pillarOfFlame")
+    s += en ? std::format("\n{} · {} · ground burns {}D{} for {} round{}", areaLabel(n.radius), dmg(n.mul, n.dice, n.faces), n.hazardDice, n.hazardFaces, n.rounds, n.rounds > 1 ? "s" : "")
+            : std::format("\n{} · {} · o chão arde {}D{} por {} rodada{}", areaLabel(n.radius), dmg(n.mul, n.dice, n.faces), n.hazardDice, n.hazardFaces, n.rounds, n.rounds > 1 ? "s" : "");
+  else if (kind == "iceLance")
+    s += en ? std::format("\nline to edge · {} · subsequent targets take {}%", dmg(n.mul, n.dice, n.faces), n.pct)
+            : std::format("\nreta até a borda · {} · os seguintes recebem {}%", dmg(n.mul, n.dice, n.faces), n.pct);
+  else if (kind == "thunderstorm")
+    s += en ? std::format("\n{} · {} · each hit echoes {}D{}+{} to a neighbor", areaLabel(n.radius), dmg(n.mul, n.dice, n.faces), n.tickDice, n.tickFaces, n.bonus)
+            : std::format("\n{} · {} · cada atingido ecoa {}D{}+{} num vizinho", areaLabel(n.radius), dmg(n.mul, n.dice, n.faces), n.tickDice, n.tickFaces, n.bonus);
+  else if (kind == "meteor")
+    s += en ? std::format("\n{} · falls at start of your next turn · center {} · ring {}", areaLabel(n.radius), dmg(n.mul, n.dice, n.faces), dmg(n.ringMul, n.ringDice, n.ringFaces))
+            : std::format("\n{} · cai no início do seu próximo turno · centro {} · anel {}", areaLabel(n.radius), dmg(n.mul, n.dice, n.faces), dmg(n.ringMul, n.ringDice, n.ringFaces));
+  else if (kind == "absoluteZero")
+    s += en ? std::format("\n{} · {} · ×1.5 inside an Ice Storm", areaLabel(n.radius), dmg(n.mul, n.dice, n.faces))
+            : std::format("\n{} · {} · ×1.5 dentro de uma Tempestade de Gelo", areaLabel(n.radius), dmg(n.mul, n.dice, n.faces));
+  else if (kind == "chainLightning")
+    s += en ? std::format("\n{} · jumps up to {} times (within {} hexes), -{}% per jump", dmg(n.mul, n.dice, n.faces), n.jumps, n.length, static_cast<int>(n.decay * 100))
+            : std::format("\n{} · salta até {} vezes (a {} hexes), -{}% por salto", dmg(n.mul, n.dice, n.faces), n.jumps, n.length, static_cast<int>(n.decay * 100));
+  else if (kind == "eruption")
+    s += en ? std::format("\naround caster, {} · {} to each foe · ring burns {} rounds", areaLabel(n.radius), dmg(n.mul, n.dice, n.faces), n.rounds)
+            : std::format("\nem volta de si, {} · {} em cada inimigo · o anel arde {} rodadas", areaLabel(n.radius), dmg(n.mul, n.dice, n.faces), n.rounds);
+  else if (kind == "glacialGale")
+    s += en ? std::format("\n{} hex cone (both sides) · {} · pushes {} hex", n.length, dmg(n.mul, n.dice, n.faces), n.push)
+            : std::format("\ncone de {} hexes (os dois lados) · {} · empurra {} hex", n.length, dmg(n.mul, n.dice, n.faces), n.push);
+  else if (kind == "emberLance" || kind == "emberSpit") s += std::format("\n{}", dmg(n.mul, n.dice, n.faces));
+  else if (kind == "emberBurst" || kind == "emberCataclysm")
+    s += en ? std::format("\n{} (foes only) · {} · ground stays in embers {}D{} for {} round{}", areaLabel(n.radius), dmg(n.mul, n.dice, n.faces), n.hazardDice, n.hazardFaces, n.rounds, n.rounds > 1 ? "s" : "")
+            : std::format("\n{} (só inimigos) · {} · o chão fica em brasa {}D{} por {} rodada{}", areaLabel(n.radius), dmg(n.mul, n.dice, n.faces), n.hazardDice, n.hazardFaces, n.rounds, n.rounds > 1 ? "s" : "");
+  else if (kind == "bloodEmber")
+    s += en ? std::format("\n{} · costs {}% max HP ({} HP)", dmg(n.mul, n.dice, n.faces), n.pct, std::max(1, static_cast<int>(std::floor(c.maxHp * n.pct / 100.0))))
+            : std::format("\n{} · custa {}% da vida máxima ({} HP)", dmg(n.mul, n.dice, n.faces), n.pct, std::max(1, static_cast<int>(std::floor(c.maxHp * n.pct / 100.0))));
+  else if (kind == "emberRain")
+    s += en ? std::format("\n{} (foes only) · {} · ground stays in embers {}D{} for {} round{}", areaLabel(n.radius), dmg(n.mul, n.dice, n.faces), n.hazardDice, n.hazardFaces, n.rounds, n.rounds > 1 ? "s" : "")
+            : std::format("\n{} (só inimigos) · {} · o chão fica em brasa {}D{} por {} rodada{}", areaLabel(n.radius), dmg(n.mul, n.dice, n.faces), n.hazardDice, n.hazardFaces, n.rounds, n.rounds > 1 ? "s" : "");
+  else if (kind == "iceShard")
+    s += en ? std::format("\n{} · -{}% MOV for {} turn", dmg(n.mul, n.dice, n.faces), n.pct, n.turns)
+            : std::format("\n{} · -{}% MOV por {} turno", dmg(n.mul, n.dice, n.faces), n.pct, n.turns);
+  else if (kind == "iceShackle")
+    s += en ? std::format("\n{} · held (cannot move) for {} turn{}", dmg(n.mul, n.dice, n.faces), n.turns, n.turns > 1 ? "s" : "")
+            : std::format("\n{} · preso (não anda) por {} turno{}", dmg(n.mul, n.dice, n.faces), n.turns, n.turns > 1 ? "s" : "");
+  else if (kind == "hail" || kind == "frostNova")
+    s += en ? std::format("\n{} (foes only) · {} · -{}% MOV for {} turn{}", areaLabel(n.radius), dmg(n.mul, n.dice, n.faces), n.pct, n.turns, n.turns > 1 ? "s" : "")
+            : std::format("\n{} (só inimigos) · {} · -{}% MOV por {} turno{}", areaLabel(n.radius), dmg(n.mul, n.dice, n.faces), n.pct, n.turns, n.turns > 1 ? "s" : "");
+  else if (kind == "shatter")
+    s += en ? std::format("\n{} · ×{:g} on slowed or held targets", dmg(n.mul, n.dice, n.faces), n.tickMul)
+            : std::format("\n{} · ×{:g} em quem já está lento ou preso", dmg(n.mul, n.dice, n.faces), n.tickMul);
+  else if (kind == "iceAge")
+    s += en ? std::format("\n{} (foes only) · {} · held (cannot move) for {} turn", areaLabel(n.radius), dmg(n.mul, n.dice, n.faces), n.turns)
+            : std::format("\n{} (só inimigos) · {} · presos (não andam) por {} turno", areaLabel(n.radius), dmg(n.mul, n.dice, n.faces), n.turns);
+  else if (kind == "geyser")
+    s += en ? std::format("\n{} · pushes {} hex", dmg(n.mul, n.dice, n.faces), n.push)
+            : std::format("\n{} · empurra {} hex", dmg(n.mul, n.dice, n.faces), n.push);
+  else if (kind == "waterPrison")
+    s += en ? std::format("\n{} · -{}% MOV for {} turns", dmg(n.mul, n.dice, n.faces), n.pct, n.turns)
+            : std::format("\n{} · -{}% MOV por {} turnos", dmg(n.mul, n.dice, n.faces), n.pct, n.turns);
+  else if (kind == "deluge")
+    s += en ? std::format("\n{} (foes only) · {} · pushes {} hex", areaLabel(n.radius), dmg(n.mul, n.dice, n.faces), n.push)
+            : std::format("\n{} (só inimigos) · {} · empurra {} hex", areaLabel(n.radius), dmg(n.mul, n.dice, n.faces), n.push);
+  else if (kind == "maelstrom")
+    s += en ? std::format("\n{} (foes only) · {} · -{}% MOV for {} turns", areaLabel(n.radius), dmg(n.mul, n.dice, n.faces), n.pct, n.turns)
+            : std::format("\n{} (só inimigos) · {} · -{}% MOV por {} turnos", areaLabel(n.radius), dmg(n.mul, n.dice, n.faces), n.pct, n.turns);
+  else if (kind == "brineGeysers")
+    s += en ? std::format("\n{} (foes only) · {}", areaLabel(n.radius), dmg(n.mul, n.dice, n.faces))
+            : std::format("\n{} (só inimigos) · {}", areaLabel(n.radius), dmg(n.mul, n.dice, n.faces));
+  else if (kind == "tsunami")
+    s += en ? std::format("\n{} hex cone (foes only) · {} · pushes {} hexes", n.length, dmg(n.mul, n.dice, n.faces), n.push)
+            : std::format("\ncone de {} hexes (só inimigos) · {} · empurra {} hexes", n.length, dmg(n.mul, n.dice, n.faces), n.push);
+  else if (kind == "cycloneVortex")
+    s += en ? std::format("\n{} (foes only) · {} · Lightning · pulls {} hex toward the centre", areaLabel(n.radius), dmg(n.mul, n.dice, n.faces), n.push)
+            : std::format("\n{} (só inimigos) · {} · Raio · puxa {} hex para o centro", areaLabel(n.radius), dmg(n.mul, n.dice, n.faces), n.push);
+  else if (kind == "razorSquall")
+    s += en ? std::format("\n{} · Lightning · slams {} hexes back · crash: {}D{} unresisted, on both", dmg(n.mul, n.dice, n.faces), n.push, n.tickDice, n.tickFaces)
+            : std::format("\n{} · Raio · arremessa {} hexes para trás · colisão: {}D{} sem resistência, nos dois", dmg(n.mul, n.dice, n.faces), n.push, n.tickDice, n.tickFaces);
+  else if (kind == "gustBuffet")
+    s += en ? std::format("\n{} hex cone (foes only) · {} · Lightning · throws {} hex back · crash: {}D{} unresisted", n.length, dmg(n.mul, n.dice, n.faces), n.push, n.tickDice, n.tickFaces)
+            : std::format("\ncone de {} hexes (só inimigos) · {} · Raio · joga {} hex para trás · colisão: {}D{} sem resistência", n.length, dmg(n.mul, n.dice, n.faces), n.push, n.tickDice, n.tickFaces);
+  else if (kind == "howlingDowndraft")
+    s += en ? std::format("\n{} (foes only) · {} · Lightning · wind zone for {} rounds: +{} AP per hex, ranged shots from or through it -{}% to hit", areaLabel(n.radius), dmg(n.mul, n.dice, n.faces), n.rounds, n.turns, n.pct)
+            : std::format("\n{} (só inimigos) · {} · Raio · zona de vento por {} rodadas: +{} AP por hex, tiros de dentro ou através dela -{}% de acerto", areaLabel(n.radius), dmg(n.mul, n.dice, n.faces), n.rounds, n.turns, n.pct);
+  else if (kind == "tidalWave")
+    s += en ? std::format("\n{} hex cone (foes only) · {} · pushes {} hex", n.length, dmg(n.mul, n.dice, n.faces), n.push)
+            : std::format("\ncone de {} hexes (só inimigos) · {} · empurra {} hex", n.length, dmg(n.mul, n.dice, n.faces), n.push);
+  else if (kind == "wrathOfTheSkies")
+    s += en ? std::format("\n{} bolts of choice · {} each · echo 2D12+8", n.count, dmg(n.mul, n.dice, n.faces))
+            : std::format("\n{} raios à escolha · {} cada · eco 2D12+8", n.count, dmg(n.mul, n.dice, n.faces));
+  else if (kind == "primordialEmber")
+    s += en ? std::format("\n{} (both sides) · {} · ground stays in embers {}D{} for {} rounds", areaLabel(n.radius), dmg(n.mul, n.dice, n.faces), n.hazardDice, n.hazardFaces, n.rounds)
+            : std::format("\n{} (os dois lados) · {} · o chão fica em brasa {}D{} por {} rodadas", areaLabel(n.radius), dmg(n.mul, n.dice, n.faces), n.hazardDice, n.hazardFaces, n.rounds);
+  // What each of the day's spells adds over the older spell it resembled (the user, 2026-11-27: "fazer as dupes valerem a pena")
+  const auto burns = [&] {
+    return en ? std::format("{}D{} per turn for {}D{} turns, healing halved", n.tickDice, n.tickFaces, n.durDice, n.durFaces)
+              : std::format("{}D{} por turno durante {}D{} turnos, curas pela metade", n.tickDice, n.tickFaces, n.durDice, n.durFaces);
+  };
+  if (kind == "emberLance") s += (en ? " · wound keeps burning: " : " · a ferida segue queimando: ") + burns();
+  else if (kind == "emberSpit") s += en ? std::format(" · Marked: +{}% damage taken for {} turns", n.pct, n.turns) : std::format(" · Marcado: +{}% de dano recebido por {} turnos", n.pct, n.turns);
+  else if (kind == "emberRain" || kind == "maelstrom" || kind == "iceAge") s += en ? std::format(" · Marked: +{}% damage taken for 2 turns", n.spread) : std::format(" · Marcados: +{}% de dano recebido por 2 turnos", n.spread);
+  else if (kind == "emberBurst" || kind == "hail") s += en ? std::format(" · {}% chance of fear for 1 turn", n.jumps) : std::format(" · {}% de chance de medo por 1 turno", n.jumps);
+  else if (kind == "emberCataclysm") s += en ? std::format(" · {}% chance of fear for 2 turns · Marked: +{}% damage taken for 2 turns", n.jumps, n.spread) : std::format(" · {}% de chance de medo por 2 turnos · Marcados: +{}% de dano recebido por 2 turnos", n.jumps, n.spread);
+  else if (kind == "waterPrison") s += en ? std::format(" · cannot cast for {} turn and loses 1 use of highest tier", n.rounds) : std::format(" · não conjura por {} turno e perde 1 uso do maior tier", n.rounds);
+  else if (kind == "iceShard" || kind == "deluge" || kind == "frostNova") s += en ? " · cannot counter until its next turn" : " · sem contra-ataque até o próximo turno dele";
+  else if (kind == "brineGeysers") s += (en ? " · salt in wounds: " : " · sal nas feridas: ") + burns();
+  else if (kind == "tsunami") s += en ? std::format(" · -{}% MOV for {} turns", n.pct, n.turns) : std::format(" · -{}% MOV por {} turnos", n.pct, n.turns);
   return s;
 }
 
@@ -3458,13 +4084,13 @@ constexpr std::pair<const char*, const char*> kSpellNamesEnglish[] = {
     {"piercingThrust", "Piercing Thrust"}, {"doubleStrike", "Double Strike"}, {"lightning", "Lightning"}, {"frost", "Frost"},
     {"shock", "Shock"}, {"cureMinor", "Cure Minor"}, {"cureWounds", "Cure Wounds"}, {"cureLight", "Healing Hands"},
     {"cureDisease", "Cure Disease"}, {"createFoodAndWater", "Create Food and Water"}, {"fantomForce", "Phantom Force"}, {"spectralBolt", "Spectral Bolt"},
-    {"bloodyShot", "Bloody Shot"}, {"multiShot", "Multi Shot"}, {"provoke", "Provoke"}, {"cleave", "Cleave"}, {"sweep", "Sweep"},
+    {"bloodyShot", "Bloody Shot"}, {"multiShot", "Multi Shot"}, {"provoke", "Provoke"}, {"cleave", "Cleave"}, {"swipe", "Swipe"}, {"sweep", "Sweep"},
     {"trip", "Trip"}, {"bullRush", "Bull Rush"}, {"shieldBash", "Shield Bash"}, {"executionerStrike", "Executioner's Strike"},
-    {"fireball", "Fireball"}, {"ignite", "Ignite"}, {"iceStorm", "Ice Storm"}, {"acidCloud", "Acid Cloud"}, {"acidArrow", "MILF's Magic Arrow"}, {"causticVenom", "Caustic Venom"}, {"poisonBreath", "Poison Breath"},
+    {"fireball", "Fireball"}, {"blaze", "Blaze"}, {"ignite", "Ignite"}, {"iceStorm", "Ice Storm"}, {"acidCloud", "Acid Cloud"}, {"acidArrow", "MILF's Magic Arrow"}, {"causticVenom", "Caustic Venom"}, {"poisonBreath", "Poison Breath"},
     {"warp", "Warp"}, {"bless", "Bless"}, {"burningHands", "Burning Hands"}, {"turnUndead", "Turn Undead"},
     {"divineBolt", "Divine Bolt"}, {"summonFamiliar", "Summon Familiar"}, {"phantasmalForce", "Phantasmal Force"},
     {"webOfDreams", "Web of Dreams"}, {"summonFamiliar2", "Greater Familiar"}, {"summonFamiliar3", "Summon Numen"},
-    {"summonFamiliar4", "Radiant Familiar"}, {"summonZombieDog", "Zombie Dog"}, {"summonSwampDeer", "Swamp Blue Deer"}, {"summonTelesm", "Summon Telesm"}, {"summonHypostasis", "Summon Hypostasis"}, {"lightningTier3", "Lightning 3"},
+    {"summonFamiliar4", "Radiant Familiar"}, {"summonZombieDog", "Zombie Dog"}, {"summonSwampDeer", "Swamp Blue Deer"}, {"summonTelesm", "Summon Telesm"}, {"summonHypostasis", "Summon Hypostasis"}, {"summonApostasis", "Summon Apostasis"}, {"lightningTier3", "Lightning 3"},
     {"minorVenom", "Minor Venom"}, {"familiarLifeDrain", "Life Drain"}, {"divineWrath", "Divine Wrath"},
     {"shoulderSmash", "Shoulder Smash"}, {"stampede", "Stampede"}, {"auraOfProtection", "Aura of Protection"},
     {"intimidatingPresence", "Intimidating Presence"}, {"secondWind", "Second Wind"},
@@ -3473,8 +4099,10 @@ constexpr std::pair<const char*, const char*> kSpellNamesEnglish[] = {
     {"blackPestilence", "Black Pestilence"}, {"curseOfDecay", "Curse of Decay"}, {"soulHarvest", "Soul Harvest"},
     {"devouringVoid", "Devouring Void"}, {"pillarOfFlame", "Pillar of Flame"}, {"iceLance", "Ice Lance"},
     {"thunderstorm", "Thunderstorm"}, {"meteor", "Meteor"}, {"absoluteZero", "Absolute Zero"}, {"chainLightning", "Chain Lightning"},
-    {"eruption", "Eruption"}, {"glacialGale", "Glacial Gale"}, {"tidalWave", "Tidal Wave"}, {"waterJet", "Water Jet"}, {"wrathOfTheSkies", "Wrath of the Skies"},
-    {"primordialEmber", "Primordial Ember"},
+    {"eruption", "Eruption"}, {"glacialGale", "Glacial Gale"}, {"cycloneVortex", "Cyclone Vortex"}, {"razorSquall", "Razor Squall"}, {"gustBuffet", "Gust Buffet"}, {"howlingDowndraft", "Howling Downdraft"}, {"tidalWave", "Tidal Wave"}, {"waterJet", "Water Jet"}, {"geyser", "Geyser"}, {"waterPrison", "Water Prison"}, {"deluge", "Deluge"},
+    {"maelstrom", "Maelstrom"}, {"tsunami", "Tsunami"}, {"brineGeysers", "Brine Geysers"}, {"iceShard", "Ice Shard"}, {"iceShackle", "Ice Shackle"},
+    {"hail", "Hail"}, {"shatter", "Shatter"}, {"iceAge", "Ice Age"}, {"frostNova", "Frost Nova"}, {"wrathOfTheSkies", "Wrath of the Skies"},
+    {"primordialEmber", "Primordial Ember"}, {"emberRain", "Ember Rain"}, {"emberLance", "Ember Lance"}, {"bloodEmber", "Blood Ember"}, {"emberSpit", "Ember Spark"}, {"emberBurst", "Ember Burst"}, {"emberCataclysm", "Ember Cataclysm"},
     {"steelWhirlwind", "Steel Whirlwind"}, {"guardBreak", "Guard Break"}, {"warCry", "War Cry"}, {"leapingStrike", "Devastating Leap"},
     {"venomArrow", "MILF's Magic Arrow"}, {"arrowRain", "Arrow Rain"}, {"explosiveArrow", "Explosive Arrow"}, {"cripplingShot", "Crippling Shot"},
     {"arrowStorm", "Arrow Storm"}, {"deathShot", "Death Shot"},
@@ -3487,6 +4115,7 @@ constexpr std::pair<const char*, const char*> kSpellNamesEnglish[] = {
     {"holyStrike", "Consecrated Strike"}, {"holyTouch", "Holy Touch"}, {"crusaderOath", "Oath"}, {"crusaderMantle", "Crusader's Mantle"},
     {"arcaneBlade", "Arcane Blade"}, {"arcaneMarkBurst", "Arcane Mark"}, {"witchStitch", "Witch's Stitch"}, {"burialWeight", "Burial Weight"},
     {"arcaneBeam", "Arcane Beam"}, {"anchoredLight", "Anchored Light"}, {"luminousHalo", "Luminous Halo"},
+    {"tendrilSwipe", "Tendril Swipe"}, {"areaStrike", "Area Strike"}, {"emberAreaStrike", "Ember Area Strike"}, {"shiftForm", "Transform"},
 };
 }  // namespace
 
@@ -3523,7 +4152,7 @@ bool spellSelfArea(const std::string& kind) {
 bool spellPassive(const std::string& kind) { return kind == "crusaderOath" || kind == "riposte"; }
 bool spellAimsDirection(const std::string& kind) {
   if (kind == "arcaneBeam") return true;
-  return kind == "piercing" || kind == "piercingThrust" || kind == "frost" || kind == "iceLance" || kind == "glacialGale" || kind == "tidalWave" ||
+  return kind == "piercing" || kind == "piercingThrust" || kind == "frost" || kind == "iceLance" || kind == "glacialGale" || kind == "gustBuffet" || kind == "tidalWave" || kind == "tsunami" ||
          kind == "burningHands" || kind == "poisonBreath" || kind == "divineWrath" || kind == "stampede" || kind == "boneLance";
 }
 
@@ -3536,7 +4165,8 @@ int potionIndex(const std::string& id) {
 std::string potionName(const std::string& id) {
   const PotionData* p = potionData(id);
   if (!p) return id;
-  return p->dice > 0 ? std::format("{} {}D{}{}", p->name, p->dice, p->faces, p->bonus ? std::format("+{}", p->bonus) : "") : p->name;  // potionLabel
+  const char* label = pick(p->name, p->enName);
+  return p->dice > 0 ? std::format("{} {}D{}{}", label, p->dice, p->faces, p->bonus ? std::format("+{}", p->bonus) : "") : label;  // potionLabel
 }
 
 bool potionTargetValid(const Battle& b, size_t actor, BattleHex cell, std::string* error) {
@@ -3552,12 +4182,13 @@ bool potionTargetValid(const Battle& b, size_t actor, BattleHex cell, std::strin
       break;
     }
   const int occupant = firstAt(b, cell);
-  if (occupant < 0) return fail("Não há aliado nessa casa. Escolha você ou um aliado adjacente.");
+  if (occupant < 0) return fail(pick("Não há aliado nessa casa. Escolha você ou um aliado adjacente.", "No ally on that hex. Pick yourself or an adjacent ally."));
   const BattleUnit& o = b.units()[static_cast<size_t>(occupant)];
-  if (o.side != "player") return fail("Poções só podem ser usadas em você ou em um aliado.");
+  if (o.side != "player") return fail(pick("Poções só podem ser usadas em você ou em um aliado.", "Potions can only be used on yourself or an ally."));
   if (static_cast<size_t>(occupant) != actor && hexDist({a.x, a.y}, cell) != 1)
-    return fail("Esse aliado está longe demais; poções alcançam apenas o próprio personagem ou um aliado adjacente.");
-  return fail("Esse personagem não pode receber esta poção agora.");
+    return fail(pick("Esse aliado está longe demais; poções alcançam apenas o próprio personagem ou um aliado adjacente.",
+                     "That ally is too far; potions only reach yourself or an adjacent ally."));
+  return fail(pick("Esse personagem não pode receber esta poção agora.", "That character cannot receive this potion now."));
 }
 
 std::optional<BattleStep> usePotion(const Battle& b, size_t actor, const std::string& id, BattleHex cell, std::string* error) {
@@ -3568,9 +4199,12 @@ std::optional<BattleStep> usePotion(const Battle& b, size_t actor, const std::st
     if (error) *error = why;
     return std::nullopt;
   };
-  if (!p || slot < 0 || a.side != "player" || !a.alive || a.bag[slot] <= 0) return fail("Sem essa poção.");
+  if (!heroFormUsesItems(a))  // Garam's wolf forms: no items (hero-forms.json "items": false)
+    return fail(pick("Nesta forma não usa itens.", "Can't use items in this form."));
+  if (!p || slot < 0 || a.side != "player" || !a.alive || a.bag[slot] <= 0) return fail(pick("Sem essa poção.", "No such potion left."));
   if (!apCanAfford(a, apCost(b, a, ApAction::potion())))  // Action Points: 5 to drink or hand it
-    return fail(std::format("Sem PA para a poção ({} PA).", apCost(b, a, ApAction::potion())));
+    return fail(gLogEnglish ? std::format("Not enough AP for potion ({} AP).", apCost(b, a, ApAction::potion()))
+                            : std::format("Sem PA para a poção ({} PA).", apCost(b, a, ApAction::potion())));
   if (!potionTargetValid(b, actor, cell, error)) return std::nullopt;
   size_t target = actor;
   for (size_t i = 0; i < b.units().size(); ++i)
@@ -3580,16 +4214,20 @@ std::optional<BattleStep> usePotion(const Battle& b, size_t actor, const std::st
     }
   const BattleUnit& t = b.units()[target];
   // applyPotion's refusals (nothing spent, the turn goes on)
-  if (p->effect == 'd' && !t.diseased && !t.poisoned) return fail(std::format("{} · {} não está doente.", p->name, t.name));
+  if (p->effect == 'd' && !t.diseased && !t.poisoned)
+    return fail(gLogEnglish ? std::format("{} · {} is not sick.", p->enName, t.name) : std::format("{} · {} não está doente.", p->name, t.name));
   if (p->effect == 'm') {
     bool room = false;
     for (int k = 0; k < 10 && !room; ++k) {
       const int cap = t.level >= 1 && static_cast<size_t>(t.level) <= t.growth.size() ? t.growth[static_cast<size_t>(t.level - 1)][static_cast<size_t>(5 + k)] : 0;
       room = cap > 0 && t.spells[k] < cap;
     }
-    if (!room) return fail(std::format("{} · magias de {} já estão no máximo.", p->name, t.name));
+    if (!room)
+      return fail(gLogEnglish ? std::format("{} · {}'s spells are already full.", p->enName, t.name)
+                              : std::format("{} · magias de {} já estão no máximo.", p->name, t.name));
   }
-  if (p->effect == 'h' && t.hp >= t.maxHp) return fail(std::format("{} já está com HP cheio.", t.name));
+  // An HP potion is drunk whenever the player wants, full HP or not (the user, 2026-12-08: "se ta cheio eu uso quando eu quiser onde eu
+  // quiser na hora que eu quiser").
   BattleStep s;
   s.type = BattleStep::Type::Potion;
   s.att = actor, s.def = target;
@@ -3655,11 +4293,14 @@ std::string spellPose(const std::string& kind) {
       kind == "resurrection" || kind == "holyTouch")
     return "heal";
   if (kind == "longShot" || kind == "bloodyShot" || kind == "multiShot" || kind == "piercing" || kind == "doubleStrike" || kind == "piercingThrust" ||
-      kind == "cleave" || kind == "sweep" || kind == "trip" || kind == "bullRush" || kind == "executionerStrike" || kind == "shieldBash" ||
+      cleaveLike(kind) || kind == "sweep" || kind == "trip" || kind == "bullRush" || kind == "executionerStrike" || kind == "shieldBash" ||
       kind == "shoulderSmash" || kind == "stampede" || kind == "steelWhirlwind" || kind == "guardBreak" || kind == "warCry" || kind == "leapingStrike" || kind == "holyStrike" ||
-      kind == "arcaneBlade" || techniqueKind(kind) ||
+      kind == "arcaneBlade" || kind == "areaStrike" || kind == "emberAreaStrike" || techniqueKind(kind) ||
       archerShot(kind) || archerVolley(kind) || (lancerKind(kind) && kind != "sentinelVigil"))
     return "attack";
+  // the holy damage spells play the caster's holy cast (the user, 2026-11-28, Salazar V2: "Holy bolt is when he is casting holy dmg
+  // spells. the other casting is for the other spells"); a unit without a "castHoly" pose plays its "cast" (MapStage's fallback)
+  if (kind == "divineBolt" || kind == "turnUndead" || kind == "judgment" || kind == "divineWrath") return "castHoly";
   return "cast";
 }
 
@@ -3672,8 +4313,9 @@ int spellTierNumber(const std::string& kind) {
 
 int spellUsesLeft(const Battle& b, size_t unit, const std::string& kind) {
   const BattleUnit& u = b.units()[unit];
-  if (isLightingSpell(kind)) return u.mana >= lightingSpellManaCost(kind) ? 1 : 0;
+  if (isLightingSpell(kind)) return (u.level >= lightingSpellLearnLevel(kind) && u.mana >= lightingSpellManaCost(kind)) ? 1 : 0;
   if (kind == "twinResonance" && u.classId == "hypostasis") return 1;  // every cast pays 8 AP, with no charge pool
+  if (kind == "swipe" && u.classId == "hypostasis") return 1;          // its Swipe: AP only (a summon has no tier pool)
   if (kind == "abyssalSwap" && u.classId == "familiar2") return u.spellCharges / std::max(1, abyssalSwapPower(u.level).chargeCost);
   if (kind == "arcaneBanquet" && u.classId == "familiar2") return u.spellCharges / std::max(1, arcaneBanquetPower(u.level).chargeCost);
   if (kind == "shock" && u.classId != "familiar4") return u.shockCharges;
@@ -3817,6 +4459,7 @@ std::vector<BattleHex> spellZone(const Battle& b, size_t caster, const std::stri
   else if (kind == "spearToss" || kind == "impaleDrag") maxRange = -1;  // wherever a throw / a drag can end
   else if (kind == "fireball") maxRange = grown(kFireballRange), shot = true;
   else if (kind == "ignite") maxRange = grown(kIgniteRange), shot = true;
+  else if (kind == "blaze") maxRange = kBlazeRange, shot = true;
   else if (kind == "causticVenom") maxRange = grown(kCausticVenom.range), shot = true;
   else if (kind == "minorVenom") maxRange = grown(kMinorVenom.range), shot = true;
   else if (kind == "divineBolt") maxRange = grown(kDivineBolt.range), shot = true;
@@ -3834,17 +4477,18 @@ std::vector<BattleHex> spellZone(const Battle& b, size_t caster, const std::stri
   else if (kind == "trip" || kind == "executionerStrike" || kind == "shieldBash") minRange = u.minRange, maxRange = u.maxRange, shot = u.maxRange > 1, arrow = true;
   else if (kind == "familiarLifeDrain") maxRange = kLifeDrainRange;
   else if (kind == "provoke") maxRange = provokePower(u.level).range;
-  else if (kind == "cleave" || kind == "shoulderSmash") maxRange = 1;
+  else if (cleaveLike(kind) || kind == "shoulderSmash") maxRange = 1;
   else if (kind == "sweep") minRange = 1, maxRange = kSweepRadius;
-  else if (kind == "arcaneBeam") minRange = 1, maxRange = static_cast<int>(std::round(lightMetricsForPower(effectiveLightPower(u.level)).coneLengthHex));
-  else if (kind == "anchoredLight") minRange = 0, maxRange = static_cast<int>(std::floor(lightMetricsForPower(effectiveLightPower(u.level)).conjurerRangeHex + 0.001f));
+  else if (kind == "arcaneBeam") minRange = 1, maxRange = static_cast<int>(std::round(lightMetricsForPower(effectiveLightPower("arcaneBeam", u.level)).coneLengthHex));
+  else if (kind == "anchoredLight") minRange = 0, maxRange = static_cast<int>(std::floor(lightMetricsForPower(effectiveLightPower("anchoredLight", u.level)).conjurerRangeHex + 0.001f));
   else if (kind == "luminousHalo" || kind == "sentinelVigil") minRange = 0, maxRange = 0;
   else if (kind == "piercingThrust") minRange = 1, maxRange = u.maxRange + 1 + spellGains("piercingThrust", u.level).n('l');
   else if (kind == "piercing") minRange = 1, maxRange = shotReach(u.maxRange, emberNumbers("piercing", u.level).length);
   else if (kind == "frost") minRange = 1, maxRange = frostPower(u.level).length;
   else if (kind == "iceLance") minRange = 1, maxRange = 9;
   else if (kind == "glacialGale") minRange = 1, maxRange = emberNumbers("glacialGale", u.level).length;
-  else if (kind == "tidalWave") minRange = 1, maxRange = emberNumbers("tidalWave", u.level).length;
+  else if (kind == "tidalWave" || kind == "tsunami" || kind == "gustBuffet") minRange = 1, maxRange = emberNumbers(kind, u.level).length;
+  else if (const SummonSpec* sp = summonSpec(kind)) minRange = 1, maxRange = grownReach(kind, sp->range, u.level);
   else if (kind == "bullRush") minRange = 1, maxRange = grownReach("bullRush", kBullRushRange, u.level);
   else if (kind == "spearToss") minRange = 1, maxRange = 1 + emberNumbers("spearToss", u.level).range;
   else if (kind == "impaleDrag") minRange = 1, maxRange = 1 + emberNumbers("impaleDrag", u.level).length;
@@ -3888,12 +4532,15 @@ bool spellAimValid(const Battle& b, size_t caster, const std::string& kind, Batt
     return false;
   };
   if (!b.inBounds(cell.x, cell.y)) return fail("Fora do mapa.");
+  // One summon per summoner (the user, 2026-12-05: "apenas pode ter 1 por summoner"): while the caster's summon lives, no summon spell of
+  // theirs can be cast (every unit, ours and the enemy's; spellHasValidTargets asks here too, so the spell shows unavailable).
+  if (spellIsSummon(kind) && !summonsOf(b, caster).empty()) return fail("Já há uma invocação sua em campo.");
   if (kind == "arcaneBeam") {
     if (cell == from) return fail("Escolha uma direção.");
     return true;
   }
   if (kind == "anchoredLight") {
-    const int power = effectiveLightPower(u.level);
+    const int power = effectiveLightPower("anchoredLight", u.level);
     const LightSpellMetrics m = lightMetricsForPower(power);
     const int d = hexDist(from, cell);
     if (d > static_cast<int>(std::floor(m.conjurerRangeHex + 0.001f))) {
@@ -4016,7 +4663,7 @@ bool spellAimValid(const Battle& b, size_t caster, const std::string& kind, Batt
       return leapLanding(b, caster, static_cast<size_t>(here), n.range) ? true : fail("Não há hex livre ao lado do alvo ao alcance do salto.");
     }
     if (kind == "iceLance") return piercingRay(b, from, cell).empty() ? fail("Escolha uma reta válida.") : true;
-    if (kind == "glacialGale" || kind == "tidalWave") return coneHexes(b, from, cell, n.length).empty() ? fail("Escolha uma direção a partir do personagem.") : true;
+    if (kind == "glacialGale" || kind == "gustBuffet" || kind == "tidalWave" || kind == "tsunami") return coneHexes(b, from, cell, n.length).empty() ? fail("Escolha uma direção a partir do personagem.") : true;
     // The Lanceiro's skills
     if (kind == "spearToss") {
       std::string why;
@@ -4091,6 +4738,10 @@ bool spellAimValid(const Battle& b, size_t caster, const std::string& kind, Batt
       return fail("Não há aliado ferido nessa área.");
     }
     if (emberBoltSpell(kind)) {
+      if (kind == "bloodEmber" && u.hp <= bloodPrice(u, n)) {
+        if (error) *error = std::format("Vida insuficiente para o sacrifício ({} HP).", bloodPrice(u, n));
+        return false;
+      }
       if (!targetable(b, here)) return fail(here < 0 ? "Não há unidade na casa selecionada." : "Escolha um inimigo visível.");
       if (d > n.range) {
         if (error) *error = std::format("Alvo fora de alcance (máximo {} hexes).", n.range);
@@ -4112,17 +4763,17 @@ bool spellAimValid(const Battle& b, size_t caster, const std::string& kind, Batt
 std::vector<BattleHex> spellArea(const Battle& b, size_t caster, const std::string& kind, BattleHex cell) {
   const BattleUnit& u = b.units()[caster];
   if (kind == "arcaneBeam") {
-    const int power = effectiveLightPower(u.level);
+    const int power = effectiveLightPower("arcaneBeam", u.level);
     const LightSpellMetrics m = lightMetricsForPower(power);
     return coneHexes(b, {u.x, u.y}, cell, static_cast<int>(std::round(m.coneLengthHex)), m.coneAngleDegrees);
   }
   if (kind == "anchoredLight") {
-    const int power = effectiveLightPower(u.level);
+    const int power = effectiveLightPower("anchoredLight", u.level);
     const LightSpellMetrics m = lightMetricsForPower(power);
     return hexesWithin(b, cell, static_cast<int>(std::round(m.conjurerRadiusHex)));
   }
   if (kind == "luminousHalo") {
-    const int power = effectiveLightPower(u.level);
+    const int power = effectiveLightPower("luminousHalo", u.level);
     const LightSpellMetrics m = lightMetricsForPower(power);
     return hexesWithin(b, {u.x, u.y}, static_cast<int>(std::round(m.healerRadiusHex)));
   }
@@ -4133,7 +4784,7 @@ std::vector<BattleHex> spellArea(const Battle& b, size_t caster, const std::stri
   if (emberSpell(kind)) {
     const EmberNumbers n = emberNumbers(kind, u.level);
     if (kind == "iceLance") return piercingRay(b, {u.x, u.y}, cell);
-    if (kind == "glacialGale" || kind == "tidalWave") return coneHexes(b, {u.x, u.y}, cell, n.length);
+    if (kind == "glacialGale" || kind == "gustBuffet" || kind == "tidalWave" || kind == "tsunami") return coneHexes(b, {u.x, u.y}, cell, n.length);
     if (kind == "eruption") return areaTiles(b, {u.x, u.y}, n.radius);
     if (emberAreaSpell(kind)) return areaTiles(b, cell, n.radius);
     if (kind == "steelWhirlwind") {
@@ -4183,8 +4834,30 @@ std::vector<BattleHex> spellArea(const Battle& b, size_t caster, const std::stri
   return areaE2(b, caster, kind, cell);
 }
 
+std::optional<std::vector<BattleStep>> castSpellBody(Battle& b, size_t caster, const std::string& kind, const std::vector<BattleHex>& cells, std::string* error,
+                                                     bool checkUses, const std::string& selectedBuff);
+static std::optional<std::vector<BattleStep>> castSpellAimed(Battle& b, size_t caster, const std::string& kind, const std::vector<BattleHex>& cells,
+                                                             std::string* error, bool checkUses, const std::string& selectedBuff);
+
+// The one cast. A map piece marked to fall (Battle::Lock kind "topple": A Cripta Submersa's cracked pier and hanging chain, the user
+// 2026-12-11, "derrubados por magias") falls when a spell that is not a friend's sweeps its hex: the hexes aimed and their areas are
+// taken before the cast (a cast may move its caster), and the piece falls only when the cast went through.
 std::optional<std::vector<BattleStep>> castSpell(Battle& b, size_t caster, const std::string& kind, const std::vector<BattleHex>& cells, std::string* error,
                                                  bool checkUses, const std::string& selectedBuff) {
+  std::vector<BattleHex> swept;
+  if (b.anyToppleStanding() && !spellTargetsAlly(kind))
+    for (const BattleHex& c : cells) {
+      if (!b.inBounds(c.x, c.y)) continue;
+      swept.push_back(c);
+      for (const BattleHex& h : spellArea(b, caster, kind, c)) swept.push_back(h);
+    }
+  std::optional<std::vector<BattleStep>> steps = castSpellAimed(b, caster, kind, cells, error, checkUses, selectedBuff);
+  if (steps && !swept.empty()) b.toppleHit(swept);
+  return steps;
+}
+
+static std::optional<std::vector<BattleStep>> castSpellAimed(Battle& b, size_t caster, const std::string& kind, const std::vector<BattleHex>& cells,
+                                                             std::string* error, bool checkUses, const std::string& selectedBuff) {
   BattleUnit& u = b.units()[caster];
   auto fail = [&](const std::string& why) -> std::optional<std::vector<BattleStep>> {
     if (error) *error = why;
@@ -4202,8 +4875,40 @@ std::optional<std::vector<BattleStep>> castSpell(Battle& b, size_t caster, const
     return fail(std::format("Em recarga ({} turno{}).", std::max(1, techniqueCooldownLeft(b, u, kind)), techniqueCooldownLeft(b, u, kind) > 1 ? "s" : ""));
   // Action Points (world/ActionPoints.h): the cast must be payable before any use is spent; its AP leave at the action's commit
   if (checkUses && !apCanAfford(u, apCost(b, u, ApAction::cast(kind)))) return fail(std::format("Sem PA para esta habilidade ({} PA).", apCost(b, u, ApAction::cast(kind))));
+  // The player casts every spell and skill wherever he clicks, a valid target or not, friends included (the user, 2026-12-08: "TODAS
+  // SKILLS E TODAS MAGIAS VOU SOLTAR ONDE EU QUISER", "mesmo nos meus amigos ... sem trava de nada", "NAO CONSEGUI VER METADE DAS
+  // MAGIAS NO JOGO PORQUE É TUDO TRAVADO"): an aim the rules refuse is still cast. With a unit on every aimed hex the spell runs its own
+  // rules on it (tried on a copy first); otherwise it is cast at the hexes and hits nobody (BattleStep::freeAim: resolveStep skips it,
+  // the stage plays the cast and its effect there). The enemy's casts keep every rule.
+  bool freeAim = false;
   for (const BattleHex& c : cells)
-    if (!spellAimValid(b, caster, kind, c, error)) return std::nullopt;
+    if (!spellAimValid(b, caster, kind, c, error)) {
+      if (u.side != "player" || !b.inBounds(c.x, c.y)) return std::nullopt;
+      freeAim = true;
+    }
+  if (error) error->clear();
+  if (freeAim) {
+    bool onUnits = true;
+    for (const BattleHex& c : cells) onUnits = onUnits && occAt(b, c) >= 0;
+    if (onUnits) {
+      Battle trial = b;
+      if (castSpellBody(trial, caster, kind, cells, nullptr, checkUses, selectedBuff)) return castSpellBody(b, caster, kind, cells, error, checkUses, selectedBuff);
+    }
+    spendTier(u, kind);
+    BattleStep s;
+    s.att = caster, s.kind = kind, s.tiles = cells, s.freeAim = true;
+    return std::vector<BattleStep>{s};
+  }
+  return castSpellBody(b, caster, kind, cells, error, checkUses, selectedBuff);
+}
+
+std::optional<std::vector<BattleStep>> castSpellBody(Battle& b, size_t caster, const std::string& kind, const std::vector<BattleHex>& cells, std::string* error,
+                                                     bool checkUses, const std::string& selectedBuff) {
+  BattleUnit& u = b.units()[caster];
+  auto fail = [&](const std::string& why) -> std::optional<std::vector<BattleStep>> {
+    if (error) *error = why;
+    return std::nullopt;
+  };
   if (summonSpec(kind)) return castE2(b, caster, kind, cells, error, checkUses);  // every summon, the Cervo (one of ours) too
   if (e2Kind(kind)) return castE2(b, caster, kind, cells, error, checkUses, selectedBuff);
   if (techniqueKind(kind)) return castTechnique(b, caster, kind, cells, error);  // Kael's (SpellsVanguard.inc)
@@ -4381,11 +5086,45 @@ void logEffects(Battle& b, const std::vector<BattleEffect>& out, size_t from, in
         b.pushLog(en ? std::format("{} healed {} with {}: +{} HP", who, target, used, e.amount)
                      : std::format("{} curou {} com {}: +{} HP", who, target, used, e.amount));
     } else if (e.status) {
-      b.pushLog(used.empty() || actor < 0 ? std::format("{}: {}", target, e.text) : std::format("{}: {} ({})", target, e.text, used));
+      std::string text = e.text;
+      const bool isFem = (e.unit < b.units().size()) ? b.units()[e.unit].isFemale() : isFemaleName(target);
+      if (!en && isFem) {
+        if (text == "Envenenado") text = "Envenenada";
+        else if (text == "Paralisado") text = "Paralisada";
+        else if (text == "Desequilibrado") text = "Desequilibrada";
+        else if (text == "Adormecido") text = "Adormecida";
+        else if (text == "Congelado") text = "Congelada";
+        else if (text == "Atordoado") text = "Atordoada";
+        else if (text == "Imobilizado") text = "Imobilizada";
+        else if (text == "Provocado") text = "Provocada";
+        else if (text == "Dissipado") text = "Dissipada";
+        else if (text == "Fortalecido") text = "Fortalecida";
+        else if (text == "Ressuscitado") text = "Ressuscitada";
+        else if (text == "Executado") text = "Executada";
+        else if (text == "Marcado") text = "Marcada";
+        else if (text == "Silenciado") text = "Silenciada";
+        else if (text == "Corroído") text = "Corroída";
+        else if (text == "Exposto") text = "Exposta";
+        else if (text == "Aparado") text = "Aparada";
+        else if (text == "Desarmado") text = "Desarmada";
+        else if (text == "Aleijado") text = "Aleijada";
+        else if (text == "Empalado") text = "Empalada";
+        else if (text == "Abençoado") text = "Abençoada";
+        else if (text.rfind("Imobilizado", 0) == 0) text.replace(0, 11, "Imobilizada");
+        else if (text.rfind("Fortalecido", 0) == 0) text.replace(0, 11, "Fortalecida");
+        else if (text.rfind("Marcado", 0) == 0) text.replace(0, 7, "Marcada");
+        else if (text.rfind("Desarmado", 0) == 0) text.replace(0, 9, "Desarmada");
+        else if (text.rfind("Exposto", 0) == 0) text.replace(0, 7, "Exposta");
+        else if (text.rfind("Paralisado", 0) == 0) text.replace(0, 10, "Paralisada");
+      }
+      b.pushLog(used.empty() || actor < 0 ? std::format("{}: {}", target, text) : std::format("{}: {} ({})", target, text, used));
     } else {
       b.pushLog(en ? std::format("{}: {} damage{}", action, e.amount, crit) : std::format("{}: {} dano{}", action, e.amount, crit));
     }
-    if (e.died) b.pushLog(en ? std::format("{} was defeated.", target) : std::format("{} foi derrotado.", target));
+    if (e.died) {
+      const bool isFem = (e.unit < b.units().size()) ? b.units()[e.unit].isFemale() : isFemaleName(target);
+      b.pushLog(en ? std::format("{} was defeated.", target) : std::format("{} foi {}.", target, isFem ? "derrotada" : "derrotado"));
+    }
   }
 }
 
@@ -4411,6 +5150,11 @@ void supportAffinity(Battle& b, size_t actor, size_t target) {
 }
 
 // applyTileHazard: flames and embers hurt whoever ends a step (or starts its turn) on them.
+// Water in the fight (the user, 2026-12-08: "a chuva faz poça, a poça conduz o raio ... quero implementar"; "água pode afetar magias de
+// fogo negativamente"): Battle::wetAt is a puddle where it is drawn or the water's own cell.
+constexpr double kWaterConductMul = 0.5;  // a lightning spell's damage carried to everyone else standing in the same water
+constexpr double kWetFireMul = 0.5;       // fire on someone standing in water (a spell, the flames of the ground)
+
 void tileHazard(Battle& b, size_t unit, Mulberry32& rng, std::vector<BattleEffect>& out) {
   BattleUnit& u = b.units()[unit];
   const BattleCell& c = b.cell(u.x, u.y);
@@ -4418,6 +5162,7 @@ void tileHazard(Battle& b, size_t unit, Mulberry32& rng, std::vector<BattleEffec
   int dmg = 0;
   for (int i = 0; i < c.hazardDice; ++i) dmg += 1 + static_cast<int>(std::floor(rng() * c.hazardFaces));
   const std::string element = c.terrain == "flame" ? "fire" : c.terrain == "ember" ? "ember" : "";
+  if (element == "fire" && b.wetAt(u.x, u.y)) dmg = std::max(1, static_cast<int>(std::floor(dmg * kWetFireMul)));  // flames over water
   if (!element.empty()) dmg = static_cast<int>(std::floor(elementalDamage(dmg, u.combat.resistance(element), 0)));
   dmg = marked(u, dmg);
   u.hp = std::max(0, u.hp - dmg);
@@ -4520,7 +5265,10 @@ void resolveStrikeImpl(Battle& b, const BattleStep& step, bool counter, Mulberry
   if (counter) actor.cond.martial.parriedBy = -1;
   // Action Points: the counter's commit. Its AP leave the defender's reserve here, once, as the strike back resolves (strikesBack
   // checked them before the exchange began); without them there is no counter at all.
-  if (counter && !apTrySpend(actor, apCounterCost(b, actor, target, {target.x, target.y}))) return;
+  if (counter && !step.counterPaid) {
+    if (!apTrySpend(actor, apCounterCost(b, actor, target, {target.x, target.y}))) return;
+    const_cast<BattleStep&>(step).counterPaid = true;
+  }
   if (riposte) spendTier(actor, "riposte");
   const bool hitStage = !counter;
   // a new exchange on the target: what it parried before is forgotten (Segunda Intenção's second cut reads its first), Quebrar o
@@ -4536,10 +5284,16 @@ void resolveStrikeImpl(Battle& b, const BattleStep& step, bool counter, Mulberry
   // its reach.
   CustomDice custom;
   bool useCustom = false;
+  const bool isNeera = actor.name == "Neera" || actor.sprite == "neera";
+  const int offMin = actor.combat.offHandWeapon ? actor.combat.offMinRange : 1;
+  const int offMax = actor.combat.offHandWeapon ? actor.combat.offMaxRange : (isNeera ? 1 : 0);
   if (hitStage) {
     if (step.customDice) custom = {step.customDiceCount, step.customFaces, step.customBonus}, useCustom = true;
-  } else if (actor.combat.offHandWeapon && hexDist({actor.x, actor.y}, {target.x, target.y}) <= actor.combat.offMaxRange) {
-    custom = {actor.combat.offDice, actor.combat.offFaces, actor.combat.offBonus}, useCustom = true;
+  } else if ((actor.combat.offHandWeapon || isNeera) &&
+             hitFrom(b, actor, offMin, offMax, actor.atkBlows ? 0 : actor.mag, {actor.x, actor.y}, target, {target.x, target.y}, false, true)) {
+    if (actor.combat.offHandWeapon) custom = {actor.combat.offDice, actor.combat.offFaces, actor.combat.offBonus};
+    else custom = {1, 4, 0};
+    useCustom = true;
   }
   const bool arrowShot = actor.combat.arrow && !useCustom;
   const bool arcaneBolt = !arrowShot && actor.combat.arcane;
@@ -4558,6 +5312,8 @@ void resolveStrikeImpl(Battle& b, const BattleStep& step, bool counter, Mulberry
   const bool usesStaff = actor.combat.staff && !useCustom && (counter || step.kind.empty());
   // Kael's techniques: the blow's points to hit and the armor it ignores (its own, Exposto, an open guard: the strongest)
   StrikeMods mods;
+  // Neera's backstab (offHandStep): the step's own 3x below (step.dmgMul) is the whole of it, so the rear bonus's 1.1 is not added
+  if (hitStage && step.kind == "backStab") mods.rearMul = 1;
   const TechniqueStrike martial = techniqueBeforeRoll(b, step, counter, riposte, firstParried, ai, ti, usesArcane || usesStaff, mods);
   wardAccuracy(b, counter, ai, mods);  // Garam's Puxar para Longe: the ally's next weapon attack, its points to hit
   Hit hit = rollDamage(b, A, T, rng, !bash, useCustom ? &custom : nullptr, &mods);
@@ -5046,6 +5802,7 @@ static void echoTwinResonanceEvents(Battle& b, size_t source, size_t from, const
 }
 
 void resolveStep(Battle& b, const BattleStep& step, Mulberry32& rng, std::vector<BattleEffect>& out) {
+  if (step.freeAim) return;  // cast at hexes the rules found no target on: seen, hits nobody (castSpell)
   std::vector<int> hpBefore;
   hpBefore.reserve(b.units().size());
   for (const BattleUnit& unit : b.units()) hpBefore.push_back(unit.hp);
@@ -5069,6 +5826,54 @@ void resolveStep(Battle& b, const BattleStep& step, Mulberry32& rng, std::vector
 }
 
 namespace {
+
+// The lightning that struck someone standing in water runs through every wet hex joined to theirs: everyone else whose body is in
+// that water (foes, allies, the caster too) takes half of what the struck one was dealt before resistances, then their own lightning
+// resistance. Once a cast: the largest share when two waters meet a body; the ones the spell struck itself take nothing more.
+void conductThroughWater(Battle& b, size_t caster, const std::vector<std::pair<size_t, int>>& struckBy, Mulberry32& rng,
+                         std::vector<BattleEffect>& out) {
+  std::vector<int> share(b.units().size(), 0);
+  std::vector<char> direct(b.units().size(), 0);
+  for (const auto& [id, dmg] : struckBy) direct[id] = 1;
+  for (const auto& [id, dmg] : struckBy) {
+    const BattleUnit& s = b.units()[id];
+    std::set<std::pair<int, int>> water;
+    std::vector<BattleHex> open;
+    for (const BattleHex& f : Battle::footprint(s, s.x, s.y))
+      if (b.wetAt(f.x, f.y) && water.insert({f.x, f.y}).second) open.push_back(f);
+    if (open.empty()) continue;
+    while (!open.empty()) {
+      const BattleHex h = open.back();
+      open.pop_back();
+      for (const BattleHex& n : hexesWithin(b, h, 1, true))
+        if (b.wetAt(n.x, n.y) && water.insert({n.x, n.y}).second) open.push_back(n);
+    }
+    const int carried = std::max(1, static_cast<int>(std::floor(dmg * kWaterConductMul)));
+    for (size_t u = 0; u < b.units().size(); ++u) {
+      const BattleUnit& o = b.units()[u];
+      if (!o.alive || direct[u] || b.shielded(o)) continue;
+      for (const BattleHex& f : Battle::footprint(o, o.x, o.y))
+        if (water.count({f.x, f.y})) {
+          share[u] = std::max(share[u], carried);
+          break;
+        }
+    }
+  }
+  for (size_t u = 0; u < share.size(); ++u) {
+    if (share[u] <= 0) continue;
+    BattleUnit& o = b.units()[u];
+    int dmg = static_cast<int>(std::floor(elementalDamage(share[u], o.combat.resistance("lightning"), 0)));
+    dmg = marked(o, std::max(0, dmg));
+    o.hp = std::max(0, o.hp - dmg);
+    b.noteDamage(caster, u, dmg, true);
+    BattleEffect e{u, dmg, false, false, false, false, false};
+    e.delay = 0.25f;
+    e.cause = pick("A água conduziu o raio", "The water carried the lightning");
+    if (o.hp <= 0) markDead(o, rng), e.died = true;
+    out.push_back(e);
+    if (!o.alive) afterDeath(b, u, out);
+  }
+}
 
 void resolveStepImpl(Battle& b, const BattleStep& step, Mulberry32& rng, std::vector<BattleEffect>& out) {
   BattleUnit& att = b.units()[step.att];
@@ -5620,7 +6425,7 @@ void resolveStepImpl(Battle& b, const BattleStep& step, Mulberry32& rng, std::ve
       out.push_back(e);
       return;
     }
-    if (target.hp >= target.maxHp) return;
+    // (full HP too: drunk and spent, it heals what it can, 0 at full; the user, 2026-12-08)
     int heal = healingPower(att, rollDice(p->dice, p->faces, p->bonus, rng));
     if (target.cond.bleedTurns > 0) heal /= 2;  // Hemorragia
     const int gained = std::min(heal, target.maxHp - target.hp);
@@ -5671,11 +6476,19 @@ void resolveStepImpl(Battle& b, const BattleStep& step, Mulberry32& rng, std::ve
       }
     }
   const bool ember = emberSpell(step.kind) != nullptr;
-  static const char* const kAoeKinds[] = {"turnUndead", "fireball", "ignite", "cleave", "piercing", "causticVenom", "minorVenom", "piercingThrust", "sweep",
-                                          "divineWrath", "shoulderSmash", "stampede", "burningHands", "poisonBreath", "tendrilSwipe"};
+  static const char* const kAoeKinds[] = {"turnUndead", "fireball", "ignite", "cleave", "swipe", "piercing", "causticVenom", "minorVenom", "piercingThrust", "sweep",
+                                          "divineWrath", "shoulderSmash", "stampede", "burningHands", "poisonBreath", "tendrilSwipe", "areaStrike", "emberAreaStrike"};
   const bool aoe = std::any_of(std::begin(kAoeKinds), std::end(kAoeKinds), [&](const char* k) { return step.kind == k; }) || (ember && step.ids.size() > 1);
   bool firstAoe = true;
   int thrustHits = 0, enemiesStruck = 0, drained = 0;
+  // Brasa de Sangue: the caster pays first, in HP (never his last point)
+  if (step.lifeCost > 0 && att.alive) {
+    const int paid = std::min(step.lifeCost, att.hp - 1);
+    if (paid > 0) {
+      att.hp -= paid;
+      out.push_back({step.att, paid, false, false, false, false, false});
+    }
+  }
   std::vector<size_t> struck;  // ours: who took the hit and stands (Colheita's extra ticks)
   bool thrown = false;         // the Lanceiro's: the struck body was moved
   std::optional<BattleHex> dragTo = step.dragTo;  // Empalar e Arrastar: where the caster follows (one hex shorter after Firmar o Pé)
@@ -5690,6 +6503,7 @@ void resolveStepImpl(Battle& b, const BattleStep& step, Mulberry32& rng, std::ve
       out.push_back(e);
     }
   }
+  std::vector<std::pair<size_t, int>> conducted;  // lightning: who it struck and for how much, before resistances (conductThroughWater)
   for (size_t k = 0; k < step.ids.size(); ++k) {
     const size_t id = step.ids[k];
     BattleUnit& foe = b.units()[id];
@@ -5746,13 +6560,18 @@ void resolveStepImpl(Battle& b, const BattleStep& step, Mulberry32& rng, std::ve
     }
     if (step.kind == "fantomForce") dmg = std::max(1, static_cast<int>(std::floor(dmg * kFantomForceMul)));
     if (step.dmgMul != 1 && step.dmgMul > 0) dmg = std::max(1, static_cast<int>(std::floor(dmg * step.dmgMul)));  // ours go under 1 too (the volleys)
-    if (step.kind == "cleave" && occupiedHexCount(foe) >= kCleaveLargeHexes) dmg = std::max(1, static_cast<int>(std::floor(dmg * kCleaveLargeMul)));
+    if (cleaveLike(step.kind) && occupiedHexCount(foe) >= kCleaveLargeHexes) dmg = std::max(1, static_cast<int>(std::floor(dmg * kCleaveLargeMul)));
     if (foe.asleep) {  // a hit on a sleeper hurts 25% more and wakes it
       dmg = std::max(1, static_cast<int>(std::floor(dmg * (1 + kWebSleepBonusDamage))));
       foe.asleep = false, foe.sleepTurns = 0;
     }
     if (k < step.perTargetMul.size() && step.perTargetMul[k] != 1.0) dmg = std::max(1, static_cast<int>(std::floor(dmg * step.perTargetMul[k])));
     dmg = std::max(1, static_cast<int>(std::floor(dmg * b.zoneDamageMul(foe))));
+    if (element == "fire" && b.wetAt(foe.x, foe.y)) {  // standing in water: the fire does half
+      dmg = std::max(1, static_cast<int>(std::floor(dmg * kWetFireMul)));
+      out.push_back(statusEffect(id, pick("A água abafou o fogo", "The water dampened the fire")));
+    }
+    if (element == "lightning") conducted.emplace_back(id, dmg);
     if (!element.empty()) {
       const double staffed = dmg * (1 + staffBonus(att.combat, element) / 100);
       dmg = static_cast<int>(std::floor(elementalDamage(staffed, foe.combat.resistance(element), fighterAt(b, step.att, att.x, att.y).mag)));
@@ -5867,6 +6686,29 @@ void resolveStepImpl(Battle& b, const BattleStep& step, Mulberry32& rng, std::ve
     }
     // Vendaval Glacial: the struck are pushed away from the caster (their card follows: `pushed`).
     if (foe.alive && step.push > 0 && pushAway(b, id, {att.x, att.y}, step.push)) e.pushed = true;
+    // The wind spells (the user, 2026-12-12). Cyclone Vortex: drawn toward the area's middle, onto open ground.
+    if (foe.alive && step.windPull > 0 && !step.tiles.empty() && pullToward(b, id, step.tiles.front(), step.windPull)) e.pushed = true;
+    // Razor Squall / Gust Buffet: thrown straight back; stopped short, the crash rolls its dice, never resisted (on both bodies when
+    // slamBoth and it was a unit in the way).
+    if (foe.alive && step.windSlam > 0) {
+      const WindSlam slam = slamBack(b, id, {att.x, att.y}, step.windSlam);
+      if (slam.moved) e.pushed = true;
+      if (slam.crashed && step.slamDice > 0) {
+        auto crash = [&](size_t who) {
+          BattleUnit& hit = b.units()[who];
+          if (!hit.alive || hit.hp <= 0) return;
+          const int hurt = std::min(hit.hp, rollDice(step.slamDice, step.slamFaces, 0, rng));
+          hit.hp -= hurt;
+          b.noteDamage(step.att, who, hurt, true);
+          BattleEffect c{who, hurt, false, false, false, false, false};
+          c.delay = 0.35f;  // (it lands after the throw)
+          if (hit.hp <= 0) markDead(hit, rng), c.died = true;
+          out.push_back(c);
+        };
+        crash(id);
+        if (step.slamBoth && slam.into >= 0) crash(static_cast<size_t>(slam.into));
+      }
+    }
     // The Lanceiro's throws, pulls and drags: the body lands where the cast planned (its card flies there: `arc`).
     if (foe.alive && step.throwTo && (oneHex(foe) || (step.kind == "hookPull" && pullable(foe)))) {
       BattleHex to = *step.throwTo;
@@ -5926,7 +6768,7 @@ void resolveStepImpl(Battle& b, const BattleStep& step, Mulberry32& rng, std::ve
     }
     if (!step.poisonTier.empty()) {
       applyPoison(foe, step.poisonTier, mag, step.plagueSpread, step.plagueBurst);
-      if (const PoisonTier* t = poisonTier(step.poisonTier)) out.push_back(statusEffect(id, t->name));
+      if (const PoisonTier* t = poisonTier(step.poisonTier)) out.push_back(statusEffect(id, pick(t->name, t->enName)));
     }
     if (step.bleedDice > 0) {
       const int turns = rollDice(step.bleedTurnsDice, step.bleedTurnsFaces, 0, rng);
@@ -5953,7 +6795,8 @@ void resolveStepImpl(Battle& b, const BattleStep& step, Mulberry32& rng, std::ve
     if (step.hobblePct > 0) {  // Tiro Paralisante: MOV down for some of its turns
       foe.cond.hobblePct = std::max(foe.cond.hobblePct, step.hobblePct), foe.cond.hobbleTurns = std::max(foe.cond.hobbleTurns, step.hobbleTurns);
       applyHobble(foe);
-      out.push_back(statusEffect(id, foe.cond.hobblePct >= 100 ? std::string(pick("Empalado", "Impaled"))
+      const bool frozen = step.kind == "iceShackle" || step.kind == "iceAge";  // (held by ice, not by a lance of bone)
+      out.push_back(statusEffect(id, foe.cond.hobblePct >= 100 ? std::string(frozen ? pick("Preso no gelo", "Held in ice") : pick("Empalado", "Impaled"))
                                                                : std::format("{} -{}% MOV", pick("Paralisado", "Crippled"), foe.cond.hobblePct)));
     }
     if (step.stagger) {  // Gancho: pulled off its feet, it cannot counter until its next turn (and staggerTurns more of them)
@@ -5961,8 +6804,8 @@ void resolveStepImpl(Battle& b, const BattleStep& step, Mulberry32& rng, std::ve
       out.push_back(statusEffect(id, pick("Desequilibrado", "Off balance")));
     }
     if (step.collideWith && step.collideDice > 0 && *step.collideWith < b.units().size()) {
-      // Arremesso: the thrown body lands against another: both take the collision dice (a body's weight: no resistance), once
-      // the flight is over (`delay`).
+      // Arremesso (`spearToss`) and wind push/collision spells: the thrown/pushed body lands against another; both take the
+      // collision dice unresisted (a body's weight: no elemental resistance), once the flight is over (`delay`).
       for (const size_t who : {id, *step.collideWith}) {
         BattleUnit& v = b.units()[who];
         if (!v.alive) continue;
@@ -5988,6 +6831,8 @@ void resolveStepImpl(Battle& b, const BattleStep& step, Mulberry32& rng, std::ve
     }
     struck.push_back(id);
   }
+  // The water carries the lightning to everyone else standing in it (conductThroughWater).
+  if (!conducted.empty()) conductThroughWater(b, step.att, conducted, rng, out);
   // Empalar e Arrastar: the caster runs one hex behind the dragged body (its card dashes after it).
   if (dragTo && thrown && att.alive) {
     att.x = dragTo->x, att.y = dragTo->y;
@@ -6040,7 +6885,6 @@ void resolveStepImpl(Battle& b, const BattleStep& step, Mulberry32& rng, std::ve
 }  // namespace
 
 static void startOfTurnEffectsImpl(Battle& b, size_t unit, Mulberry32& rng, std::vector<BattleEffect>& out);
-static constexpr double kPlantRegenShare = 0.05;  // the Carnivorous Plant's HP back at its turn start
 
 void startOfTurnEffects(Battle& b, size_t unit, Mulberry32& rng, std::vector<BattleEffect>& out) {
   gNotes.clear();
@@ -6081,10 +6925,9 @@ static void startOfTurnEffectsImpl(Battle& b, size_t unit, Mulberry32& rng, std:
       out.push_back({unit, heal, false, false, true, false, false});
     }
   }
-  // The Carnivorous Plant feeds itself (The Devouring Root, 2026-11-05: "There! See how it feeds itself? Give it fire before it
-  // recovers!"): 5 % of its HP back at the start of its turn (first value). Its weakness is fire (battle-rules.json: fire -50).
+  // Regeneration is the Carnivorous Plant's innate skill: 1D12 HP at the start of its turn, capped at max HP.
   if (u.alive && u.classId == "carnivorousPlant" && u.maxHp > 0 && u.hp < u.maxHp) {
-    const int heal = std::min(u.maxHp - u.hp, std::max(1, static_cast<int>(std::floor(u.maxHp * kPlantRegenShare))));
+    const int heal = std::min(u.maxHp - u.hp, rollDice(1, 12, 0, rng));
     u.hp += heal;
     out.push_back({unit, heal, false, false, true, false, false});
   }
@@ -6120,7 +6963,7 @@ static void startOfTurnEffectsImpl(Battle& b, size_t unit, Mulberry32& rng, std:
       });
       if (!adjacent) continue;
       applyPoison(t, u.poisonTier, u.cond.poisonMag, 0, false);
-      if (const PoisonTier* pt = poisonTier(u.poisonTier)) out.push_back(statusEffect(i, pt->name));
+      if (const PoisonTier* pt = poisonTier(u.poisonTier)) out.push_back(statusEffect(i, pick(pt->name, pt->enName)));
       --left;
     }
   }
@@ -6161,10 +7004,23 @@ static void startOfTurnEffectsImpl(Battle& b, size_t unit, Mulberry32& rng, std:
   if (u.cond.reflectTurns > 0 && --u.cond.reflectTurns == 0) u.cond.reflectPct = 0, u.cond.reflectHealPct = 0;
 }
 
-void stepOnHex(Battle& b, size_t unit, Mulberry32& rng, std::vector<BattleEffect>& out) {
+void stepOnHex(Battle& b, size_t unit, Mulberry32& rng, std::vector<BattleEffect>& out, std::optional<BattleHex> from) {
   tileHazard(b, unit, rng, out);
   if (b.units()[unit].alive) iceStormsStrike(b, unit, rng, out);  // walking into a Tempestade de Gelo
   if (b.units()[unit].alive) acidCloudsStrike(b, unit, rng, out);  // walking into Névoa Ácida
+  BattleUnit& target = b.units()[unit];
+  if (!from || !target.alive || b.shielded(target)) return;
+  for (const Battle::Zone& zone : b.zones()) {
+    if (zone.kind != "mapPoisonMist") continue;
+    const auto touches = [&](int x, int y) {
+      const auto body = Battle::footprint(target, x, y);
+      return std::any_of(body.begin(), body.end(), [&](BattleHex h) { return zone.covers(h); });
+    };
+    if (touches(target.x, target.y) && !touches(from->x, from->y) && rng() * 100.0 < zone.poisonChance) {
+      applyPoison(target, "lesser", 0.0, 0, false);
+      out.push_back(statusEffect(unit, pick("Veneno Menor", "Lesser Poison")));
+    }
+  }
 }
 
 namespace {
@@ -6189,6 +7045,15 @@ const LootTables::Entry* weightedLootPick(const LootTables& t, Mulberry32& rng, 
   return entries.back().first;
 }
 }  // namespace
+
+bool useTopple(Battle& b, size_t unit) {
+  BattleUnit& u = b.units()[unit];
+  if (u.side != "player" || !u.alive) return false;
+  const int li = b.adjacentTopple(unit);
+  if (li < 0 || !b.toppleClear(static_cast<size_t>(li))) return false;
+  if (!apTrySpend(u, apCost(b, u, ApAction::lockpick()))) return false;  // an action of the reserve, at Arrombar's price
+  return b.topple(static_cast<size_t>(li));
+}
 
 bool useLockpick(Battle& b, size_t unit, Mulberry32& rng, std::vector<BattleEffect>& out) {
   BattleUnit& u = b.units()[unit];
@@ -6262,7 +7127,8 @@ bool useLockpick(Battle& b, size_t unit, Mulberry32& rng, std::vector<BattleEffe
         taker = t;
         break;
       }
-      const std::string shown = unknownPotion ? pick("Poção desconhecida", "Unknown potion") : potion->name;
+      const PotionData* pd = potionData(potion->id);
+      const std::string shown = unknownPotion ? std::string(pick("Poção desconhecida", "Unknown potion")) : std::string(pd ? pick(pd->name, pd->enName) : potion->name.c_str());
       found.push_back({taker ? shown + (*taker != unit ? " → " + b.units()[*taker].name : std::string())
                              : shown + pick(" (sem espaço — descartada)", " (no room — discarded)"),
                        "potion", unknownPotion ? std::string("unknown") : potion->id});
@@ -6303,7 +7169,8 @@ bool useLockpick(Battle& b, size_t unit, Mulberry32& rng, std::vector<BattleEffe
 
 std::optional<BattleStep> offHandStep(const Battle& b, size_t unit, size_t foe) {
   const BattleUnit& u = b.units()[unit];
-  if (!u.combat.offHandWeapon && !u.combat.offHandShield) return std::nullopt;
+  const bool isNeera = u.name == "Neera" || u.sprite == "neera";
+  if (!u.combat.offHandWeapon && !u.combat.offHandShield && !isNeera) return std::nullopt;
   if (!canOffHandAct(b, unit, {u.x, u.y}, foe)) return std::nullopt;
   BattleStep s;
   s.type = BattleStep::Type::Combat;
@@ -6312,7 +7179,13 @@ std::optional<BattleStep> offHandStep(const Battle& b, size_t unit, size_t foe) 
     s.kind = "shieldBash", s.dmgMul = u.combat.offShieldMul, s.stunChance = 0.7;
   } else {
     s.customDice = true;
-    s.customDiceCount = u.combat.offDice, s.customFaces = u.combat.offFaces, s.customBonus = u.combat.offBonus;
+    s.customDiceCount = u.combat.offHandWeapon ? u.combat.offDice : 1;
+    s.customFaces = u.combat.offHandWeapon ? u.combat.offFaces : 4;
+    s.customBonus = u.combat.offHandWeapon ? u.combat.offBonus : 0;
+    // Neera's backstab (the user, 2026-12-07: "this other one will only play when she is behind the enemy, on top of the 10% bonus
+    // to hit chance, she will perform a backstab which is a single ATT with 3X dmg"): her dagger from one of the two hexes behind the
+    // foe's heading is one strike that does 3x the damage (in place of the rear bonus's 1.1); the +10 to hit stays.
+    if (isNeera && rearAttack(b, unit, foe)) s.kind = "backStab", s.dmgMul = 3;
   }
   return s;
 }
@@ -6516,6 +7389,7 @@ std::optional<AiCast> planEnemyCast(Battle& b, size_t unit) {
         else if (s.kind == "spectralBolt") w.spectralCharges += 1;
         else if (s.kind == "acidArrow" && w.acidArrowCharges) *w.acidArrowCharges += 1;
         else if (s.kind == "ignite" && w.igniteCharges) *w.igniteCharges += 1;
+        else if (s.kind == "blaze") { if (w.blazeCharges) *w.blazeCharges += 1; }
         else if (const int tier = unitTierOf(w, s.kind); tier > 0) w.spells[tier - 1] += 1;
       }
       return std::nullopt;
@@ -6544,6 +7418,7 @@ std::optional<AiCast> planEnemyCast(Battle& b, size_t unit) {
     else if (s.kind == "spectralBolt") w.spectralCharges += 1;
     else if (s.kind == "acidArrow" && w.acidArrowCharges) *w.acidArrowCharges += 1;
     else if (s.kind == "ignite" && w.igniteCharges) *w.igniteCharges += 1;
+    else if (s.kind == "blaze") { if (w.blazeCharges) *w.blazeCharges += 1; }
     else if (const int tier = unitTierOf(w, s.kind); tier > 0) w.spells[tier - 1] += 1;
   }
   return std::nullopt;
@@ -6889,6 +7764,80 @@ static std::optional<AiCast> planEnemyCastRaw(Battle& b, size_t unit) {
     cast.steps.push_back(s);
     return cast;
   };
+  // The Three-headed Goose's Ataque em Área (the user, 2026-12-09: "vamos criar o ataque em area", "a area dele é todo o contorno tipo cleave
+  // não pega nas costas"; his AOEATT video): every hex round its body within 120 degrees of the way it faces, the back ones never (5 of the
+  // 8 round its 2-hex body, as Cleave's arc of 3 round one hex). From each reach hex, the facing (one of the six hex directions) that strikes
+  // the most foes, one or more; the foe nearest the arc's middle first, so it turns to face there (resolveStepImpl faces ids[0]).
+  // Every blow the goose deals is this one.
+  auto arcStrike = [&](const char* kind, size_t minFoes) -> std::optional<AiCast> {
+    struct Arc {
+      std::vector<BattleHex> tiles;
+      std::vector<size_t> ids;
+      BattleHex from;
+      int score = 0;
+    };
+    // the hex's middle on the board's plane (odd rows sit half a hex to the right: Battle::neighbors)
+    auto mid = [](const BattleHex& h) { return std::pair<double, double>{h.x + 0.5 * (h.y & 1), h.y * 0.8660254037844386}; };
+    static constexpr double kFacing[6][2] = {{1, 0}, {0.5, 0.8660254037844386}, {-0.5, 0.8660254037844386}, {-1, 0}, {-0.5, -0.8660254037844386},
+                                             {0.5, -0.8660254037844386}};
+    std::optional<Arc> found;
+    for (const ReachCell& cell : reach) {
+      const std::vector<BattleHex> body = Battle::footprint(u, cell.x, cell.y);
+      double cx = 0, cy = 0;
+      for (const BattleHex& bh : body) {
+        const auto [x, y] = mid(bh);
+        cx += x, cy += y;
+      }
+      cx /= static_cast<double>(body.size()), cy /= static_cast<double>(body.size());
+      std::vector<BattleHex> ring;
+      for (const BattleHex& bh : body)
+        for (const BattleHex& p : Battle::neighbors(bh.x, bh.y))
+          if (b.inBounds(p.x, p.y) && std::find(body.begin(), body.end(), p) == body.end() && std::find(ring.begin(), ring.end(), p) == ring.end())
+            ring.push_back(p);
+      // a 1-hex body: every neighbour but the one behind (5 of 6); a larger body: the ones under 120 degrees (5 of the 8 round 2 hexes)
+      const double back = body.size() == 1 ? -0.5 - 1e-6 : -0.5 + 1e-6;
+      for (const auto& f : kFacing) {
+        Arc a;
+        a.from = {cell.x, cell.y};
+        std::vector<std::pair<double, size_t>> hit;  // (how near the arc's middle, who)
+        for (const BattleHex& p : ring) {
+          const auto [x, y] = mid(p);
+          const double dx = x - cx, dy = y - cy, len = std::hypot(dx, dy);
+          const double along = len > 0 ? (dx * f[0] + dy * f[1]) / len : 1.0;
+          if (along <= back) continue;  // its back
+          a.tiles.push_back(p);
+          const int who = firstAt(b, p);
+          if (who < 0) continue;
+          const BattleUnit& v = b.units()[static_cast<size_t>(who)];
+          if (static_cast<size_t>(who) == unit || v.side == u.side || !v.alive) continue;
+          if (std::any_of(hit.begin(), hit.end(), [&](const auto& h) { return h.second == static_cast<size_t>(who); })) continue;
+          hit.emplace_back(along, static_cast<size_t>(who));
+          a.score += 10 + (v.maxHp - v.hp) * 3 + (v.hp <= 8 ? 20 : 0) + static_cast<int>(b.enmityBonus(unit, static_cast<size_t>(who)));
+        }
+        if (hit.empty() || hit.size() < minFoes) continue;
+        std::stable_sort(hit.begin(), hit.end(), [](const auto& l, const auto& r) { return l.first > r.first; });
+        for (const auto& h : hit) a.ids.push_back(h.second);
+        a.score += 1000 * static_cast<int>(a.ids.size());  // more foes struck first, then the weakest
+        if (!found || a.score > found->score) found = std::move(a);
+      }
+    }
+    if (!found) return std::nullopt;
+    AiCast cast;
+    cast.path = walkTo(found->from);
+    BattleStep s;
+    s.att = unit, s.kind = kind, s.tiles = found->tiles, s.ids = found->ids;
+    cast.steps.push_back(s);
+    return cast;
+  };
+  if (c == "threeHeadedGoose")
+    if (std::optional<AiCast> a = arcStrike("areaStrike", 1)) return a;
+  // The Mid Horror (the user, 2026-12-10): its Golpe de Brasa em Área when the arc catches two foes or more and its last burning arc is out
+  // (one burning ground of its own at a time); else its Fagulhas (the Embered Zombie's two, the ember block below); else its claw.
+  if (c == "midHorror") {
+    const bool burning = std::any_of(b.zones().begin(), b.zones().end(), [&](const Battle::Zone& z) { return z.caster == unit && z.kind == "burning"; });
+    if (!burning)
+      if (std::optional<AiCast> a = arcStrike("emberAreaStrike", 2)) return a;
+  }
   const bool birolho = c == "birolho" || c == "birolho2" || c == "birolho3" || c == "birolhoLegs" || c == "birolhoLegs2";
   // The BirolhoLegs opens with his hands whenever two foes or more stand round him (his ATT 2), before any spell.
   if (c == "birolhoLegs")
@@ -6975,7 +7924,7 @@ static std::optional<AiCast> planEnemyCastRaw(Battle& b, size_t unit) {
           if (b.inBounds(q.x, q.y) && std::find(centres.begin(), centres.end(), q) == centres.end()) centres.push_back(q);
       }
     for (const BattleHex& at : centres) {
-      const std::vector<BattleHex> tiles = areaTiles(b, at, radius);
+      const std::vector<BattleHex> tiles = kind == "ignite" ? igniteTiles(b, at, u.level) : areaTiles(b, at, radius);
       auto inside = [&](const BattleUnit& v) { return std::any_of(tiles.begin(), tiles.end(), [&](const BattleHex& q) { return occupies(v, q.x, q.y); }); };
       int caught = 0, sc = 0;
       bool own = false;
@@ -6996,7 +7945,8 @@ static std::optional<AiCast> planEnemyCastRaw(Battle& b, size_t unit) {
     if (!pick) return std::nullopt;
     AiCast cast;
     cast.path = walkTo(pick->from);
-    std::optional<std::vector<BattleStep>> steps = castE2(b, unit, kind, {pick->at}, nullptr, false);
+    std::optional<std::vector<BattleStep>> steps =
+        emberSpell(kind) ? castEmber(b, unit, kind, {pick->at}, nullptr) : castE2(b, unit, kind, {pick->at}, nullptr, false);  // (the enemies' Brasa: ours)
     if (!steps) return std::nullopt;
     cast.steps = std::move(*steps);
     return cast;
@@ -7020,9 +7970,12 @@ static std::optional<AiCast> planEnemyCastRaw(Battle& b, size_t unit) {
   // or Mãos Flamejantes in its spell list. Bola de Fogo when its blast catches two foes or more and none of its own side, else Ignite
   // on two or more (radius 1, foes only), else the cone, else Ignite or Bola de Fogo on one; with none left it strikes with its blow.
   auto carries = [&](const char* k) { return std::find(u.spellList.begin(), u.spellList.end(), std::string(k)) != u.spellList.end(); };
-  if (c != "roccoTheBird" && (carries("ignite") || carries("fireball") || carries("burningHands"))) {
+  // Blaze (the monsters' tier-1 fire, 2026-11-28): one foe in reach and in sight, after the areas on two or more and the cone, before an
+  // area on a lone foe (the DeepGround Beetle: one Ignite, two Blazes a fight).
+  if (c != "roccoTheBird" && (carries("ignite") || carries("fireball") || carries("burningHands") || carries("blaze"))) {
     const bool fireball = carries("fireball") && tierRemaining(u, "fireball") > 0;
     const bool ignite = carries("ignite") && tierRemaining(u, "ignite") > 0;
+    const bool blaze = carries("blaze") && tierRemaining(u, "blaze") > 0;
     const int fireballRange = grownReach("fireball", kFireballRange, u.level), fireballRadius = areaRadius("fireball", kFireballSize, u.level);
     const int igniteRange = grownReach("ignite", kIgniteRange, u.level);
     if (fireball)
@@ -7031,10 +7984,64 @@ static std::optional<AiCast> planEnemyCastRaw(Battle& b, size_t unit) {
       if (std::optional<AiCast> a = fireArea("ignite", igniteRange, kIgniteRadius, false, 2)) return a;
     if (carries("burningHands") && tierRemaining(u, "burningHands") > 0)
       if (std::optional<AiCast> cone = burningCone()) return cone;
+    if (blaze)
+      if (const std::optional<Pick> p = best(kBlazeRange, true)) {
+        spendTier(u, "blaze");
+        return single(*p, "blaze", kBlazeDice, kBlazeFaces, kBlazeBonus, kBlazeMul, std::nullopt);
+      }
     if (ignite)
       if (std::optional<AiCast> a = fireArea("ignite", igniteRange, kIgniteRadius, false, 1)) return a;
     if (fireball)
       if (std::optional<AiCast> a = fireArea("fireball", fireballRange, fireballRadius, true, 1)) return a;
+  }
+  // The ember casters (the user, 2026-11-27: the enemies' T3 / T6 / T9 of Brasa): any enemy carrying one in its spell list, from its uses
+  // of that tier. The Cataclismo when it catches two foes or more, else the Estouro on two or more, else the Cataclismo or the Estouro
+  // on one, else the Fagulha on the best foe in reach; with none left it strikes with its blow.
+  // The water casters (the user, 2026-11-27: the enemies' own water spell): any enemy carrying the Gêiseres de Salmoura, from its tier-5
+  // uses: on two foes or more, else on one.
+  // ... and the ice casters: the Explosão Gélida, from its tier-4 uses, the same way.
+  // ... and the wind casters: the Howling Downdraft, from its tier-6 uses, the same way.
+  for (const char* own : {"brineGeysers", "frostNova", "howlingDowndraft"})
+    if (carries(own) && tierRemaining(u, own) > 0) {
+      const EmberNumbers n = emberNumbers(own, u.level);
+      for (const int minFoes : {2, 1})
+        if (std::optional<AiCast> a = fireArea(own, n.range, n.radius, false, minFoes)) return a;
+    }
+  // The Gust Buffet (the enemies' T3 of wind): from where it stands, at the best foe within the cone's length.
+  if (carries("gustBuffet") && tierRemaining(u, "gustBuffet") > 0) {
+    const EmberNumbers n = emberNumbers("gustBuffet", u.level);
+    if (const std::optional<Pick> p = best(n.length, true)) {
+      const BattleUnit& f = b.units()[p->foe];
+      if (hexDist({u.x, u.y}, {f.x, f.y}) <= n.length) {
+        AiCast cast;
+        cast.path = walkTo(BattleHex{u.x, u.y});
+        if (std::optional<std::vector<BattleStep>> steps = castEmber(b, unit, "gustBuffet", {BattleHex{f.x, f.y}}, nullptr)) {
+          cast.steps = std::move(*steps);
+          return cast;
+        }
+      }
+    }
+  }
+  if (carries("emberCataclysm") || carries("emberBurst") || carries("emberSpit")) {
+    auto emberArea = [&](const char* kind, int minFoes) -> std::optional<AiCast> {
+      if (!carries(kind) || tierRemaining(u, kind) <= 0) return std::nullopt;
+      const EmberNumbers n = emberNumbers(kind, u.level);
+      return fireArea(kind, n.range, n.radius, false, minFoes);
+    };
+    for (const int minFoes : {2, 1}) {
+      if (std::optional<AiCast> a = emberArea("emberCataclysm", minFoes)) return a;
+      if (std::optional<AiCast> a = emberArea("emberBurst", minFoes)) return a;
+    }
+    if (carries("emberSpit") && tierRemaining(u, "emberSpit") > 0)
+      if (const std::optional<Pick> p = best(emberNumbers("emberSpit", u.level).range, true)) {
+        AiCast cast;
+        cast.path = walkTo(p->from);
+        const BattleUnit& f = b.units()[p->foe];
+        if (std::optional<std::vector<BattleStep>> steps = castEmber(b, unit, "emberSpit", {BattleHex{f.x, f.y}}, nullptr)) {
+          cast.steps = std::move(*steps);
+          return cast;
+        }
+      }
   }
   // The Carnivorous Plant (runAiFor): with more than one foe in reach of her tendril swipe she swipes them all; else Veneno Caustico (her
   // own tier 3), Sopro Venenoso (tier 1), Veneno Menor (tier 4). The Sapling has only its one Sopro Venenoso.
@@ -7212,7 +8219,8 @@ bool spellTargetsAlly(const std::string& kind) {
 bool spellTargetsGroundOrFreeHex(const std::string& kind) {
   if (kind == "spearToss" || kind == "impaleDrag" || kind == "anchoredLight" ||
       kind == "webOfDreams" || archerVolley(kind) || kind == "fireball" ||
-      kind == "iceStorm" || kind == "acidCloud" || kind == "eruption") {
+      kind == "iceStorm" || kind == "acidCloud" || kind == "eruption" ||
+      summonSpec(kind) != nullptr) {
     return true;
   }
   return false;
@@ -7446,7 +8454,7 @@ std::string spellContextInstruction(const Battle& b, size_t caster, const std::s
   if (kind == "leapingStrike") {
     return en ? "Select enemy to leap strike" : "Escolha o inimigo para o salto de ataque";
   }
-  if (kind == "cleave") {
+  if (cleaveLike(kind)) {
     return en ? "Choose attack direction for sweeping arc" : "Escolha a direção para o arco de ataque";
   }
   if (kind == "shoulderSmash") {
@@ -7469,6 +8477,9 @@ std::string spellContextInstruction(const Battle& b, size_t caster, const std::s
   }
   if (spellAimsDirection(kind)) {
     return en ? "Choose attack direction" : "Escolha a direção do ataque";
+  }
+  if (const SummonSpec* sp = summonSpec(kind)) {
+    return en ? "Select free ground hex to summon" : "Escolha um hex livre no chão para invocar";
   }
   if (spellTargetsGroundOrFreeHex(kind)) {
     return en ? "Select target area" : "Escolha o ponto de impacto";
@@ -7575,6 +8586,15 @@ bool spellHasValidTargets(const Battle& b, size_t caster, const std::string& kin
       const BattleUnit& f = b.units()[i];
       if (!f.alive || f.side == u.side || f.hidden) continue;
       if (leapLanding(b, caster, i, n.range)) return true;
+    }
+    return false;
+  }
+  if (const SummonSpec* sp = summonSpec(kind)) {
+    const int reach = grownReach(kind, sp->range, u.level);
+    for (int y = 0; y < b.rows(); ++y) {
+      for (int x = 0; x < b.cols(); ++x) {
+        if (hexDist({u.x, u.y}, {x, y}) <= reach && spellAimValid(b, caster, kind, {x, y})) return true;
+      }
     }
     return false;
   }

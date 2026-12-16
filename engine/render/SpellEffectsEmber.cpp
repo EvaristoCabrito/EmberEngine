@@ -57,17 +57,29 @@ int SpellEffects::zoneStart(const std::string& kind, const std::string& element,
   const int id = ++zoneSerial_;
   constexpr float kForever = 1.0e9f;
   const glm::vec3 centre = hexes.front().feet;
-  if (kind == "acidCloud") {
+  if (kind == "howlingDowndraft") {  // the zone of falling wind (vfx/WindFx), standing until zoneEnd
+    float radius = 1.0f;
+    for (const Spot& h : hexes) radius = std::max(radius, glm::length(h.feet - centre) + 0.9f);
+    wind_.zoneStart(id, centre, radius, now, static_cast<uint32_t>(random() * 4294967295.0f));
+    return id;
+  }
+  if (kind == "acidCloud" || kind == "mapPoisonMist") {
     std::vector<glm::vec3> cells;
     cells.reserve(hexes.size());
     for (const Spot& h : hexes) cells.push_back(h.feet);
-    if (acidCloudLook_ >= 2) {  // 02: the blanket of gas (vfx/PoisonFx), standing until zoneEnd
+    if (kind == "mapPoisonMist" || acidCloudLook_ >= 2) {  // 02: the blanket of gas (vfx/PoisonFx), standing until zoneEnd
       poisons_.emplace_back(PoisonSpell::Style::Cloud, centre, 0.0f, std::move(cells), now, now, static_cast<uint32_t>(random() * 4294967295.0f));
       poisons_.back().id = id;
     } else {
       acidClouds_.emplace_back(std::move(cells), now);
       acidClouds_.back().id = id;
     }
+  } else if (kind == "burning" && element == "ember" && emberGroundLook_ >= 3) {
+    // 03: the ground left in embers by Brasa Primordial 03 (vfx/EmberFx): coals pulsing, sparks rising, soot curls, standing until zoneEnd
+    std::vector<glm::vec3> cells;
+    cells.reserve(hexes.size());
+    for (const Spot& h : hexes) cells.push_back(h.feet);
+    embers_.groundStart(id, cells, now);
   } else if (kind == "burning") {
     // Small flames on every hex, each at its own phase, the ground glowing; one wavering light over the whole patch.
     const bool ember = element == "ember";
@@ -173,6 +185,8 @@ void SpellEffects::zoneEnd(int id, float now) {
     if (gas.id == id) gas.stop(now);
   for (DarknessSpell& dark : darks_)
     if (dark.id == id) dark.stop(now);
+  embers_.groundEnd(id, now);
+  wind_.zoneEnd(id, now);
   for (Element& e : elements_)
     if (e.zone == id && e.end > now) e.end = now + std::max(e.fadeOut, 0.3f), e.zone = 0;
 }

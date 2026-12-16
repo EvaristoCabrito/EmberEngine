@@ -55,9 +55,10 @@ struct AtmosphereFrame {
   glm::vec4 cloudShadowRect{0.0f};
   uint32_t cloudShadowMap = 0xFFFFFFFFu;
   float sunTanRadius = 0.0f;  // the sun's disc: tan of its angular radius (0 = the real 0.26 deg, no corona)
-  uint32_t pad2 = 0, pad3 = 0;
+  uint32_t moonAlbedoTexture = 0xFFFFFFFFu;  // byte 328: clean full-disc lunar albedo for realistic Lommel-Seeliger/Hapke moon
+  uint32_t moonFlags = 0;                    // byte 332: bits 0..1 = look (0 original, 1 realistic, 2 Europa); bit 2 = blood moon / eclipse
   glm::vec3 moonIlluminance{0.0f};  // the 24 h cycle: the moon as the sky's second light (0 = none)
-  float pad4 = 0.0f;
+  float moonPhaseRad = 3.14159265f;          // byte 348: phase elongation in radians (0 new .. pi full .. 2pi)
   // Nuvens volumétricas, look 001 (shaders/clouds.hlsli, cloudsvol.hlsl; MeshFrame.cloudFlags kCloudVolumetric): the noise
   // volumes, the half-resolution march of this frame, the layer's heights; and the sun's look (atmosphere.hlsli sunLook001).
   // All read by byte offset in the shaders (the moonTexture gotcha).
@@ -68,7 +69,7 @@ struct AtmosphereFrame {
   float volBase = 0.0f;                   // 368
   float volTop = 0.0f;                    // 372
   uint32_t sunLook = 0;                   // 376: 0 as before, 1 look 001
-  float pad5 = 0.0f;                      // 380
+  uint32_t moonHeightTexture = 0xFFFFFFFFu;  // 380: NASA LOLA 16-bit elevation map
   glm::vec2 volMarchSize{1.0f};           // 384: the march image's size in texels
   glm::vec2 pad6{0.0f};                   // 392
   // The real night sky (render/StarSky.h; star look 4 "real", atmosphere.hlsli realStars): the catalogue's stars as world
@@ -88,8 +89,8 @@ struct AtmosphereFrame {
   uint32_t triangulumMap = 0xFFFFFFFFu;   // 500
   uint32_t skyMapSampler = 0;             // 504
   float galaxyStrength = 0.0f;            // 508
-  // Nuvens RDR2 (render/CloudsRdr2.h, shaders/clouds_rdr2.hlsli): the device address of the Rdr2Frame record this frame
-  // (0 = the RDR2 clouds are not this frame's clouds). Read by offset in the shaders.
+  // The device address of the first look 006's record (render/Clouds006.h) when it draws the frame, else 0. Read by offset in the
+  // shaders. (The name is from the RDR2 clouds, which used this slot too; deleted 2026-12-08.)
   uint64_t cloudsRdr2 = 0;               // 512
   uint64_t cloudsRdr2Pad = 0;
 };

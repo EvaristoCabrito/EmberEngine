@@ -309,7 +309,7 @@ std::string apWeaponCategory(const BattleUnit& u) {
 }
 
 std::string apOffHandCategory(const BattleUnit& u) {
-  if (!u.combat.offHandWeapon) return {};
+  if (!u.combat.offHandWeapon && u.name != "Neera" && u.sprite != "neera") return {};
   return apRules().weaponCategory(u.offWeaponType.empty() ? std::string("dagger") : u.offWeaponType);
 }
 
@@ -351,7 +351,10 @@ int apCost(const Battle& b, const BattleUnit& u, const ApAction& a) {
   for (const ApModifier& m : u.apMods)
     if (covers(m, a, category)) v += m.flat, pct += m.pct;
   (void)b;
-  return finish(v, pct, r.rounding, 0);
+  const int cost = finish(v, pct, r.rounding, 0);
+  // Garam's Transformar takes every AP he has left (the user, 2026-12-09: "transform costs all AP points"): the turn ends with it
+  if (a.kind == ApAction::Kind::Spell && a.spell == "shiftForm") return std::max(cost, u.ap);
+  return cost;
 }
 
 int apStepCost(const Battle& b, const BattleUnit& u, int x, int y, int effectiveMoveCost) {
@@ -368,6 +371,13 @@ int apStepCost(const Battle& b, const BattleUnit& u, int x, int y, int effective
   if (std::any_of(b.iceZones().begin(), b.iceZones().end(), [&](const Battle::IceZone& z) { return has(z.cells); })) v += zone("iceStorm");
   if (std::any_of(b.auraZones().begin(), b.auraZones().end(), [&](const Battle::AuraZone& z) { return has(z.cells); })) v += zone("aura");
   if (std::any_of(b.zones().begin(), b.zones().end(), [&](const Battle::Zone& z) { return z.kind != "meteor" && z.covers({x, y}); })) v += zone("zone");
+  // Howling Downdraft's wind: its own weight on every hex of it (the strongest one lying there)
+  {
+    int wind = 0;
+    for (const Battle::Zone& z : b.zones())
+      if (z.movAp > 0 && z.covers({x, y})) wind = std::max(wind, z.movAp);
+    v += wind;
+  }
   // the unit: its conditions and its movement modifiers
   for (const std::string& key : statusKeys(u))
     if (const auto it = r.status.find(key); it != r.status.end()) v += it->second.movementFlat, pct += it->second.movementPct;
@@ -393,14 +403,16 @@ int apCheapestStep(const Battle& b, const BattleUnit& u) {
 }
 
 std::string apCounterType(const Battle& b, const BattleUnit& d, const BattleUnit& a, BattleHex from) {
-  (void)b;
-  const int dist = Battle::distance({d.x, d.y}, from);
-  if (d.combat.offHandWeapon && dist <= d.combat.offMaxRange) return apOffHandCategory(d);  // the dagger beside the bow
+  const bool isNeera = d.name == "Neera" || d.sprite == "neera";
+  const int minRange = d.combat.offHandWeapon ? d.combat.offMinRange : 1;
+  const int maxRange = d.combat.offHandWeapon ? d.combat.offMaxRange : (isNeera ? 1 : 0);
+  if ((d.combat.offHandWeapon || isNeera) && hitFrom(b, d, minRange, maxRange, 0, {d.x, d.y}, a, from, false, true)) {
+    return apOffHandCategory(d);  // the dagger beside the bow
+  }
   const std::string category = apWeaponCategory(d);
   const bool bolt = !d.combat.arrow && (d.combat.arcane || (d.combat.staff && category != "sword"));
-  if (category == "staff" && dist <= 1) return "staff";  // its staff on the foe beside it (MapStage's counterStaff pose)
+  if (category == "staff" && hitFrom(b, d, 1, 1, 0, {d.x, d.y}, a, from, false, true)) return "staff";  // its staff on the foe beside it (MapStage's counterStaff pose)
   if (bolt) return "spell";                               // its arcane bolt from afar
-  (void)a;
   return category;
 }
 

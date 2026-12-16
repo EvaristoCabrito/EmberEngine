@@ -15,10 +15,13 @@ namespace {
 
 constexpr double kWarp = 1.25;
 // How far the board's cut edge drops below its ground: a thin lip, no underground on show.
-constexpr double kEdgeLip = 0.35;
+constexpr double kEdgeLip = 0.0;
 constexpr int kSurfaces = 8;
 // Ember's architecture stands on a square grid: walls 0.32 thick on the cell's centre line.
 constexpr double kWallHalf = 0.16;
+// Natural banks (buildSmoothGround naturalBanks): the disc the levels are averaged over, its radius (before the noise) and its points.
+constexpr double kBankRadius = 0.42;
+constexpr int kBankSamples = 24;
 
 const std::array<std::array<double, 2>, 7> kRing7 = [] {
   std::array<std::array<double, 2>, 7> r{};
@@ -129,7 +132,7 @@ std::pair<double, double> warp(double x, double z) {
   return {x + (fbm(x * 0.42 + 3.1, z * 0.42, 3) - 0.5) * kWarp, z + (fbm(x * 0.42, z * 0.42 + 7.7, 3) - 0.5) * kWarp};
 }
 
-GroundGeometry buildSmoothGround(const Board& b) {
+GroundGeometry buildSmoothGround(const Board& b, bool naturalBanks) {
   const Board::Bounds bd = b.bounds();
   const double x0 = bd.x0, x1 = bd.x1, z0 = bd.z0, z1 = bd.z1;
   const uint32_t stride = strideOf(b);
@@ -161,6 +164,30 @@ GroundGeometry buildSmoothGround(const Board& b) {
     }
     const Cell& own = b.cellAt(x, z);
     h = solid ? h / solid : own.groundY;
+    if (naturalBanks) {
+      // The ground's levels averaged over a disc with a smooth kernel (24 points on a sunflower spiral, heavier in the middle): the step
+      // between two levels turns into a slope about twice the disc's radius wide, several grid points across, so the grid never cuts it
+      // into teeth; the disc's radius wanders along the slope (noise), so it is never one even wall. Flat ground stays exactly where it
+      // is (a disc with one level in it averages to that level).
+      const double radius = kBankRadius * (0.7 + 0.6 * vnoise(x * 0.55 + 11.3, z * 0.55 - 4.1));
+      double hs = 0, ws = 0, lo = std::numeric_limits<double>::max(), hi = std::numeric_limits<double>::lowest();
+      for (int k = 0; k < kBankSamples; ++k) {
+        const double r = radius * std::sqrt((k + 0.5) / kBankSamples), a = k * 2.39996323;
+        const Cell& s = b.cellAt(wx + std::cos(a) * r, wz + std::sin(a) * r);
+        if (s.surface < 0) continue;
+        const double w = 1.0 - (r / radius) * (r / radius) * 0.85;
+        hs += s.groundY * w, ws += w;
+        lo = std::min(lo, s.groundY), hi = std::max(hi, s.groundY);
+      }
+      if (ws > 0) {
+        h = hs / ws;
+        // the slope's profile: steeper in its middle, its top edge and its foot rounded (an S through the levels it joins)
+        if (hi - lo > 1e-6) {
+          const double t = std::clamp((h - lo) / (hi - lo), 0.0, 1.0), p = std::pow(t, 1.7), q = std::pow(1.0 - t, 1.7);
+          h = lo + (hi - lo) * p / std::max(p + q, 1e-9);
+        }
+      }
+    }
     const Cell& cell = b.cellAt(wx, wz);
     const bool flatPlains = flatPlainsVariant(b, cell);
     const double top = h + b.reliefAt(x, z);
@@ -482,10 +509,10 @@ WaterGeometry buildWater(const Board& b, EdgeStyle style) {
   std::unordered_map<int, double> nearWater;
   for (const Cell& c : b.cells()) {
     double level = -std::numeric_limits<double>::infinity();
-    if (c.water) level = std::max(level, c.waterY);
+    if (c.water && !c.texturedShallowWater) level = std::max(level, c.waterY);
     for (const auto& [nc, nr] : neighbors(L, c.c, c.r)) {
       const Cell& o = b.cell(nc, nr);
-      if (o.water) level = std::max(level, o.waterY);
+      if (o.water && !o.texturedShallowWater) level = std::max(level, o.waterY);
     }
     if (level > -std::numeric_limits<double>::infinity()) nearWater[c.i] = level;
   }
@@ -504,7 +531,7 @@ WaterGeometry buildWater(const Board& b, EdgeStyle style) {
       const auto shore = nearWater.find(cell.i);
       pos[v * 3] = static_cast<float>(x);
       pos[v * 3 + 2] = static_cast<float>(z);
-      pos[v * 3 + 1] = static_cast<float>(cell.water ? cell.waterY
+      pos[v * 3 + 1] = static_cast<float>(cell.water && !cell.texturedShallowWater ? cell.waterY
                                           : shore != nearWater.end() ? std::min(cell.groundY - 0.35, shore->second + 0.05)
                                                                      : lowestGround - 1);
     }
@@ -514,7 +541,7 @@ WaterGeometry buildWater(const Board& b, EdgeStyle style) {
       const double x = (static_cast<double>(pos[a * 3]) + pos[d * 3]) / 2, z = (static_cast<double>(pos[a * 3 + 2]) + pos[d * 3 + 2]) / 2;
       const Cell& cell = sample(x, z);
       // only real water and the banks beside it: never a sheet under dry land
-      if (cell.surface < 0 || (!cell.water && !nearWater.contains(cell.i))) continue;
+      if (cell.surface < 0 || cell.texturedShallowWater || (!cell.water && !nearWater.contains(cell.i))) continue;
       g.indices.insert(g.indices.end(), {a, c, bb, bb, c, d});
     }
   g.uvs.resize(size_t(VX) * VZ * 2);

@@ -176,6 +176,16 @@ IgniteP ignitePower(int level) {
   const TrackGains g = spellGains("ignite", level);
   return {kIgniteDice + g.n('d'), kIgniteFaces, kIgniteMul + g('m')};
 }
+// Ignite's area by level (the user, 2026-12-09: "no primeiro level de ignite o radius tem que ser de apenas 1 hex, só dois níveis
+// depois"): the aimed hex alone on its first level and the next (under its track's learning level, 3, too), radius 1 (the aimed hex
+// and the ring round it, 7 hexes) from two levels after it.
+int igniteWideFrom() {
+  const ParsedTrack* t = parsedTrack("ignite");
+  return (t ? t->learn : 3) + 2;
+}
+std::vector<BattleHex> igniteTiles(const Battle& b, BattleHex cell, int level) {
+  return level >= igniteWideFrom() ? areaTiles(b, cell, kIgniteRadius) : std::vector<BattleHex>{cell};
+}
 struct BoltData {
   int size, range, centerDice, centerFaces, centerBonus, splashDice, splashFaces, splashBonus;
   double centerMul, splashMul;
@@ -693,7 +703,9 @@ constexpr SummonSpec kSummons[] = {{"summonFamiliar", "familiar", 0.5, 4, "Famil
                                    // the Conjuradores' T3 (Selene's T2) shell defender: the Familiar Maior's 0.75, a first value the user sets
                                    {"summonTelesm", "telesm", 0.75, 4, "Telesm de"},
                                    // the Arcanista's and the Necromante's T10, the ultimate summon: 1.5 of the caster, a first value the user sets
-                                   {"summonHypostasis", "hypostasis", 1.5, 4, "Hipóstase de"}};
+                                   {"summonHypostasis", "hypostasis", 1.5, 4, "Hipóstase de"},
+                                   // the Arcanista's T10 Apostasis (the user, 2026-12-04: "make it tier 10 for sorcerer"): the Hipóstase's numbers
+                                   {"summonApostasis", "apostasis", 1.5, 4, "Apostasis de"}};
 // The T8 summons (the user, 2026-10-27: the Arcanista's Cervo, the Necromante's Cão Zumbi): a quarter over the T6 Numen's 1.0, a first
 // value the user sets; the Cão Zumbi keeps its old 1.0 in the Cooker's checks (progression off).
 constexpr double kT8SummonScale = 1.25;
@@ -745,7 +757,7 @@ BattleUnit makeSummon(const Battle& b, const BattleUnit& caster, const SummonSpe
   f.fullness = 100;
   const std::string k = sp.kind;
   f.spellCharges = k == "summonFamiliar4" ? 3 : k == "summonZombieDog" ? d.dogVenom : k == "summonFamiliar3" ? chargesAt(d.spellCharges, caster.level)
-                 : k == "summonSwampDeer" || k == "summonTelesm" || k == "summonHypostasis" ? 0  // no charges: the Cervo and Telesm have no spell, the Hipóstase's Ressonância costs AP only
+                 : k == "summonSwampDeer" || k == "summonTelesm" || k == "summonHypostasis" || k == "summonApostasis" ? 0  // no charges: the Cervo, Telesm and the Apostasis have no spell, the Hipóstase's Ressonância costs AP only
                                           : chargesAt(d.missileCharges, caster.level);
   if (k == "summonFamiliar2" || k == "summonFamiliar4") f.lifeDrainCharges = chargesAt(d.drainCharges, caster.level);
   grantClassSpells(f);
@@ -912,7 +924,7 @@ bool aimE2(const Battle& b, size_t caster, const std::string& kind, BattleHex ce
     if (!(f.alive && f.side == "enemy" && targetable(b, here))) return no("Esse alvo não pode ser atingido por esta habilidade.");
     return d <= provokePower(u.level).range ? yes() : no(targetRangeMsg(provokePower(u.level).range));
   }
-  if (kind == "cleave" || kind == "shoulderSmash") {
+  if (cleaveLike(kind) || kind == "shoulderSmash") {
     const std::vector<BattleHex> ring = Battle::neighbors(u.x, u.y);
     return std::any_of(ring.begin(), ring.end(), [&](const BattleHex& p) { return p == cell; }) ? yes() : no("Escolha um hex vizinho ao personagem.");
   }
@@ -1140,7 +1152,7 @@ std::optional<std::vector<BattleStep>> castE2(Battle& b, size_t caster, const st
     s.dmgMul = skillMul(kind, u.level);
     if (kind == "shieldBash" && hasTalent(kind, u.level)) s.push = 1;  // Empurrão de Escudo
     steps.push_back(s);
-  } else if (kind == "cleave" || kind == "shoulderSmash") {
+  } else if (cleaveLike(kind) || kind == "shoulderSmash") {
     const bool smash = kind == "shoulderSmash";
     if (checkUses && smash && u.combat.offHandShield) return fail("Requer as mãos livres (sem escudo).");
     const SmashP sp = shoulderSmashPower(u.level);
@@ -1228,7 +1240,7 @@ std::optional<std::vector<BattleStep>> castE2(Battle& b, size_t caster, const st
   } else if (kind == "ignite") {
     if (checkUses && tierRemaining(u, kind) <= 0) return fail("Sem usos de Ignite.");
     const IgniteP p = ignitePower(u.level);
-    const std::vector<BattleHex> tiles = areaTiles(b, cell, kIgniteRadius);
+    const std::vector<BattleHex> tiles = igniteTiles(b, cell, u.level);
     spendTier(u, kind);
     s.tiles = tiles, s.ids = unitsAlong(b, tiles, caster, &u.side);
     s.dice = p.dice, s.faces = p.faces, s.bonus = 0, s.spellMul = p.mul;
@@ -1406,7 +1418,7 @@ std::optional<std::vector<BattleStep>> castE2(Battle& b, size_t caster, const st
 }
 
 bool e2Kind(const std::string& k) {
-  static const char* const kinds[] = {"bloodyShot", "multiShot",  "trip",       "executionerStrike", "shieldBash", "cleave",         "shoulderSmash",
+  static const char* const kinds[] = {"bloodyShot", "multiShot",  "trip",       "executionerStrike", "shieldBash", "cleave", "swipe", "shoulderSmash",
                                       "sweep",      "divineWrath", "stampede",   "burningHands",      "poisonBreath", "fireball",     "causticVenom",
                                       "divineBolt", "minorVenom", "iceStorm",   "turnUndead",        "lightningTier3", "familiarLifeDrain",  "phantasmalForce",
                                       "provoke",    "bullRush",     "bless",     "webOfDreams", "auraOfProtection", "intimidatingPresence", "warp",
@@ -1422,7 +1434,7 @@ bool e2Kind(const std::string& k) {
 std::vector<BattleHex> areaE2(const Battle& b, size_t caster, const std::string& kind, BattleHex cell) {
   const BattleUnit& u = b.units()[caster];
   const BattleHex from{u.x, u.y};
-  if (kind == "cleave") return cleaveHexes(b, from, cell, kCleaveHexes);
+  if (cleaveLike(kind)) return cleaveHexes(b, from, cell, kCleaveHexes);
   if (kind == "shoulderSmash") return cleaveHexes(b, from, cell, shoulderSmashPower(u.level).hexes);
   if (kind == "sweep") {
     std::vector<BattleHex> t = hexAreaTiles(b, from, kSweepRadius);
@@ -1439,7 +1451,7 @@ std::vector<BattleHex> areaE2(const Battle& b, size_t caster, const std::string&
   if (kind == "spectralBolt" || kind == "acidArrow" || kind == "waterJet") return areaTiles(b, cell, 0);
   if (kind == "burialWeight") return areaTiles(b, cell, 1);
   if (kind == "fireball") return areaTiles(b, cell, areaRadius(kind, kFireballSize, u.level));
-  if (kind == "ignite") return areaTiles(b, cell, kIgniteRadius);
+  if (kind == "ignite") return igniteTiles(b, cell, u.level);
   if (kind == "causticVenom") return areaTiles(b, cell, areaRadius(kind, kCausticVenom.size, u.level));
   if (kind == "minorVenom") return areaTiles(b, cell, areaRadius(kind, kMinorVenom.size, u.level));
   if (kind == "divineBolt") return areaTiles(b, cell, areaRadius(kind, kDivineBolt.size, u.level));

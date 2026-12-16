@@ -1,7 +1,21 @@
+# These shared layouts must invalidate every consumer, including release builds
+# whose compiler dependency cache no longer contains the transitive headers.
+set_property(SOURCE
+  world/ActionPoints.cpp world/Battle.cpp world/BattleExport.cpp
+  world/BattleSave.cpp world/BattleTurns.cpp world/Combat.cpp
+  world/FieldSpells.cpp world/HeroForms.cpp world/Inn.cpp
+  world/Interlude.cpp world/Loadout.cpp world/MapDressing.cpp
+  world/Overworld.cpp world/Progression.cpp world/Quests.cpp
+  world/SceneBuilder.cpp world/SceneData.cpp world/Spells.cpp
+  APPEND PROPERTY OBJECT_DEPENDS
+  "${CMAKE_CURRENT_SOURCE_DIR}/world/Battle.h"
+  "${CMAKE_CURRENT_SOURCE_DIR}/world/SceneData.h")
+
 add_library(EmberEngine STATIC
   core/Jobs.cpp
   core/Log.cpp
   core/StallWatch.cpp
+  core/StartupProgress.cpp
   core/Memory.cpp
   core/StbImpl.cpp
   platform/IoQueue.cpp
@@ -16,9 +30,8 @@ add_library(EmberEngine STATIC
   rhi/Pipeline.cpp
   rhi/GpuTimer.cpp
   rhi/UploadQueue.cpp
-  render/Clouds008.cpp
-  render/CloudsRdr2.cpp
   render/Clouds006.cpp
+  render/Clouds007.cpp
   render/Renderer.cpp
   render/DebugUi.cpp
   render/UiArt.cpp
@@ -35,8 +48,10 @@ add_library(EmberEngine STATIC
   render/vfx/IceFx.cpp
   render/vfx/PoisonFx.cpp
   render/vfx/DarknessFx.cpp
+  render/vfx/EmberFx.cpp
   render/vfx/HolyFx.cpp
   render/vfx/ArcaneFx.cpp
+  render/vfx/WindFx.cpp
   render/vfx/IceStorm.cpp
   render/vfx/SpellBolts.cpp
   render/vfx/Lightning.cpp
@@ -71,7 +86,9 @@ add_library(EmberEngine STATIC
   render/vfx/TurnUndead.cpp
   render/vfx/LightingSpellFx.cpp
   render/vfx/WaterFx.cpp
+  render/vfx/Blaze.cpp
   render/vfx/FireBolt.cpp
+  render/vfx/CorrosiveOoze.cpp
   render/MeshScene.cpp
   render/MeshBuild.cpp
   render/BoardGround.cpp

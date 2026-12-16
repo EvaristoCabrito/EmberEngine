@@ -1,11 +1,10 @@
 #include "render/Renderer.h"
 #include "core/StallWatch.h"
 #include "render/Clouds006.h"
+#include "render/Clouds007.h"
 
 #include <cstring>
 
-#include "render/CloudsRdr2.h"
-#include "render/Clouds008.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/packing.hpp>
@@ -42,6 +41,12 @@ struct TonemapPush {
   float bloom;
   uint32_t bloomTexture;
   uint32_t glareTexture;  // shaders/sunglare.hlsl's image; kNoTextureIndex = none
+  uint32_t depthTexture;  // reversed-Z scene depth for DoF; kNoTextureIndex = off
+  float dofFocusDist;
+  float dofStrength;
+  float dofNearPlane;
+  uint32_t pad0;
+  uint64_t frame;
 };
 
 struct CloudVolPush {  // shaders/cloudsvol.hlsl
@@ -162,7 +167,7 @@ struct ProbePush {  // shaders/probes.hlsl
   float fireScale;
   VkDeviceAddress closed;  // bytes from a probe's row to the same probe's row in the doors-closed bake (0 = one bake)
   float openness;          // the doors: 0 closed .. 1 open (the bakes blended)
-  uint32_t pad;
+  float skyScale;          // the weather's share of the sky's light (setProbeSkyScale; 1 = the clear sky)
 };
 static_assert(sizeof(ProbePush) == 80);
 
@@ -254,9 +259,13 @@ struct MeshFrame {
   // The board's sides reach the ground image (Renderer::setBoardDrop): terrain.hlsl lowers every side-wall bottom at
   // boardBase by boardDrop, so the board stands on a floor image laid further under its base (0 = nothing moves).
   float boardBase, boardDrop;
-  uint32_t pad10c;
+  uint32_t weatherSurface;  // setWeatherSurface: wet 8 bits, snow 8, autumn 4, winter 4, rain 4, extent 4 (lighting.hlsli applyWeather)
+  glm::vec4 cameraFocus, roofClip;
+  uint32_t snowTexture;     // setSnowTexture: the lying snow's bindless texture (lighting.hlsli applyWeather); kNoTextureIndex = plain colour
+  uint32_t windLo, windHi;  // setWind: the wind field's buffer (WindGpu), a device address in two halves (scene.hlsli windAddress)
+  uint32_t framePad2;       // (scene.hlsli MeshFrame's same one; the size stays 816)
 };
-static_assert(sizeof(MeshFrame) == 768 && offsetof(MeshFrame, meshes) == 200 && offsetof(MeshFrame, previousView) == 384 && offsetof(MeshFrame, probes) == 632 &&
+static_assert(offsetof(MeshFrame, snowTexture) == 800 && sizeof(MeshFrame) == 816 && offsetof(MeshFrame, meshes) == 200 && offsetof(MeshFrame, previousView) == 384 && offsetof(MeshFrame, probes) == 632 &&
               offsetof(MeshFrame, shadowMatrix) == 480 && offsetof(MeshFrame, localShadowMatrix) == 672);
 
 // Matches VolumeFrame in shaders/volume.hlsl.
@@ -288,6 +297,22 @@ struct VolumePush {
   VkDeviceAddress frame;
   VkDeviceAddress volume;
 };
+
+// shaders/undersky001.hlsl UnderSkyFrame.
+struct UnderSkyGpu {
+  glm::mat4 inverseViewProjection;
+  glm::vec4 p[80];
+  uint32_t visibility, color, depth, quality;
+};
+static_assert(sizeof(UnderSkyGpu) == 64 + 80 * 16 + 16);
+
+// shaders/crypt001.hlsl CryptFrame.
+struct CryptGpu {
+  glm::mat4 inverseViewProjection;
+  glm::vec4 p[40];
+  uint32_t visibility, color, depth, quality;
+};
+static_assert(sizeof(CryptGpu) == 64 + 40 * 16 + 16);
 
 // Froxel grid (shaders/scene.hlsli kFroxel*).
 constexpr uint32_t kFroxelX = 160, kFroxelY = 90, kFroxelZ = 64;
@@ -334,6 +359,7 @@ struct ResolvePush {
   uint32_t ceilingTexture;  // modes 2-4: a room's drawn ceiling where the sky would show; kNoTextureIndex = the sky
   float ceilingHeight, ceilingTile;
   float roomCentreX, roomCentreZ, roomRadius, roomEye;  // a room's panorama projected onto a real room (resolve.hlsl roomProjected)
+  float boardKeep, boardHalfZ;  // resolve_panorama.hlsl: the board's half width / half depth round roomCentre (its rectangle)
 };
 static_assert(sizeof(ResolvePush) <= Bindless::kPushConstantBytes);
 
@@ -405,11 +431,15 @@ Renderer::Renderer(VulkanContext& context, Swapchain* swapchain, VkExtent2D size
     frame.meshFrame = createDeviceBuffer(context, sizeof(MeshFrame), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT);
     frame.shadowFrame = createDeviceBuffer(context, sizeof(MeshFrame), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT);
     frame.lights = createHostBuffer(context, sizeof(LocalLight) * kMaxLights, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT);
+    frame.wind = createHostBuffer(context, sizeof(WindGpu), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT);
     frame.marks = createHostBuffer(context, sizeof(uint32_t) * 2 * kMarkLayers * kMaxMarkCells, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT);
     frame.grid = createHostBuffer(context, sizeof(GridCell) * kMaxMarkCells, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT);
     frame.meshCounters = createReadbackBuffer(context, kCounterBytes);
     frame.volumeFrame = createDeviceBuffer(context, sizeof(VolumeFrame), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT);
     frame.cloudFrame = createDeviceBuffer(context, kMaxFogLookFrameBytes, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT);
+    frame.bankFrame = createDeviceBuffer(context, sizeof(MeshFrame), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT);
+    frame.underFrame = createDeviceBuffer(context, sizeof(UnderSkyGpu), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT);
+    frame.cryptFrame = createDeviceBuffer(context, sizeof(CryptGpu), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT);
     frame.atmosphereFrame = createDeviceBuffer(context, sizeof(AtmosphereFrame), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT);
     frame.stars = createHostBuffer(context, sizeof(GpuStar) * kMaxStars, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT);
   }
@@ -517,6 +547,181 @@ Renderer::Renderer(VulkanContext& context, Swapchain* swapchain, VkExtent2D size
       logInfo("startup: arcane texture kit {}x{} on the GPU, {} sizes", w, h, regions.size());
     }
     if (pixels) stbi_image_free(pixels);
+  }
+  // NASA CGI Moon Kit (LROC 4K sRGB albedo + LOLA 4K 16-bit elevation): loaded once at startup if present on disk.
+  {
+    int w = 0, h = 0, n = 0;
+    if (stbi_uc* pixels = stbi_load("content/sky/moon/lroc_color_4k.png", &w, &h, &n, 4); pixels && w > 0 && h > 0) {
+      std::vector<uint8_t> texels(pixels, pixels + static_cast<size_t>(w) * h * 4);
+      stbi_image_free(pixels);
+      std::vector<VkBufferImageCopy> regions;
+      uint32_t mw = static_cast<uint32_t>(w), mh = static_cast<uint32_t>(h);
+      size_t level = 0;
+      for (uint32_t mip = 0;; ++mip) {
+        VkBufferImageCopy region{};
+        region.bufferOffset = level;
+        region.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, mip, 0, 1};
+        region.imageExtent = {mw, mh, 1};
+        regions.push_back(region);
+        if (mw == 1 && mh == 1) break;
+        const uint32_t nw = std::max(mw / 2, 1u), nh = std::max(mh / 2, 1u);
+        const size_t next = texels.size();
+        texels.resize(next + static_cast<size_t>(nw) * nh * 4);
+        for (uint32_t y = 0; y < nh; ++y)
+          for (uint32_t x = 0; x < nw; ++x)
+            for (uint32_t c = 0; c < 4; ++c) {
+              const uint32_t x0 = std::min(x * 2, mw - 1), x1 = std::min(x * 2 + 1, mw - 1), y0 = std::min(y * 2, mh - 1), y1 = std::min(y * 2 + 1, mh - 1);
+              auto at = [&](uint32_t px, uint32_t py) { return static_cast<uint32_t>(texels[level + (static_cast<size_t>(py) * mw + px) * 4 + c]); };
+              texels[next + (static_cast<size_t>(y) * nw + x) * 4 + c] = static_cast<uint8_t>((at(x0, y0) + at(x1, y0) + at(x0, y1) + at(x1, y1) + 2) / 4);
+            }
+        level = next, mw = nw, mh = nh;
+      }
+      nasaMoonAlbedo_ = createImage(context, {.format = VK_FORMAT_R8G8B8A8_SRGB, .extent = {static_cast<uint32_t>(w), static_cast<uint32_t>(h)},
+                                              .usage = VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT, .mipLevels = static_cast<uint32_t>(regions.size())});
+      Buffer staging = createHostBuffer(context, texels.size(), VK_BUFFER_USAGE_TRANSFER_SRC_BIT);
+      std::memcpy(staging.mapped, texels.data(), texels.size());
+      context.immediateSubmit([&](VkCommandBuffer cmd) {
+        transition(cmd, nasaMoonAlbedo_.image, VK_IMAGE_ASPECT_COLOR_BIT,
+                   {VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_PIPELINE_STAGE_2_NONE, VK_ACCESS_2_NONE,
+                    VK_PIPELINE_STAGE_2_ALL_TRANSFER_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT});
+        vkCmdCopyBufferToImage(cmd, staging.buffer, nasaMoonAlbedo_.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, static_cast<uint32_t>(regions.size()), regions.data());
+        transition(cmd, nasaMoonAlbedo_.image, VK_IMAGE_ASPECT_COLOR_BIT,
+                   {VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_PIPELINE_STAGE_2_ALL_TRANSFER_BIT,
+                    VK_ACCESS_2_TRANSFER_WRITE_BIT, VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT,
+                    VK_ACCESS_2_SHADER_SAMPLED_READ_BIT});
+      });
+      destroyBuffer(context, staging);
+      nasaMoonAlbedoIndex_ = bindless_.addSampledImage(nasaMoonAlbedo_.view);
+      logInfo("startup: NASA LROC moon albedo {}x{} on the GPU, {} mips", w, h, regions.size());
+    }
+    if (stbi_us* elev = stbi_load_16("content/sky/moon/lola_height_4k.png", &w, &h, &n, 1); elev && w > 0 && h > 0) {
+      const size_t bytes = static_cast<size_t>(w) * h * sizeof(uint16_t);
+      nasaMoonHeight_ = createImage(context, {.format = VK_FORMAT_R16_UNORM, .extent = {static_cast<uint32_t>(w), static_cast<uint32_t>(h)},
+                                              .usage = VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT});
+      Buffer staging = createHostBuffer(context, bytes, VK_BUFFER_USAGE_TRANSFER_SRC_BIT);
+      std::memcpy(staging.mapped, elev, bytes);
+      stbi_image_free(elev);
+      context.immediateSubmit([&](VkCommandBuffer cmd) {
+        transition(cmd, nasaMoonHeight_.image, VK_IMAGE_ASPECT_COLOR_BIT,
+                   {VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_PIPELINE_STAGE_2_NONE, VK_ACCESS_2_NONE,
+                    VK_PIPELINE_STAGE_2_ALL_TRANSFER_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT});
+        VkBufferImageCopy region{};
+        region.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+        region.imageExtent = {static_cast<uint32_t>(w), static_cast<uint32_t>(h), 1};
+        vkCmdCopyBufferToImage(cmd, staging.buffer, nasaMoonHeight_.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
+        transition(cmd, nasaMoonHeight_.image, VK_IMAGE_ASPECT_COLOR_BIT,
+                   {VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_PIPELINE_STAGE_2_ALL_TRANSFER_BIT,
+                    VK_ACCESS_2_TRANSFER_WRITE_BIT, VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT,
+                    VK_ACCESS_2_SHADER_SAMPLED_READ_BIT});
+      });
+      destroyBuffer(context, staging);
+      nasaMoonHeightIndex_ = bindless_.addSampledImage(nasaMoonHeight_.view);
+      logInfo("startup: NASA LOLA moon height {}x{} (16-bit) on the GPU", w, h);
+    }
+  }
+  // The falling leaves' textures (vfx.hlsl kMaterialLeaf, render/LeafFall.h; made by tools/scripts/fx/make_leaf_textures.py): the
+  // leaf's colour + alpha in one image, its normal (rg) + translucency (b) in a second one. Their smaller copies are made here:
+  // the colour in linear light and weighted by the alpha (nothing of the cut-away backdrop bleeds into the leaf's rim), and each
+  // copy's alpha scaled until the leaf covers as much of it as of the full picture (the alpha test at 0.5): a leaf far away keeps
+  // its size instead of thinning out and vanishing.
+  {
+    static const char* kAlbedo = "content/fx/leaves/leaf_albedo.png";
+    static const char* kNormal = "content/fx/leaves/leaf_normal.png";
+    static const char* kTrans = "content/fx/leaves/leaf_trans.png";
+    int w = 0, h = 0, n = 0, nw = 0, nh = 0, tw = 0, th = 0;
+    stbi_uc* albedo = stbi_load(kAlbedo, &w, &h, &n, 4);
+    stbi_uc* normal = stbi_load(kNormal, &nw, &nh, &n, 4);
+    stbi_uc* trans = stbi_load(kTrans, &tw, &th, &n, 1);
+    if (!albedo || !normal || !trans || w <= 0 || h <= 0 || nw != w || nh != h || tw != w || th != h) {
+      logError("renderer: the leaf's textures in content/fx/leaves not read: no falling leaves");
+    } else {
+      auto toLinear = [](float c) { return c <= 0.04045f ? c / 12.92f : std::pow((c + 0.055f) / 1.055f, 2.4f); };
+      auto toSrgb = [](float c) { return c <= 0.0031308f ? c * 12.92f : 1.055f * std::pow(c, 1.0f / 2.4f) - 0.055f; };
+      auto byte = [](float v) { return static_cast<uint8_t>(std::clamp(v * 255.0f + 0.5f, 0.0f, 255.0f)); };
+      const size_t count = static_cast<size_t>(w) * static_cast<size_t>(h);
+      // the full picture: colour (linear) + alpha, and normal xy + translucency
+      std::vector<glm::vec4> colour(count), detail(count);
+      double covered = 0.0;
+      glm::dvec4 mean(0.0);
+      for (size_t i = 0; i < count; ++i) {
+        const float a = albedo[i * 4 + 3] / 255.0f;
+        colour[i] = {toLinear(albedo[i * 4] / 255.0f), toLinear(albedo[i * 4 + 1] / 255.0f), toLinear(albedo[i * 4 + 2] / 255.0f), a};
+        detail[i] = {normal[i * 4] / 255.0f, normal[i * 4 + 1] / 255.0f, trans[i] / 255.0f, 1.0f};
+        if (a >= 0.5f) covered += 1.0;
+        mean += glm::dvec4(glm::dvec3(colour[i]) * static_cast<double>(a), a);
+      }
+      const float coverage = static_cast<float>(covered / static_cast<double>(count));
+      const glm::vec3 leafColour = mean.w > 0.0 ? glm::vec3(glm::dvec3(mean) / mean.w) : glm::vec3(0.2f, 0.3f, 0.05f);
+      std::vector<uint8_t> colourTexels, detailTexels;
+      std::vector<VkBufferImageCopy> regions;
+      uint32_t mw = static_cast<uint32_t>(w), mh = static_cast<uint32_t>(h);
+      for (uint32_t mip = 0;; ++mip) {
+        VkBufferImageCopy region{};
+        region.bufferOffset = colourTexels.size();
+        region.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, mip, 0, 1};
+        region.imageExtent = {mw, mh, 1};
+        regions.push_back(region);
+        // this size's alpha: scaled so that as much of it passes the test as of the full picture
+        float scale = 1.0f;
+        if (mip > 0 && coverage > 0.0f) {
+          float low = 0.1f, high = 8.0f;
+          for (int step = 0; step < 14; ++step) {
+            scale = 0.5f * (low + high);
+            size_t pass = 0;
+            for (const glm::vec4& c : colour) pass += c.a * scale >= 0.5f ? 1 : 0;
+            (static_cast<float>(pass) / static_cast<float>(colour.size()) < coverage ? low : high) = scale;
+          }
+        }
+        for (size_t i = 0; i < colour.size(); ++i) {
+          colourTexels.insert(colourTexels.end(), {byte(toSrgb(colour[i].r)), byte(toSrgb(colour[i].g)), byte(toSrgb(colour[i].b)),
+                                                   byte(std::min(colour[i].a * scale, 1.0f))});
+          detailTexels.insert(detailTexels.end(), {byte(detail[i].r), byte(detail[i].g), byte(detail[i].b), 255});
+        }
+        if (mw == 1 && mh == 1) break;
+        const uint32_t sw = std::max(mw / 2, 1u), sh = std::max(mh / 2, 1u);
+        std::vector<glm::vec4> smallColour(static_cast<size_t>(sw) * sh), smallDetail(static_cast<size_t>(sw) * sh);
+        for (uint32_t y = 0; y < sh; ++y)
+          for (uint32_t x = 0; x < sw; ++x) {
+            glm::vec3 rgb(0.0f);
+            glm::vec4 other(0.0f);
+            float alpha = 0.0f;
+            for (uint32_t k = 0; k < 4; ++k) {
+              const size_t at = static_cast<size_t>(std::min(y * 2 + (k >> 1), mh - 1)) * mw + std::min(x * 2 + (k & 1), mw - 1);
+              rgb += glm::vec3(colour[at]) * colour[at].a;
+              alpha += colour[at].a;
+              other += detail[at];
+            }
+            // (a texel with nothing of the leaf in it: the leaf's own mean colour, so the filter never pulls the rim to the backdrop)
+            smallColour[static_cast<size_t>(y) * sw + x] = glm::vec4(alpha > 1e-4f ? rgb / alpha : leafColour, alpha * 0.25f);
+            smallDetail[static_cast<size_t>(y) * sw + x] = other * 0.25f;
+          }
+        colour.swap(smallColour), detail.swap(smallDetail);
+        mw = sw, mh = sh;
+      }
+      auto upload = [&](Image& image, const std::vector<uint8_t>& texels, VkFormat format) {
+        image = createImage(context, {.format = format, .extent = {static_cast<uint32_t>(w), static_cast<uint32_t>(h)},
+                                      .usage = VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT, .mipLevels = static_cast<uint32_t>(regions.size())});
+        Buffer staging = createHostBuffer(context, texels.size(), VK_BUFFER_USAGE_TRANSFER_SRC_BIT);
+        std::memcpy(staging.mapped, texels.data(), texels.size());
+        context.immediateSubmit([&](VkCommandBuffer cmd) {
+          transition(cmd, image.image, VK_IMAGE_ASPECT_COLOR_BIT,
+                     {VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_PIPELINE_STAGE_2_NONE, VK_ACCESS_2_NONE, VK_PIPELINE_STAGE_2_ALL_TRANSFER_BIT,
+                      VK_ACCESS_2_TRANSFER_WRITE_BIT});
+          vkCmdCopyBufferToImage(cmd, staging.buffer, image.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, static_cast<uint32_t>(regions.size()), regions.data());
+          transition(cmd, image.image, VK_IMAGE_ASPECT_COLOR_BIT,
+                     {VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_PIPELINE_STAGE_2_ALL_TRANSFER_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT,
+                      VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT, VK_ACCESS_2_SHADER_SAMPLED_READ_BIT});
+        });
+        destroyBuffer(context, staging);
+        return bindless_.addSampledImage(image.view);
+      };
+      leafAlbedoIndex_ = upload(leafAlbedo_, colourTexels, VK_FORMAT_R8G8B8A8_SRGB);
+      leafDetailIndex_ = upload(leafDetail_, detailTexels, VK_FORMAT_R8G8B8A8_UNORM);
+      logInfo("startup: leaf textures {}x{} on the GPU, {} sizes, the leaf covers {:.1f}% of each", w, h, regions.size(), coverage * 100.0f);
+    }
+    if (albedo) stbi_image_free(albedo);
+    if (normal) stbi_image_free(normal);
+    if (trans) stbi_image_free(trans);
   }
   // Volumetric fog: froxel volumes, kept in GENERAL layout (written as storage, read as textures).
   for (int i = 0; i < 2; ++i) {
@@ -666,6 +871,13 @@ Renderer::Renderer(VulkanContext& context, Swapchain* swapchain, VkExtent2D size
   sprites.fragmentShader = "sprites_standing.PSMain";
   sprites.depthWrite = false;
   standingSpritePipeline_ = createGraphicsPipeline(context, bindless_.pipelineLayout(), sprites);
+  // A unit's silhouette (the camera spec of 2026-12-14, section 5, layer 2): the same cards, passing only BEHIND the scenery.
+  sprites.depthCompare = VK_COMPARE_OP_LESS;
+  sprites.fragmentShader = "sprites_standing.PSSilhouette";
+  standingSpriteSilhouettePipeline_ = createGraphicsPipeline(context, bindless_.pipelineLayout(), sprites);
+  sprites.vertexShader = "sprites.VSMain";
+  sprites.fragmentShader = "sprites.PSSilhouette";
+  spriteSilhouettePipeline_ = createGraphicsPipeline(context, bindless_.pipelineLayout(), sprites);
 
   // Spell effects: over everything, depth-tested against it (read-only depth, also sampled for the soft fade).
   GraphicsPipelineDesc effects;
@@ -707,11 +919,9 @@ Renderer::Renderer(VulkanContext& context, Swapchain* swapchain, VkExtent2D size
   cullTraversePipeline_ = createComputePipeline(context, layout, "cull.CSTraverse");
   cullPrepareDrawPipeline_ = createComputePipeline(context, layout, "cull.CSPrepareDraw");
   resolvePipeline_ = createComputePipeline(context, layout, "resolve.CSResolve");
-  skyPipeline_ = createComputePipeline(context, layout, "resolve.CSSky");
   // resolve_panorama.hlsl: resolve.hlsl with the painting's edge rows clamped (the seam across the sky), for every map but the Inn's
   // floors, so resolve.hlsl stays byte for byte the Inn's (the user, 2026-10-23).
   panoramaResolvePipeline_ = createComputePipeline(context, layout, "resolve_panorama.CSResolve");
-  panoramaSkyPipeline_ = createComputePipeline(context, layout, "resolve_panorama.CSSky");
   lightsPipeline_ = createComputePipeline(context, layout, "lights.CSClusters");
   volumeInjectPipeline_ = createComputePipeline(context, layout, "volume.CSInject");
   {
@@ -726,6 +936,10 @@ Renderer::Renderer(VulkanContext& context, Swapchain* swapchain, VkExtent2D size
   cloudNoiseDetailPipeline_ = createComputePipeline(context, layout, "cloudsvol.CSNoiseDetail");
   cloudMarchPipeline_ = createComputePipeline(context, layout, "cloudsvol.CSMarch");
   glarePipeline_ = createComputePipeline(context, layout, "sunglare.CSGlare");
+  underSkyPipeline_ = createComputePipeline(context, layout, "undersky001.CSSky");
+  underAirPipeline_ = createComputePipeline(context, layout, "undersky001.CSAir");
+  cryptPaintPipeline_ = createComputePipeline(context, layout, "crypt001.CSPaint");
+  cryptAirPipeline_ = createComputePipeline(context, layout, "crypt001.CSAir");
   probePipeline_ = createComputePipeline(context, layout, "probes.CSRelight");
   volumeIntegratePipeline_ = createComputePipeline(context, layout, "volume.CSIntegrate");
   for (const FogLook& look : fogLooks()) {
@@ -768,7 +982,14 @@ Renderer::Renderer(VulkanContext& context, Swapchain* swapchain, VkExtent2D size
 
 void Renderer::setFogOfWar(const ember::FogMask* mask, uint64_t version, const std::vector<uint16_t>* texels) {
   fogOn_ = mask && mask->width > 0 && mask->height > 0;
-  if (!fogOn_ || version == fogVersion_) return;
+  if (!fogOn_) {
+    // No mask on show: the next one always goes up. Each map counts its masks from 1 and this renderer outlives the map, so a
+    // new map's first mask had the number of the last map's (one mask each when nobody walked) and was dropped: the last map's
+    // fog stayed over the party until its first step (the user, 2026-12-07, Cemitério dos Esquecidos after Ashen Forest Crossing).
+    fogVersion_ = UINT64_MAX;
+    return;
+  }
+  if (version == fogVersion_) return;
   fog_ = *mask;
   if (texels && texels->size() == mask->alpha.size() * 4) fogTexels_ = *texels;
   else fogTexels(*mask, fogTexels_);
@@ -843,14 +1064,15 @@ Renderer::~Renderer() {
   vkDestroySampler(context_.device, shadowSampler_, nullptr);
   vkDestroyPipeline(context_.device, spritePipeline_, nullptr);
   vkDestroyPipeline(context_.device, spriteDepthPipeline_, nullptr);
+  vkDestroyPipeline(context_.device, spriteSilhouettePipeline_, nullptr);
+  vkDestroyPipeline(context_.device, standingSpriteSilhouettePipeline_, nullptr);
   vkDestroyPipeline(context_.device, standingSpritePipeline_, nullptr);
   vkDestroyPipeline(context_.device, standingSpriteDepthPipeline_, nullptr);
   vkDestroyPipeline(context_.device, effectPipeline_, nullptr);
   for (VkPipeline p : vfxPipelines_) vkDestroyPipeline(context_.device, p, nullptr);
   vkDestroyPipeline(context_.device, vfxSolidPipeline_, nullptr);
   for (VkPipeline p : {cullInstancesPipeline_, cullInstancesLatePipeline_, hizPipeline_, bloomDownPipeline_, bloomUpPipeline_, cullPreparePipeline_,
-                       cullTraversePipeline_, cullPrepareDrawPipeline_, meshletPipeline_, resolvePipeline_, skyPipeline_, panoramaResolvePipeline_,
-                       panoramaSkyPipeline_})
+                       cullTraversePipeline_, cullPrepareDrawPipeline_, meshletPipeline_, resolvePipeline_, panoramaResolvePipeline_})
     vkDestroyPipeline(context_.device, p, nullptr);
   vkDestroySampler(context_.device, minSampler_, nullptr);
   bindless_.removeStorageBuffer(instanceVisibilityIndex_);
@@ -874,11 +1096,15 @@ Renderer::~Renderer() {
     destroyBuffer(context_, frame.meshCounters);
     destroyBuffer(context_, frame.shadowFrame);
     destroyBuffer(context_, frame.lights);
+    destroyBuffer(context_, frame.wind);
     destroyBuffer(context_, frame.marks);
     destroyBuffer(context_, frame.grid);
     destroyBuffer(context_, frame.fogStaging);
     destroyBuffer(context_, frame.volumeFrame);
     destroyBuffer(context_, frame.cloudFrame);
+    destroyBuffer(context_, frame.bankFrame);
+    destroyBuffer(context_, frame.underFrame);
+    destroyBuffer(context_, frame.cryptFrame);
     destroyBuffer(context_, frame.atmosphereFrame);
     destroyBuffer(context_, frame.stars);
     destroyBuffer(context_, frame.probeRead);
@@ -888,8 +1114,6 @@ Renderer::~Renderer() {
   for (VkPipeline p : atmoPipelines_) vkDestroyPipeline(context_.device, p, nullptr);
   for (Image* table : {&atmoTransmittance_, &atmoMultiScattering_, &atmoSkyView_, &atmoAerial_}) destroyImage(context_, *table);
   destroyBuffer(context_, atmoAmbient_);
-  if(cloud008ReflectPipeline_)vkDestroyPipeline(context_.device,cloud008ReflectPipeline_,nullptr);
-  if(cloud008ReflectFilterPipeline_)vkDestroyPipeline(context_.device,cloud008ReflectFilterPipeline_,nullptr);
   vkDestroyPipeline(context_.device, skyReflectBasePipeline_, nullptr);
   vkDestroyPipeline(context_.device, skyReflectFilterPipeline_, nullptr);
   for (size_t i = 0; i < skyReflectLevelViews_.size(); ++i) {
@@ -908,14 +1132,32 @@ Renderer::~Renderer() {
   destroyImage(context_, cloudNoiseBase_);
   destroyImage(context_, cloudNoiseDetail_);
   for (VkPipeline p : bankMarchPipelines_) vkDestroyPipeline(context_.device, p, nullptr);
+  for (VkPipeline p : {underSkyPipeline_, underAirPipeline_}) vkDestroyPipeline(context_.device, p, nullptr);
+  for (VkPipeline p : {cryptPaintPipeline_, cryptAirPipeline_}) vkDestroyPipeline(context_.device, p, nullptr);
   for (VkPipeline p : bankCompositePipelines_) vkDestroyPipeline(context_.device, p, nullptr);
   for (size_t k = 0; k < static_cast<size_t>(FogNoise::Count); ++k) {
     destroyImage(context_, bankNoise_[k]);
     destroyBuffer(context_, bankNoiseStaging_[k]);
   }
+  if (leafAlbedoIndex_ != kNoIndex) {
+    bindless_.removeSampledImage(leafAlbedoIndex_);
+    destroyImage(context_, leafAlbedo_);
+  }
+  if (leafDetailIndex_ != kNoIndex) {
+    bindless_.removeSampledImage(leafDetailIndex_);
+    destroyImage(context_, leafDetail_);
+  }
   if (arcaneKitIndex_ != kNoIndex) {
     bindless_.removeSampledImage(arcaneKitIndex_);
     destroyImage(context_, arcaneKit_);
+  }
+  if (nasaMoonAlbedoIndex_ != kNoIndex) {
+    bindless_.removeSampledImage(nasaMoonAlbedoIndex_);
+    destroyImage(context_, nasaMoonAlbedo_);
+  }
+  if (nasaMoonHeightIndex_ != kNoIndex) {
+    bindless_.removeSampledImage(nasaMoonHeightIndex_);
+    destroyImage(context_, nasaMoonHeight_);
   }
   vkDestroyPipeline(context_.device, volumeInjectPipeline_, nullptr);
   vkDestroyPipeline(context_.device, volumeIntegratePipeline_, nullptr);
@@ -923,9 +1165,8 @@ Renderer::~Renderer() {
   destroyImage(context_, volumeIntegrated_);
   if (fogMaskIndex_ != kNoIndex) bindless_.removeSampledImage(fogMaskIndex_);
   destroyImage(context_, fogMask_);
-  clouds008_.reset();
-  cloudsRdr2_.reset();
   clouds006_.reset();
+  clouds007_.reset();
   for(auto* list:{&savedCloudMarch_,&savedCloudShadow_,&savedCloudReflection_})
     for(auto pipeline:*list)vkDestroyPipeline(context_.device,pipeline,nullptr);
   volumetrics_.reset();
@@ -942,7 +1183,8 @@ void Renderer::createTargets(VkExtent2D size) {
   output_ = createImage(context_, {kOutputFormat, size,
                                    VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT |
                                        VK_IMAGE_USAGE_SAMPLED_BIT});
-  visibility_ = createImage(context_, {kVisibilityFormat, size, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_STORAGE_BIT});
+  visibility_ = createImage(context_, {kVisibilityFormat, size, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_STORAGE_BIT |
+                                                        VK_IMAGE_USAGE_TRANSFER_DST_BIT});
   // The fog bank's half-resolution march result.
   bankMarch_ = createImage(context_, {VK_FORMAT_R16G16B16A16_SFLOAT, {(size.width + 1) / 2, (size.height + 1) / 2},
                                       VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_SAMPLED_BIT});
@@ -1259,7 +1501,15 @@ void Renderer::writeFrame(Frame& frame, VkCommandBuffer cmd, float time) {
   f.time = time;
   f.boardBase = boardBase_;
   f.boardDrop = boardDrop_;
+  f.weatherSurface = weatherSurface_;
+  f.snowTexture = snowTexture_;
+  f.cameraFocus = cameraFocus_;
+  f.roofClip = roofClip_;
   f.lights = bufferAddress(context_, frame.lights);
+  // The wind field (setWind): this frame's copy, read by address from every shader that answers the wind (wind.hlsli).
+  std::memcpy(frame.wind.mapped, &wind_, sizeof(wind_));
+  const uint64_t windAddress = bufferAddress(context_, frame.wind);
+  f.windLo = static_cast<uint32_t>(windAddress), f.windHi = static_cast<uint32_t>(windAddress >> 32);
   f.clusterBuffer = clusterBufferIndex_;
   // The slices follow the near plane: the 2D view's long lens stands far above the board (MapStage).
   f.clusterNear = std::max(2.0f, camera_.projection[3][2]);
@@ -1313,9 +1563,13 @@ void Renderer::writeFrame(Frame& frame, VkCommandBuffer cmd, float time) {
     a.starLook = lighting_.starLook;
     a.moonDirection = glm::normalize(lighting_.moonDirection);
     a.moonTexture = lighting_.moonRadius > 0.0f ? lighting_.moonTexture : 0xFFFFFFFFu;
+    a.moonAlbedoTexture = (nasaMoonAlbedoIndex_ != kNoIndex && lighting_.moonRadius > 0.0f) ? nasaMoonAlbedoIndex_ : (lighting_.moonRadius > 0.0f ? lighting_.moonAlbedoTexture : 0xFFFFFFFFu);
+    a.moonHeightTexture = (nasaMoonHeightIndex_ != kNoIndex && lighting_.moonRadius > 0.0f) ? nasaMoonHeightIndex_ : 0xFFFFFFFFu;
+    a.moonFlags = lighting_.moonFlags;
     a.moonTanRadius = std::tan(lighting_.moonRadius);
     a.moonGlow = lighting_.moonGlow;
     a.moonWhole = lighting_.moonWhole;
+    a.moonPhaseRad = lighting_.moonPhaseRad;
     const glm::vec3 sky = lighting_.skyColor;
     a.ambientTarget = lighting_.ambientIntensity * lighting_.exposure * (0.2126f * sky.r + 0.7152f * sky.g + 0.0722f * sky.b);
     // A negative target = keep the sky's own irradiance, times -target (the physical light mode; exposure included).
@@ -1348,9 +1602,10 @@ void Renderer::writeFrame(Frame& frame, VkCommandBuffer cmd, float time) {
     a.skyMapSampler = materialSamplerIndex_;
     a.galaxyStrength = andromedaStrength_;
     if (clouds_.enabled) {
-      f.cloudFlags = 1u | (clouds_.shadows && (lighting_.sunDisc || clouds_.look006) ? 2u : 0u) | (clouds_.volumetric ? 4u : 0u);
+      f.cloudFlags = 1u | (clouds_.shadows && (lighting_.sunDisc || clouds_.look006) ? 2u : 0u) | (clouds_.volumetric ? 4u : 0u) |
+                     (clouds_.volumetric && clouds_.savedLook == 7 ? 32u : 0u);
       a.cloudCoverage = clouds_.coverage;
-      a.cloudGray = std::clamp(clouds_.gray, 0.0f, 1.0f);
+      a.cloudGray = std::clamp(clouds_.gray, 0.0f, 2.0f);  // 0 white .. 1 rain grey; above 1 = ash rain (every look: a black cloud)
       a.cloudAltitude = clouds_.altitude;
       a.cloudShadow = clouds_.shadow;
       a.cloudScale = clouds_.scale;
@@ -1375,53 +1630,19 @@ void Renderer::writeFrame(Frame& frame, VkCommandBuffer cmd, float time) {
         cloudShadowThisFrame_ = true;
       }
     }
-    // Nuvens RDR2 (render/CloudsRdr2.h): the frame's clouds; the look-001 march and the 256-texel shadow map stay idle.
-    cloudsRdr2ThisFrame_ = false;
-    if (clouds_.enabled && (clouds_.rdr2 || clouds_.look008) && hasScene_) {
-      if(clouds_.look008 && !clouds008_)clouds008_=std::make_unique<Clouds008>(context_,bindless_,materialSamplerIndex_,linearClampIndex_);
-      if (!clouds_.look008 && !cloudsRdr2_) cloudsRdr2_ = std::make_unique<CloudsRdr2>(context_, bindless_, materialSamplerIndex_, linearClampIndex_);
-      CloudsRdr2::Params p;
-      p.quality = clouds_.quality;
-      p.base = clouds_.base, p.top = clouds_.top, p.anvilTop = clouds_.anvilTop, p.cirrusHeight = clouds_.cirrusHeight;
-      p.coverage = clouds_.coverage, p.cirrusCoverage = clouds_.cirrusCoverage, p.middleCoverage=clouds_.middleCoverage, p.kind = clouds_.kind, p.growth = clouds_.growth;
-      p.rain = clouds_.rain, p.lightning = clouds_.lightning, p.wind = clouds_.wind;
-      p.shadows = clouds_.shadows && shadowRadius_ > 0.0f;
-      if (p.shadows) {
-        const float r = shadowRadius_;
-        p.shadowRect = {shadowCenter_.x - r, shadowCenter_.z - r, 0.5f / r, 0.5f / r};
-        p.shadowHeight = shadowCenter_.y;
-      }
-      p.shadowStrength = clouds_.shadow;
-      p.meanGround = shadowCenter_.y;
-      p.keyLux = 0.2126f * a.sunIlluminance.r + 0.7152f * a.sunIlluminance.g + 0.0722f * a.sunIlluminance.b;
-      const CloudsRdr2::Output out = clouds_.look008
-        ? clouds008_->prepare(cmd,frameIndex_,camera_,{size_.width,size_.height},p,time,cloudNoiseBaseSampled_,cloudNoiseDetailSampled_)
-        : cloudsRdr2_->prepare(cmd,frameIndex_,camera_,{size_.width,size_.height},p,time,cloudNoiseBaseSampled_,cloudNoiseDetailSampled_);
-      a.cloudsRdr2 = out.record;
-      a.volMarch = out.colour;
-      a.volMarchSize = out.size;
-      a.volNoiseBase = cloudNoiseBaseSampled_;
-      a.volNoiseDetail = cloudNoiseDetailSampled_;
-      a.volSampler = materialSamplerIndex_;
-      a.volBase = clouds_.base;
-      a.volTop = clouds_.anvilTop;
-      f.cloudFlags = 1u | 4u | 8u | (clouds_.look008?32u:0u) | (out.shadowMap != kNoIndex ? 2u : 0u);
-      a.cloudShadowMap = out.shadowMap;
-      a.cloudShadowRect = p.shadowRect;
-      cloudMarchThisFrame_ = false;
-      cloudShadowThisFrame_ = false;
-      cloudsRdr2ThisFrame_ = true;
-    } else {
-      if(cloudsRdr2_)cloudsRdr2_->invalidate();
-      if(clouds008_)clouds008_->invalidate();
-    }
-    if(clouds_.enabled && !clouds_.rdr2 && clouds_.volumetric && clouds_.look006) {
+    if(clouds_.enabled && clouds_.volumetric && clouds_.look006) {
       if(!clouds006_)clouds006_=std::make_unique<Clouds006>(context_,bindless_);
       const Clouds006::Weather weather{{clouds_.base,clouds_.top-clouds_.base,clouds_.coverage,clouds_.kind},
         {clouds_.middleCoverage,clouds_.highCoverage,clouds_.growth,clouds_.rain},clouds_.wind};
       const auto output=clouds006_->prepare(cmd,frameIndex_,camera_,{size_.width,size_.height},volumetrics_->quality(),weather,time);
-      a.cloudsRdr2=output.record;  /* byte 512: look 006 record when 006 runs */ a.volMarch=output.colour;a.volMarchSize=output.size;f.cloudFlags|=16u;  // look 006 (8 = the RDR2 clouds)
+      a.cloudsRdr2=output.record;  /* byte 512: the old look 006's record when it runs */ a.volMarch=output.colour;a.volMarchSize=output.size;f.cloudFlags|=16u;
     } else if(clouds006_)clouds006_->invalidate();
+    if(clouds_.enabled && clouds_.volumetric && clouds_.savedLook==7 && !clouds_.look006) {
+      if(!clouds007_)clouds007_=std::make_unique<Clouds007>(context_,bindless_);
+      const Clouds007::Weather weather{clouds_.base,clouds_.top-clouds_.base,clouds_.coverage,clouds_.gray,clouds_.scale,clouds_.kind,clouds_.wind};
+      const auto output=clouds007_->prepare(cmd,frameIndex_,camera_,{size_.width,size_.height},weather,time);
+      a.cloudsRdr2=output.record; a.volMarch=output.colour; a.volMarchSize=output.size; f.cloudFlags|=32u;
+    } else if(clouds007_)clouds007_->invalidate();
     vkCmdUpdateBuffer(cmd, frame.atmosphereFrame.buffer, 0, sizeof(a), &a);
     f.atmosphere = bufferAddress(context_, frame.atmosphereFrame);
   }
@@ -1608,6 +1829,60 @@ void Renderer::writeFrame(Frame& frame, VkCommandBuffer cmd, float time) {
     alignas(16) std::array<std::byte, kMaxFogLookFrameBytes> record{};
     look.write(in, record.data());
     vkCmdUpdateBuffer(cmd, frame.cloudFrame.buffer, 0, look.frameBytes, record.data());
+    // The mist's own light (the user, 2026-12-08: "são todas escuras quase inexistentes, eram fofas claras", "eu quero de
+    // volta"). Every saved look paints itself with the frame's sun and hemisphere, and was approved under the first light
+    // (Lighting's defaults). The "real" light hands the hemisphere as 0 (the sky gives the ambient) and a sunless room hands
+    // the sun as 0 too, so every look drew unlit: a dark veil, the same whichever look was chosen. The bank's passes read
+    // this copy of the frame, carrying the light the looks were saved under; no saved look's file changes.
+    //
+    // Never brighter than the map itself (the user's picture of 2026-12-08 10:32 PM, a Misty Cave map: the mist a flat
+    // opaque grey over the board and every unit): the saved light is a full day's, so it is held to the hour's level,
+    // litCap / 1.2 (litCap: 1.2 by day, 0.25-0.35 on a moonlit night), and a room with no sun and no hemisphere at all
+    // (a cave, a dungeon: only its lighting objects and the spells light it) keeps the frame as it is, as before.
+    MeshFrame bankFrame = f;
+    const bool sunless = f.sunIntensity <= 0.0f && f.ambientIntensity <= 0.0f;
+    if (underSky_.enabled && underSky_.mist) {
+      // The Underworld's maps: the mist takes the cycle's colour and its own (low) light, whatever the frame's lights are.
+      const Lighting saved{};
+      bankFrame.sunColor = underSky_.mistColor;
+      bankFrame.sunIntensity = saved.sunIntensity * underSky_.mistLight;
+      bankFrame.skyColor = underSky_.mistColor;
+      bankFrame.groundColor = underSky_.mistColor;
+      bankFrame.ambientIntensity = saved.ambientIntensity * underSky_.mistLight;
+      bankFrame.sunDirection = glm::normalize(underSky_.lightDirection);
+    } else if (cryptLight_.roofSun) {
+      // Luz da cripta 002: the sun in this frame is only what the roof's holes let in; the mist over the dark room stays unlit, as
+      // it was before the look (never the saved looks' daylight).
+      bankFrame.sunIntensity = 0.0f;
+    } else if (!sunless) {
+      const Lighting saved{};
+      const float level = lighting_.physicalSky ? std::clamp(f.litCap / 1.2f, 0.0f, 1.0f) : 1.0f;
+      bankFrame.sunColor = saved.sunColor;
+      bankFrame.sunIntensity = saved.sunIntensity * saved.exposure * level;
+      bankFrame.skyColor = saved.skyColor;
+      bankFrame.groundColor = saved.groundColor;
+      bankFrame.ambientIntensity = saved.ambientIntensity * saved.exposure * level;
+      if (f.sunIntensity <= 0.0f) bankFrame.sunDirection = glm::normalize(saved.sunDirection);
+    }
+    vkCmdUpdateBuffer(cmd, frame.bankFrame.buffer, 0, sizeof(bankFrame), &bankFrame);
+  }
+  // Céu do Submundo (undersky001.hlsl): its record for this frame.
+  underSkyThisFrame_ = underSky_.enabled && debugView_ == 0;
+  if (underSkyThisFrame_) {
+    UnderSkyGpu u{};
+    u.inverseViewProjection = glm::inverse(camera_.viewProjection());
+    std::memcpy(u.p, underSky_.p.data(), sizeof(u.p));
+    u.visibility = visibilityIndex_, u.color = sceneColorStorageIndex_, u.depth = depthIndex_, u.quality = underSky_.quality;
+    vkCmdUpdateBuffer(cmd, frame.underFrame.buffer, 0, sizeof(u), &u);
+  }
+  // Luz da cripta (crypt001.hlsl): its record for this frame.
+  cryptLightThisFrame_ = cryptLight_.enabled && debugView_ == 0;
+  if (cryptLightThisFrame_) {
+    CryptGpu u{};
+    u.inverseViewProjection = glm::inverse(camera_.viewProjection());
+    std::memcpy(u.p, cryptLight_.p.data(), sizeof(u.p));
+    u.visibility = visibilityIndex_, u.color = sceneColorStorageIndex_, u.depth = depthIndex_, u.quality = cryptLight_.quality;
+    vkCmdUpdateBuffer(cmd, frame.cryptFrame.buffer, 0, sizeof(u), &u);
   }
   if (shadowsThisFrame_ && meshView_) vkCmdUpdateBuffer(cmd, frame.shadowFrame.buffer, 0, sizeof(MeshFrame), shadowFrameStorage_.data());
   vkCmdFillBuffer(cmd, meshWork_.buffer, 0, kWorkHeaderBytes, 0);
@@ -1736,10 +2011,34 @@ void Renderer::recordMeshes(Frame& frame, VkCommandBuffer cmd) {
                                 backgroundMode_, backdropPlane_.y, backdropFitA_, backdropFitB_,
                                 backdropPlane_.texture, backdropPlane_.tile, backdropPlane_.far, backdropPlane_.from,
                                 backdropPlane_.ceilingTexture, backdropPlane_.ceilingHeight, backdropPlane_.ceilingTile,
-                                backdropPlane_.roomCentreX, backdropPlane_.roomCentreZ, backdropPlane_.roomRadius, backdropPlane_.roomEye};
+                                backdropPlane_.roomCentreX, backdropPlane_.roomCentreZ, backdropPlane_.roomRadius, backdropPlane_.roomEye,
+                                backdropPlane_.boardKeep, backdropPlane_.boardHalfZ};
   vkCmdPushConstants(cmd, bindless_.pipelineLayout(), kPushStages, 0, sizeof(resolvePush), &resolvePush);
   vkCmdDispatch(cmd, (size_.width + 7) / 8, (size_.height + 7) / 8, 1);
   gpuTimer_.end(cmd, scope);
+  // Céu do Submundo: its vault, lights and creatures over the background's pixels, before the ground, the cards and the effects.
+  if (underSkyThisFrame_) {
+    scope = gpuTimer_.begin(cmd, "undersky");
+    memoryBarrier(cmd, VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT, VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
+                  VK_ACCESS_2_SHADER_STORAGE_READ_BIT | VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT);
+    const VolumePush underPush{frameAddress, bufferAddress(context_, frame.underFrame)};
+    vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, underSkyPipeline_);
+    vkCmdPushConstants(cmd, bindless_.pipelineLayout(), kPushStages, 0, sizeof(underPush), &underPush);
+    vkCmdDispatch(cmd, (size_.width + 7) / 8, (size_.height + 7) / 8, 1);
+    gpuTimer_.end(cmd, scope);
+  }
+  // Luz da cripta: the scenery's painted bright points take the hour's light, over the background's pixels, before the ground, the
+  // cards and the effects.
+  if (cryptLightThisFrame_) {
+    scope = gpuTimer_.begin(cmd, "crypt paint");
+    memoryBarrier(cmd, VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT, VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
+                  VK_ACCESS_2_SHADER_STORAGE_READ_BIT | VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT);
+    const VolumePush cryptPush{frameAddress, bufferAddress(context_, frame.cryptFrame)};
+    vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, cryptPaintPipeline_);
+    vkCmdPushConstants(cmd, bindless_.pipelineLayout(), kPushStages, 0, sizeof(cryptPush), &cryptPush);
+    vkCmdDispatch(cmd, (size_.width + 7) / 8, (size_.height + 7) / 8, 1);
+    gpuTimer_.end(cmd, scope);
+  }
 }
 
 void Renderer::recordVisibilityPass(VkCommandBuffer cmd, VkDeviceAddress frameAddress, uint32_t pass) {
@@ -1874,6 +2173,8 @@ void Renderer::record(Frame& frame, float time, VkImage swapImage, const Buffer*
     for (size_t i = 0; i < vfxDraws_.size(); ++i) {
       draws[i] = vfxDraws_[i].gpu;
       if (draws[i].material == static_cast<uint32_t>(VfxMaterial::ArcaneSurface)) draws[i].texture = arcaneKitIndex_;  // the kit of grey textures
+      if (draws[i].material == static_cast<uint32_t>(VfxMaterial::Leaf))  // the leaf's colour + alpha, its normal + translucency
+        draws[i].texture = leafAlbedoIndex_, draws[i].pad[0] = leafDetailIndex_;
       draws[i].flags = (draws[i].flags & ~1u) | (vfxDraws_[i].blend == VfxBlend::Additive ? 1u : 0u);
     }
   }
@@ -2007,7 +2308,7 @@ void Renderer::record(Frame& frame, float time, VkImage swapImage, const Buffer*
     // The three key-light directions of the bake nearest the key light, weighted by their closeness.
     ProbePush push{bufferAddress(context_, frame.meshFrame), bufferAddress(context_, probeBake_), bufferAddress(context_, probeOutput_),
                    bufferAddress(context_, frame.probeRead), {0, 0, 0}, probeCount_, {0.0f, 0.0f, 0.0f}, probeFireScale_,
-                   probeClosedOffset_, std::clamp(probeOpenness_, 0.0f, 1.0f), 0u};
+                   probeClosedOffset_, std::clamp(probeOpenness_, 0.0f, 1.0f), std::max(probeSkyScale_, 0.0f)};
     const std::vector<glm::vec3>& dirs = probes_->keyDirections;
     const glm::vec3 key = glm::normalize(lighting_.sunDirection);
     std::array<std::pair<float, uint32_t>, 3> best{{{-2.0f, 0}, {-2.0f, 0}, {-2.0f, 0}}};
@@ -2036,8 +2337,8 @@ void Renderer::record(Frame& frame, float time, VkImage swapImage, const Buffer*
     gpuTimer_.end(cmd, scope);
   }
   // --- Nuvens volumétricas (cloudsvol.hlsl): the noise volumes once, then the layer marched at half resolution ----------------
-  if (hasScene_ && atmoThisFrame_ && (cloudMarchThisFrame_ || cloudsRdr2ThisFrame_)) {
-    const uint32_t scope = gpuTimer_.begin(cmd, cloudsRdr2ThisFrame_ ? "cloud noise" : clouds_.look006 ? "cloud 006 noise setup" : "clouds");
+  if (hasScene_ && atmoThisFrame_ && cloudMarchThisFrame_) {
+    const uint32_t scope = gpuTimer_.begin(cmd, clouds_.look006 ? "cloud 006 noise setup" : "clouds");
     const VkDeviceAddress frameAddress = bufferAddress(context_, frame.meshFrame);
     if (!cloudNoiseReady_) {
       cloudNoiseReady_ = true;
@@ -2056,13 +2357,13 @@ void Renderer::record(Frame& frame, float time, VkImage swapImage, const Buffer*
       memoryBarrier(cmd, VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT,
                     VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_SHADER_SAMPLED_READ_BIT);
     }
-    if(cloudMarchThisFrame_ && !clouds_.look006) {
+    if(cloudMarchThisFrame_ && !clouds_.look006 && clouds_.savedLook!=7) {
     // Last frame's sky may still read the march.
     transition(cmd, cloudMarch_.image, cloudMarch_.aspect,
                {VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_GENERAL, VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
                 VK_ACCESS_2_NONE, VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT});
     VkPipeline marchPipeline=cloudMarchPipeline_;
-    if(clouds_.savedLook>=1 && clouds_.savedLook<=5){
+    if(clouds_.savedLook>=1 && clouds_.savedLook<=7){
       const auto i=static_cast<size_t>(clouds_.savedLook-1);
       if(!savedCloudMarch_[i])savedCloudMarch_[i]=createComputePipeline(context_,bindless_.pipelineLayout(),std::format("cloud_legacy{:03}.CSMarch",clouds_.savedLook));
       marchPipeline=savedCloudMarch_[i];
@@ -2079,13 +2380,10 @@ void Renderer::record(Frame& frame, float time, VkImage swapImage, const Buffer*
   }
   if(hasScene_ && atmoThisFrame_ && cloudMarchThisFrame_ && clouds_.look006 && clouds006_)
     clouds006_->record(cmd,bufferAddress(context_,frame.meshFrame),gpuTimer_);
-  // --- Nuvens RDR2 (clouds_rdr2.hlsl): weather map, march, temporal resolve, the shadow map over the board ---------------------
-  if(hasScene_ && atmoThisFrame_ && cloudsRdr2ThisFrame_) {
-    if(clouds_.look008 && clouds008_)clouds008_->record(cmd,bufferAddress(context_,frame.meshFrame),gpuTimer_);
-    else if(cloudsRdr2_)cloudsRdr2_->record(cmd,bufferAddress(context_,frame.meshFrame),gpuTimer_);
-  }
+  if(hasScene_ && atmoThisFrame_ && cloudMarchThisFrame_ && !clouds_.look006 && clouds_.savedLook==7 && clouds007_)
+    clouds007_->record(cmd,bufferAddress(context_,frame.meshFrame),gpuTimer_);
   // --- The cloud shadow map over the board (clouds.hlsli): the sun through the low sheet, once a frame ----------------------
-  if (hasScene_ && atmoThisFrame_ && cloudShadowThisFrame_ && !clouds_.look006) {
+  if (hasScene_ && atmoThisFrame_ && cloudShadowThisFrame_ && !clouds_.look006 && clouds_.savedLook!=7) {
     const uint32_t scope = gpuTimer_.begin(cmd, "cloud shadow");
     if (!cloudShadowReady_) {
       cloudShadowReady_ = true;
@@ -2096,7 +2394,7 @@ void Renderer::record(Frame& frame, float time, VkImage swapImage, const Buffer*
     memoryBarrier(cmd, VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_SHADER_SAMPLED_READ_BIT,
                   VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT);
     VkPipeline shadowPipeline=cloudShadowPipeline_;
-    if(clouds_.savedLook>=1 && clouds_.savedLook<=5){
+    if(clouds_.savedLook>=1 && clouds_.savedLook<=7){
       const auto i=static_cast<size_t>(clouds_.savedLook-1);
       if(!savedCloudShadow_[i])savedCloudShadow_[i]=createComputePipeline(context_,bindless_.pipelineLayout(),std::format("cloud_legacy{:03}_sky.CSCloudShadow",clouds_.savedLook));
       shadowPipeline=savedCloudShadow_[i];
@@ -2126,17 +2424,12 @@ void Renderer::record(Frame& frame, float time, VkImage swapImage, const Buffer*
     for (uint32_t level = 0; level < kSkyReflectLevels; ++level) {
       const uint32_t width = std::max(1u, kSkyReflectSize.width >> level), height = std::max(1u, kSkyReflectSize.height >> level);
       VkPipeline reflectBase=skyReflectBasePipeline_;
-      if(clouds_.look008){
-        if(!cloud008ReflectPipeline_)cloud008ReflectPipeline_=createComputePipeline(context_,bindless_.pipelineLayout(),"skyreflect008.CSBase");
-        if(!cloud008ReflectFilterPipeline_)cloud008ReflectFilterPipeline_=createComputePipeline(context_,bindless_.pipelineLayout(),"skyreflect008.CSFilter");
-        reflectBase=cloud008ReflectPipeline_;
-      }
-      if(clouds_.savedLook>=1 && clouds_.savedLook<=5){
+      if(clouds_.savedLook>=1 && clouds_.savedLook<=7){
         const auto i=static_cast<size_t>(clouds_.savedLook-1);
         if(!savedCloudReflection_[i])savedCloudReflection_[i]=createComputePipeline(context_,bindless_.pipelineLayout(),std::format("cloud_legacy{:03}_sky.CSBase",clouds_.savedLook));
         reflectBase=savedCloudReflection_[i];
       }
-      vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, level == 0 ? reflectBase : clouds_.look008?cloud008ReflectFilterPipeline_:skyReflectFilterPipeline_);
+      vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, level == 0 ? reflectBase : skyReflectFilterPipeline_);
       const SkyReflectPush push{bufferAddress(context_, frame.meshFrame), skyReflectLevelIndices_[level], level, width, height};
       vkCmdPushConstants(cmd, bindless_.pipelineLayout(), kPushStages, 0, sizeof(push), &push);
       vkCmdDispatch(cmd, (width + 7) / 8, (height + 7) / 8, 1);
@@ -2303,19 +2596,33 @@ void Renderer::record(Frame& frame, float time, VkImage swapImage, const Buffer*
                {VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
                 VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT, VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
                 VK_ACCESS_2_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT});
-  } else if (hasScene_ && (atmoThisFrame_ || background_ != kNoTextureIndex)) {
+  } else if (hasScene_ && (atmoThisFrame_ || (background_ != kNoTextureIndex && background_ != kBlackBackground))) {
     // --- No 3D meshes, so no resolve: the sky alone, then the ground and cards over it -------------------------
+    // CSResolve uses the same backgroundAt() as CSSky for an empty visibility pixel. Clear the
+    // visibility image and use the pipeline already built at startup; the huge CSSky variant
+    // otherwise blocks the AMD driver during the first loading screen.
+    transition(cmd, visibility_.image, visibility_.aspect,
+               {VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_PIPELINE_STAGE_2_NONE, VK_ACCESS_2_NONE,
+                VK_PIPELINE_STAGE_2_TRANSFER_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT});
+    VkClearColorValue emptyVisibility{};
+    emptyVisibility.uint32[0] = 0xFFFFFFFFu;
+    const VkImageSubresourceRange visibilityRange{VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
+    vkCmdClearColorImage(cmd, visibility_.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &emptyVisibility, 1, &visibilityRange);
+    transition(cmd, visibility_.image, visibility_.aspect,
+               {VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_GENERAL, VK_PIPELINE_STAGE_2_TRANSFER_BIT,
+                VK_ACCESS_2_TRANSFER_WRITE_BIT, VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_SHADER_STORAGE_READ_BIT});
     // The previous frame may still be sampling scene colour in its tonemap pass.
     transition(cmd, sceneColor_.image, sceneColor_.aspect,
                {VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_GENERAL, VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT, VK_ACCESS_2_NONE,
                 VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT});
     const uint32_t skyScope = gpuTimer_.begin(cmd, "sky");
-    vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, panoramaShader_ ? panoramaSkyPipeline_ : skyPipeline_);
+    vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, panoramaShader_ ? panoramaResolvePipeline_ : resolvePipeline_);
     const ResolvePush skyPush{bufferAddress(context_, frame.meshFrame), visibilityIndex_, sceneColorStorageIndex_, kClearColor, background_,
                               backgroundMode_, backdropPlane_.y, backdropFitA_, backdropFitB_,
                                 backdropPlane_.texture, backdropPlane_.tile, backdropPlane_.far, backdropPlane_.from,
                                 backdropPlane_.ceilingTexture, backdropPlane_.ceilingHeight, backdropPlane_.ceilingTile,
-                                backdropPlane_.roomCentreX, backdropPlane_.roomCentreZ, backdropPlane_.roomRadius, backdropPlane_.roomEye};
+                                backdropPlane_.roomCentreX, backdropPlane_.roomCentreZ, backdropPlane_.roomRadius, backdropPlane_.roomEye,
+                                backdropPlane_.boardKeep, backdropPlane_.boardHalfZ};
     vkCmdPushConstants(cmd, bindless_.pipelineLayout(), kPushStages, 0, sizeof(skyPush), &skyPush);
     vkCmdDispatch(cmd, (size_.width + 7) / 8, (size_.height + 7) / 8, 1);
     gpuTimer_.end(cmd, skyScope);
@@ -2347,7 +2654,8 @@ void Renderer::record(Frame& frame, float time, VkImage swapImage, const Buffer*
   VkRenderingAttachmentInfo color{VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO};
   color.imageView = sceneColor_.view;
   color.imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
-  const bool skyAlone = !meshes && hasScene_ && (atmoThisFrame_ || background_ != kNoTextureIndex);
+  const bool skyAlone = !meshes && hasScene_ &&
+                        (atmoThisFrame_ || (background_ != kNoTextureIndex && background_ != kBlackBackground));
   color.loadOp = meshes || skyAlone ? VK_ATTACHMENT_LOAD_OP_LOAD : VK_ATTACHMENT_LOAD_OP_CLEAR;  // keep the resolved 3D / sky
   color.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
   const glm::vec4 background = fogOn_ ? kNeverSeenColor : kClearColor;
@@ -2370,6 +2678,7 @@ void Renderer::record(Frame& frame, float time, VkImage swapImage, const Buffer*
   // Spell effects this frame: they draw over every unit's card (the units' depth is written after them, below).
   const bool effects = hasScene_ && (!effects_.empty() || !vfxDraws_.empty() || !frontCards_.empty());
   bool solidDrawn = false;  // the effects' opaque models went with the cards (else the effects pass draws them, depth read-only)
+  std::vector<bool> vfxDrawn(vfxDraws_.size(), false);
   if (hasScene_) {
     const glm::mat4 viewProjection = camera_.viewProjection();
     if (terrain_) {
@@ -2493,9 +2802,16 @@ void Renderer::record(Frame& frame, float time, VkImage swapImage, const Buffer*
       auto groundKey = [&](glm::vec3 p) {
         return glm::dot(glm::vec2(p.x - camera_.position.x, p.z - camera_.position.z), viewDir);
       };
-      auto findCardSplit = [&](glm::vec3 cardAt) -> uint32_t {
+      auto effectPos = [](const VfxDraw& d) -> glm::vec3 {
+        if (glm::dot(d.cardAt, d.cardAt) > 1e-4f) return d.cardAt;
+        if (glm::dot(d.gpu.sightAt, d.gpu.sightAt) > 1e-4f) return d.gpu.sightAt;
+        const glm::vec3 modelPos = glm::vec3(d.gpu.model[3]);
+        if (glm::dot(modelPos, modelPos) > 1e-4f) return modelPos;
+        return glm::vec3(0.0f);
+      };
+      auto findCardSplit = [&](glm::vec3 cardAt, bool behind) -> uint32_t {
         int bestIdx = -1;
-        float bestDistSq = 2.5f * 2.5f;
+        float bestDistSq = 2.0f * 2.0f;
         for (uint32_t i = 0; i < sprites_.size(); ++i) {
           if ((sprites_[i].flags & kSpriteFront) == 0) continue;
           const float dx = sprites_[i].origin.x - cardAt.x;
@@ -2506,17 +2822,25 @@ void Renderer::record(Frame& frame, float time, VkImage swapImage, const Buffer*
             bestIdx = static_cast<int>(i);
           }
         }
-        if (bestIdx >= 0) return static_cast<uint32_t>(bestIdx);
+        if (bestIdx >= 0) {
+          return behind ? static_cast<uint32_t>(bestIdx) : static_cast<uint32_t>(bestIdx + 1);
+        }
         const float targetKey = groundKey(cardAt);
         for (uint32_t i = 0; i < sprites_.size(); ++i) {
           if (groundKey(sprites_[i].origin) <= targetKey) return i;
         }
         return static_cast<uint32_t>(sprites_.size());
       };
-      std::vector<std::pair<uint32_t, uint32_t>> behind;
-      for (uint32_t i = 0; i < vfxDraws_.size(); ++i)
-        if (vfxDraws_[i].behindCard) behind.push_back({findCardSplit(vfxDraws_[i].cardAt), i});
-      std::stable_sort(behind.begin(), behind.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
+      std::vector<std::pair<uint32_t, uint32_t>> cardVfx;
+      for (uint32_t i = 0; i < vfxDraws_.size(); ++i) {
+        const VfxDraw& d = vfxDraws_[i];
+        if (d.underCards) continue;
+        const glm::vec3 pos = effectPos(d);
+        if (glm::dot(pos, pos) < 1e-4f && !d.behindCard) continue;
+        cardVfx.push_back({findCardSplit(pos, d.behindCard), i});
+        vfxDrawn[i] = true;
+      }
+      std::stable_sort(cardVfx.begin(), cardVfx.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
       auto drawCards = [&](uint32_t from, uint32_t to) {
         if (to <= from) return;
         vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, cardPipeline());
@@ -2524,19 +2848,24 @@ void Renderer::record(Frame& frame, float time, VkImage swapImage, const Buffer*
         part.instances += static_cast<VkDeviceAddress>(from) * sizeof(SpriteInstance);
         vkCmdPushConstants(cmd, bindless_.pipelineLayout(), kPushStages, 0, sizeof(part), &part);
         vkCmdDraw(cmd, 6, to - from, 0, 0);
+        if (roofClip_.w > 0.003f) {  // the units' silhouettes over the scenery that covers them
+          vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, cardSilhouettePipeline());
+          vkCmdDraw(cmd, 6, to - from, 0, 0);
+        }
       };
       uint32_t from = 0;
-      for (size_t g = 0; g < behind.size();) {
-        const uint32_t split = behind[g].first;
+      for (size_t g = 0; g < cardVfx.size();) {
+        const uint32_t split = cardVfx[g].first;
         drawCards(from, split);
         from = split;
         VkPipeline bound = VK_NULL_HANDLE;
-        for (; g < behind.size() && behind[g].first == split; ++g) {
-          const VfxDraw& d = vfxDraws_[behind[g].second];
+        for (; g < cardVfx.size() && cardVfx[g].first == split; ++g) {
+          const uint32_t idx = cardVfx[g].second;
+          const VfxDraw& d = vfxDraws_[idx];
           const VkPipeline pipeline = d.solid ? vfxSolidPipeline_ : vfxPipelines_[d.depthTest ? 1 : 0];
           if (pipeline != bound) vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, bound = pipeline);
           const VfxPush push{bufferAddress(context_, frame.vfxVertices), bufferAddress(context_, frame.vfxInstances), bufferAddress(context_, frame.vfxDraws),
-                             bufferAddress(context_, frame.meshFrame), behind[g].second, effectBrightness_, spriteSamplerIndex_, vfxScreenIndices()};
+                             bufferAddress(context_, frame.meshFrame), idx, effectBrightness_, spriteSamplerIndex_, vfxScreenIndices()};
           vkCmdPushConstants(cmd, bindless_.pipelineLayout(), kPushStages, 0, sizeof(push), &push);
           vkCmdDraw(cmd, d.gpu.vertexCount, d.gpu.firstInstance == 0xFFFFFFFFu ? 1u : d.instances, 0, 0);
         }
@@ -2548,7 +2877,7 @@ void Renderer::record(Frame& frame, float time, VkImage swapImage, const Buffer*
         VkPipeline bound = VK_NULL_HANDLE;
         for (uint32_t i = 0; i < vfxDraws_.size(); ++i) {
           const VfxDraw& d = vfxDraws_[i];
-          if (!d.solid || d.behindCard || d.underCards) continue;
+          if (!d.solid || d.behindCard || d.underCards || (i < vfxDrawn.size() && vfxDrawn[i])) continue;
           if (bound != vfxSolidPipeline_) vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, bound = vfxSolidPipeline_);
           const VfxPush push{bufferAddress(context_, frame.vfxVertices), bufferAddress(context_, frame.vfxInstances), bufferAddress(context_, frame.vfxDraws),
                              bufferAddress(context_, frame.meshFrame), i, effectBrightness_, spriteSamplerIndex_, vfxScreenIndices()};
@@ -2577,6 +2906,7 @@ void Renderer::record(Frame& frame, float time, VkImage swapImage, const Buffer*
 
   // --- Spell effects: over the finished surfaces, depth read-only (tested and sampled for the soft fade) -----------
   // The units' cards are not in the depth yet: every effect draws over the characters (the user, 2026-10-18).
+  bool weatherAfterCards = false;  // the weather's fall, drawn after the units' depth (below)
   if (effects) {
     const uint32_t effectScope = gpuTimer_.begin(cmd, "effects");
     transition(cmd, depth_.image, depth_.aspect,
@@ -2613,11 +2943,20 @@ void Renderer::record(Frame& frame, float time, VkImage swapImage, const Buffer*
       vkCmdDraw(cmd, 6, static_cast<uint32_t>(effects_.size()), 0, 0);
     }
     // Ember's ported effects, in the order the effects gave them (three's render order).
+    // The weather's fall (rain, snow, ash, leaves) is no spell over a character: it is drawn after the units' depth, so a drop
+    // behind a unit is hidden by its card (the user, 2026-12-07: "chuva ... com as gotas de trás desenhando em frente aos cards").
+    // (the falling leaves, render/LeafFall.h, are weather too)
+    auto isWeather = [](const VfxDraw& d) {
+      return d.gpu.material == static_cast<uint32_t>(VfxMaterial::Weather) || d.gpu.material == static_cast<uint32_t>(VfxMaterial::Leaf);
+    };
+    for (const VfxDraw& d : vfxDraws_)
+      if (!sprites_.empty() && isWeather(d)) weatherAfterCards = true;
     VkPipeline bound = VK_NULL_HANDLE;
     for (uint32_t i = 0; i < vfxDraws_.size(); ++i) {
       const VfxDraw& d = vfxDraws_[i];
       // drawn with the ground / among the cards (with no card on the map there is no cards' pass: what stands among them is drawn here)
-      if (d.underCards || (d.behindCard && !sprites_.empty()) || (d.solid && solidDrawn)) continue;
+      if (d.underCards || (i < vfxDrawn.size() && vfxDrawn[i]) || (d.behindCard && !sprites_.empty()) || (d.solid && solidDrawn)) continue;
+      if (weatherAfterCards && isWeather(d)) continue;  // (after the units' depth, below)
       const VkPipeline pipeline = vfxPipelines_[d.depthTest ? 1 : 0];
       if (pipeline != bound) vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, bound = pipeline);
       const VfxPush push{bufferAddress(context_, frame.vfxVertices), bufferAddress(context_, frame.vfxInstances), bufferAddress(context_, frame.vfxDraws),
@@ -2654,15 +2993,45 @@ void Renderer::record(Frame& frame, float time, VkImage swapImage, const Buffer*
       vkCmdPushConstants(cmd, bindless_.pipelineLayout(), kPushStages, 0, sizeof(unitDepth), &unitDepth);
       vkCmdDraw(cmd, 6, static_cast<uint32_t>(sprites_.size()), 0, 0);
       vkCmdEndRendering(cmd);
+      if (weatherAfterCards) {  // the fall, tested against the units' depth too (read-only again: the drops never write it)
+        transition(cmd, depth_.image, depth_.aspect,
+                   {VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL, VK_IMAGE_LAYOUT_DEPTH_READ_ONLY_OPTIMAL,
+                    VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT,
+                    VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
+                    VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT,
+                    VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_READ_BIT | VK_ACCESS_2_SHADER_SAMPLED_READ_BIT});
+        fxDepth.imageLayout = VK_IMAGE_LAYOUT_DEPTH_READ_ONLY_OPTIMAL;
+        fxDepth.storeOp = VK_ATTACHMENT_STORE_OP_NONE;
+        vkCmdBeginRendering(cmd, &fxPass);
+        setViewport(cmd, size_);
+        VkPipeline weatherBound = VK_NULL_HANDLE;
+        for (uint32_t i = 0; i < vfxDraws_.size(); ++i) {
+          const VfxDraw& d = vfxDraws_[i];
+          if (!isWeather(d) || d.underCards || (i < vfxDrawn.size() && vfxDrawn[i])) continue;
+          const VkPipeline pipeline = vfxPipelines_[d.depthTest ? 1 : 0];
+          if (pipeline != weatherBound) vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, weatherBound = pipeline);
+          const VfxPush push{bufferAddress(context_, frame.vfxVertices), bufferAddress(context_, frame.vfxInstances), bufferAddress(context_, frame.vfxDraws),
+                             bufferAddress(context_, frame.meshFrame), i, effectBrightness_, spriteSamplerIndex_, vfxScreenIndices()};
+          vkCmdPushConstants(cmd, bindless_.pipelineLayout(), kPushStages, 0, sizeof(push), &push);
+          vkCmdDraw(cmd, d.gpu.vertexCount, d.gpu.firstInstance == 0xFFFFFFFFu ? 1u : d.instances, 0, 0);
+        }
+        vkCmdEndRendering(cmd);
+      }
     }
     gpuTimer_.end(cmd, effectScope);
   }
-  const bool depthReadOnly = effects && sprites_.empty();  // the depth's layout after the effects
+  const bool depthReadOnly = effects && (sprites_.empty() || weatherAfterCards);  // the depth's layout after the effects
 
   // --- Fog bank (fog of war): marched at half resolution, composited over the finished scene ---------------
-  const bool bank = hasScene_ && bankThisFrame_;
+  // The Underworld sky's air (undersky001.CSAir: insects, spores, embers, drips, the weather's haze) goes over the finished scene
+  // just before it, with the same hand-over of the scene's colour and depth.
+  const bool bankOnly = hasScene_ && bankThisFrame_;
+  const bool underAir = hasScene_ && underSkyThisFrame_ && underSky_.air;
+  // The crypt light's air (crypt001.CSAir: the holes' beams, their dust, the rain or the snow under them): the same hand-over.
+  const bool cryptAir = hasScene_ && cryptLightThisFrame_ && cryptLight_.air;
+  const bool bank = bankOnly || underAir || cryptAir;  // the scene's colour left in GENERAL and the depth read-only, for what follows
   if (bank) {
-    const uint32_t bankScope = gpuTimer_.begin(cmd, "fog bank");
+    const uint32_t bankScope = gpuTimer_.begin(cmd, bankOnly ? "fog bank" : underAir ? "undersky air" : "crypt air");
     transition(cmd, sceneColor_.image, sceneColor_.aspect,
                {VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_IMAGE_LAYOUT_GENERAL, VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
                 VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT, VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
@@ -2671,11 +3040,20 @@ void Renderer::record(Frame& frame, float time, VkImage swapImage, const Buffer*
                {depthReadOnly ? VK_IMAGE_LAYOUT_DEPTH_READ_ONLY_OPTIMAL : VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL, VK_IMAGE_LAYOUT_DEPTH_READ_ONLY_OPTIMAL,
                 VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT,
                 VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT, VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_SHADER_SAMPLED_READ_BIT});
+    if (underAir) {
+      const VolumePush underPush{bufferAddress(context_, frame.meshFrame), bufferAddress(context_, frame.underFrame)};
+      vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, underAirPipeline_);
+      vkCmdPushConstants(cmd, bindless_.pipelineLayout(), kPushStages, 0, sizeof(underPush), &underPush);
+      vkCmdDispatch(cmd, (size_.width + 7) / 8, (size_.height + 7) / 8, 1);
+      memoryBarrier(cmd, VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT, VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
+                    VK_ACCESS_2_SHADER_STORAGE_READ_BIT | VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT);
+    }
+    if (bankOnly) {
     // Last frame's composite may still read the march result.
     transition(cmd, bankMarch_.image, bankMarch_.aspect,
                {VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_GENERAL, VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_NONE,
                 VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT});
-    const VolumePush push{bufferAddress(context_, frame.meshFrame), bufferAddress(context_, frame.cloudFrame)};
+    const VolumePush push{bufferAddress(context_, frame.bankFrame), bufferAddress(context_, frame.cloudFrame)};
     vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, bankMarchPipelines_[bankLook_]);
     vkCmdPushConstants(cmd, bindless_.pipelineLayout(), kPushStages, 0, sizeof(push), &push);
     vkCmdDispatch(cmd, ((size_.width + 1) / 2 + 7) / 8, ((size_.height + 1) / 2 + 7) / 8, 1);
@@ -2684,6 +3062,18 @@ void Renderer::record(Frame& frame, float time, VkImage swapImage, const Buffer*
     vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, bankCompositePipelines_[bankLook_]);
     vkCmdPushConstants(cmd, bindless_.pipelineLayout(), kPushStages, 0, sizeof(push), &push);
     vkCmdDispatch(cmd, (size_.width + 7) / 8, (size_.height + 7) / 8, 1);
+    }
+    // The crypt light's beams go over the fog of war's bank, never under it (the user, 2026-12-11, of the mist drawn over a beam:
+    // "a névoa não pode ficar na frente de forma alguma").
+    if (cryptAir) {
+      if (bankOnly)
+        memoryBarrier(cmd, VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT, VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
+                      VK_ACCESS_2_SHADER_STORAGE_READ_BIT | VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT);
+      const VolumePush cryptPush{bufferAddress(context_, frame.meshFrame), bufferAddress(context_, frame.cryptFrame)};
+      vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, cryptAirPipeline_);
+      vkCmdPushConstants(cmd, bindless_.pipelineLayout(), kPushStages, 0, sizeof(cryptPush), &cryptPush);
+      vkCmdDispatch(cmd, (size_.width + 7) / 8, (size_.height + 7) / 8, 1);
+    }
     gpuTimer_.end(cmd, bankScope);
   }
 
@@ -2753,12 +3143,21 @@ void Renderer::record(Frame& frame, float time, VkImage swapImage, const Buffer*
   display.layerCount = 1;
   display.colorAttachmentCount = 1;
   display.pColorAttachments = &out;
+  if (hasScene_ && dofStrength_ > 0.001f && !bank && !depthReadOnly) {
+    transition(cmd, depth_.image, depth_.aspect,
+               {VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL, VK_IMAGE_LAYOUT_DEPTH_READ_ONLY_OPTIMAL,
+                VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT,
+                VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT, VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT, VK_ACCESS_2_SHADER_SAMPLED_READ_BIT});
+  }
   const uint32_t tonemapScope = gpuTimer_.begin(cmd, "tonemap");
   vkCmdBeginRendering(cmd, &display);
   setViewport(cmd, size_);
   vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, tonemapPipeline_);
   const TonemapPush tonemapPush{sceneColorIndex_, linearClampIndex_, debugView_ != 0 ? -1.0f : 1.0f, debugView_ != 0 ? 0.0f : bloom_, bloomSampledIndex_,
-                                glareThisFrame_ ? glareSampled_ : kNoTextureIndex};
+                                glareThisFrame_ ? glareSampled_ : kNoTextureIndex,
+                                (hasScene_ && debugView_ == 0 && dofStrength_ > 0.001f) ? depthIndex_ : kNoTextureIndex,
+                                dofFocusDist_, dofStrength_, dofNearPlane_, 0u,
+                                hasScene_ ? bufferAddress(context_, frame.meshFrame) : 0ull};
   vkCmdPushConstants(cmd, bindless_.pipelineLayout(), kPushStages, 0,
                      sizeof(tonemapPush), &tonemapPush);
   vkCmdDraw(cmd, 3, 1, 0, 0);

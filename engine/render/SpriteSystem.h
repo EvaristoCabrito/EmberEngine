@@ -55,6 +55,11 @@ class SpriteSystem {
   // pinned again (the party, from map to map) is not loaded again. Alta / Leve and the full-clip pool are decided there
   // again, for this fight's pins; the pool is kept when it still fits them.
   void beginFight();
+  // The scenery comes first (the user, 2026-12-11, Farmlands: the characters took the card and no wall or crop was drawn):
+  // holdFight, right after beginFight, keeps the fight undecided until the map says what its 3D pieces still need on the GPU
+  // (setSceneReserve, MeshScene::pendingGpuBytes); that share is left out of the free memory the characters are fitted to.
+  void holdFight() { sceneHeld_ = true; }
+  void setSceneReserve(uint64_t bytes) { sceneReserve_ = bytes, sceneHeld_ = false; }
   // True once every clip's header and tail are on the GPU.
   bool ready() const { return rosterRead_ && tailsPending_ == 0 && headersPending_ == 0; }
   // How far start() has got: headers and tails on the GPU, out of two per clip (0 / 0 until the roster is read).
@@ -65,6 +70,9 @@ class SpriteSystem {
   }
 
   SpriteClipId find(std::string_view set, std::string_view clip) const;
+  // A clip's normal-map twin ("<clip>~n" in the same set, cut beside it from the art's normal map; video_sprite.py `normalMap`), or
+  // kNoSpriteClip. Known once find() has named the clip (the cooked header holds no set name).
+  SpriteClipId normalOf(SpriteClipId id) const { return id < normals_.size() ? normals_[id] : kNoSpriteClip; }
   size_t clipCount() const { return clips_.size(); }
   const SpriteClipHeader& header(SpriteClipId id) const { return clips_[id]->header; }
 
@@ -75,10 +83,25 @@ class SpriteSystem {
   // their own on top of the budget (later ones, e.g. a summon, share it). A clip with `twoVersions` (the cast in
   // content/sprite-quality.json) is held at full resolution (Alta) or as its "base" (Leve: every mip from kBaseFirstMip,
   // the same frames at half resolution, a quarter of the memory, in an image of its own).
-  void pin(std::string_view set, std::string_view clip, bool twoVersions = false);
-  // Personagens Leve (true) or Alta, asked before the headers are read; Alta that does not fit the GPU becomes Leve.
+  // `half` (implies twoVersions): this clip's own choice asks for its base (Extra baixa / Cinemática Leve of the group that draws it:
+  // Personagens, Invocações or Inimigos), whatever the others asked (the user, 2026-12-05: Invocações in Cinemática Leve halved
+  // Vespera with Personagens in Alta). A clip pinned by two groups is held full if either asks full.
+  // `cineSet` (a clip drawn in Alta): the set the Cinemática fallback draws for it (its `cinema` copy, else its Média one), empty when
+  // it has none; same clip name.
+  void pin(std::string_view set, std::string_view clip, bool twoVersions = false, bool half = false, std::string_view cineSet = {});
+  // A pinned clip let go in the middle of a fight (Garam's form he leaves; the user, 2026-12-09: "the video card must delete from the
+  // RAM his old form"): no longer held, and its full image and its base leave the GPU now (retired: freed once the frames in flight
+  // are done; a clip still on its way is left to the LRU). The same arguments as its pin(); its tail stays, as every clip's.
+  void unpin(std::string_view set, std::string_view clip, std::string_view cineSet = {});
+  // Every two-version clip as its base (true) or by its own choice, asked before the headers are read. Alta that does not fit the
+  // GPU (the user, 2026-12-07: "faz o jogo dar fallback para cinematic antes de ir para o Leve, depende de quanto limitado está o
+  // espaço"; "make it cinematica leve the fall back, its basicaly the same but properly cut"): Cinemática (each Alta clip's cine
+  // copy, every frame at ~610 px) when that fits, else Cinemática Leve (those copies at half); a clip with no copy is held whole in
+  // Cinemática and at half in Cinemática Leve, as before.
   void setLight(bool light) { lightAsked_ = light; }
   bool lightActive() const { return lightActive_; }
+  // This fight's fallback for the Alta clips: 0 none (Alta), 1 Cinemática, 2 Cinemática Leve. The drawing picks the same copies.
+  int cinemaFallback() const { return cineFallback_; }
   // Pinned clips on the GPU, out of all pinned (one that cannot be made counts as done: logged).
   std::pair<uint32_t, uint32_t> pinProgress() const;
   bool isPinned(SpriteClipId id) const { return id < clips_.size() && clips_[id]->pinned && (!fullShared_ || clips_[id]->light); }
@@ -140,7 +163,11 @@ class SpriteSystem {
     bool pinned = false;
     bool kept = false;         // pinned by the last fight: let go at this fight's decision unless pinned again
     bool twoVersions = false;  // in the cast list: Alta / Leve
+    bool halfAsked = false;    // its group asked for the base (pin's `half`)
     bool light = false;        // held as its base (decided when the pool is made; a summon's when it is pinned)
+    SpriteClipId cineAlt = kNoSpriteClip;  // pinned in Alta: the copy the Cinemática fallback pins in its place
+    std::string cineSet;
+    bool cineDrop = false;  // a normal-map twin whose fallback copy has none: let go in the fallback
     State baseState = State::Idle;
     bool baseFailed = false;  // could not be made: the clip draws its tail until its full version lands
     AssetHandle baseHandle;
@@ -167,7 +194,8 @@ class SpriteSystem {
   bool makeRoom(uint64_t bytes);
   void makeHole(const Clip& want);
   bool startUpload(Clip& clip);
-  void addPin(SpriteClipId id, std::string set, bool twoVersions);
+  void addPin(SpriteClipId id, std::string set, bool twoVersions, bool half, std::string cineSet = {});
+  bool heldLight(const Clip& c) const { return c.halfAsked || (c.twoVersions && lightActive_); }
   void updateBases();
 
   VulkanContext& context_;
@@ -181,6 +209,9 @@ class SpriteSystem {
   AssetHandle rosterHandle_;
   std::vector<std::unique_ptr<Clip>> clips_;  // stable addresses: uploads point at members
   std::unordered_map<AssetId, SpriteClipId> byAsset_;
+  // find(): each clip's normal-map twin (normalOf), and whether it was looked for already
+  mutable std::vector<SpriteClipId> normals_;
+  mutable std::vector<bool> normalsLooked_;
   uint32_t headersPending_ = 0, tailsPending_ = 0;
 
   // Full clips live in one pool allocated up front: creating an image then never asks the driver
@@ -194,6 +225,8 @@ class SpriteSystem {
   uint32_t fullMemoryType_ = 0;
   uint64_t streamingBytes_ = 0;  // the streaming budget asked for (budget_.gpuBytes adds each fight's pinned clips to it)
   bool fightPending_ = false;    // beginFight: decided at the next update() once every header is in
+  bool sceneHeld_ = false;       // holdFight: the decision waits for setSceneReserve
+  uint64_t sceneReserve_ = 0;    // the map's 3D pieces' share of the GPU, kept out of this fight's free memory
 
   uint64_t frame_ = 0;
   uint64_t residentBytes_ = 0;
@@ -205,12 +238,15 @@ class SpriteSystem {
     AssetId asset;
     std::string set;
     bool twoVersions;
+    bool half;
+    std::string cineSet;
   };
   std::vector<PendingPin> pendingPins_;  // pinned before the roster was read
   std::vector<SpriteClipId> pinned_;
   std::vector<std::string> pinnedSet_;   // each pinned clip's sprite set (one character's poses)
   uint64_t baseBytes_ = 0;
   bool lightAsked_ = false, lightActive_ = false;
+  int cineFallback_ = 0;  // cinemaFallback()
   bool fullShared_ = false;
   bool decided_ = false;  // the pool is made and each pinned clip's Alta / Leve is set: loads may start
   bool pinsLogged_ = false;

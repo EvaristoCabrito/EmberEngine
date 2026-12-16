@@ -243,6 +243,74 @@ struct HexWaypoint {
   glm::vec2 worldPos{0.0f, 0.0f};
 };
 
+// One visual heading per straight run, including a straight line rasterized as alternating
+// hex steps. Keep the heading through the last step; looking only at the remaining route
+// makes the figure turn again as it arrives. Real corners start a new run.
+// A straight line drawn on hexes uses at most two neighbouring directions, and one of them only ever one step at a time
+// (left, up-left, left, left: a line a little above the left). The run ends where a third direction comes in, or where
+// both directions repeat (two down then two right: a corner, split between the two). The user, 2026-12-04: the earlier
+// test took any step within 45 degrees of the chord as straight, so a walk down that turned right kept the 3/4 view to the
+// end ("ela precisa ajustar as direções somente de acordo com a mudança de angulo de movimento"), and a line a little
+// above the left, its first step up-left, showed the back ("andar desse lado é walk left e não de costas").
+// (2026-12-07: one heading per step was tried and refused at once, "ficou ainda pior do que antes": a straight line on hexes
+// flipped its view every step. The straight runs stay; only a lone first step is split off, below.)
+inline std::vector<glm::vec2> walkRunHeadings(const std::vector<HexWaypoint>& route) {
+  std::vector<glm::vec2> headings(route.empty() ? 0 : route.size() - 1);
+  const size_t n = headings.size();
+  std::vector<int> dirs(n, -1);
+  for (size_t k = 0; k < n; ++k) {
+    const glm::vec2 d = route[k + 1].worldPos - route[k].worldPos;
+    if (glm::length(d) < 1e-5f) continue;
+    const long sector = std::lround(std::atan2(d.y, d.x) / (3.14159265358979 / 3.0));
+    dirs[k] = static_cast<int>(((sector % 6) + 6) % 6);
+  }
+  auto adjacent = [](int a, int b) { return a >= 0 && b >= 0 && ((a - b + 6) % 6 == 1 || (b - a + 6) % 6 == 1); };
+  for (size_t first = 0; first < n;) {
+    size_t last = first + 1;  // the run: steps first .. last - 1
+    const int a = dirs[first];
+    int b = -1;
+    bool repeatA = false, repeatB = false;
+    for (size_t k = first + 1; k < n && a >= 0; ++k) {
+      const int d = dirs[k];
+      if (d != a && b < 0) {
+        if (!adjacent(a, d)) break;
+        b = d;
+      } else if (d != a && d != b) {
+        break;
+      }
+      if (d == dirs[k - 1]) (d == a ? repeatA : repeatB) = true;
+      if (repeatA && repeatB) {
+        if (k - 1 > first) last = k - 1;  // the corner sits before the second direction's first repeat
+        break;
+      }
+      last = k + 1;
+    }
+    // A run that goes one way twice or more and turns only on its very last step is a corner, not a line (the user, 2026-12-07,
+    // two pictures of Isolde: down-left, down-left, left walked the whole way as the left walk, "ela deveria andar para frente
+    // durante a rota de frente e mudar para a esquerda ... apenas quando a rota de fato mudar"): that last step is a run of its own.
+    // A turned step at the START stays in the run (2026-12-04 above: a line a little above the left, its first step up-left, is
+    // the left walk).
+    if (b >= 0 && repeatA && !repeatB && last >= first + 3 && dirs[last - 1] == b) {
+      size_t seen = 0;
+      for (size_t k = first; k < last; ++k) seen += dirs[k] == b ? 1 : 0;
+      if (seen == 1) last -= 1;
+    }
+    // A lone turned step at the START is its own run too (the user, 2026-12-07, Isolde: up-left, then left, left, ... walked her
+    // back the whole way: "ao invés de começar de costas e ajustar para left"): the route's first step that goes one way once,
+    // the rest going the other way twice or more, is walked as its own side, then the run takes over. (This replaces the
+    // 2026-12-04 rule above that kept it in the run.)
+    if (b >= 0 && repeatB && !repeatA && last >= first + 3) {
+      size_t seen = 0;
+      for (size_t k = first; k < last; ++k) seen += dirs[k] == a ? 1 : 0;
+      if (seen == 1) last = first + 1;
+    }
+    const glm::vec2 heading = route[last].worldPos - route[first].worldPos;
+    for (size_t k = first; k < last; ++k) headings[k] = heading;
+    first = last;
+  }
+  return headings;
+}
+
 // Discrete waypoint state machine consuming one hex step at a time and locking sprite facing
 // and walk animation from hex center to hex center.
 class HexStepMover {
@@ -343,8 +411,7 @@ class HexStepMover {
   float travelled() const { return travelled_; }
   size_t remainingSteps() const { return queue_.size(); }
   // The hex after the one it is walking to (null on the last step): what a walk's heading and its rounded corners look ahead to.
-  const HexWaypoint* nextQueued() const { return queue_.empty() ? nullptr : &queue_.front(); }
-  // The point `ahead` world units further along the whole route still to walk (this step, then every queued one), the route's end
+  const HexWaypoint* nextQueued() const { return queue_.empty() ? nullptr : &queue_.front(); }  // The point `ahead` world units further along the whole route still to walk (this step, then every queued one), the route's end
   // when less is left: what a camera following the walk leads to, so its lead does not fall to nothing at every hex.
   glm::vec2 pointAhead(float ahead) const {
     glm::vec2 at = worldPos_, to = targetWorldPos_;

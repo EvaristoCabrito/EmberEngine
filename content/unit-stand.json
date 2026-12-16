@@ -1,0 +1,14 @@
+{
+ "about": "How far toward the camera a unit's card stands, in world units, so its feet land on the middle of its hex (the user, 2026-12-08, Isolde: \"quantas vezes eu preciso pedir para centralizar ela no hex\", \"um por vez\"). Measured on his two pictures at two camera tilts (19.6 and 13 degrees): her front boot 0.21 and 0.20 behind the hex middle, the same depth at both tilts, so a depth step, not a height one. Her art and her foot line are right (the sole on the foot line within 0.01); this moves the whole card, every pose. Units not listed: 0.",
+ "forward": {
+  "isolde": 0.2,
+  "isoldeV1": 0.2,
+  "isoldeV3": 0.2,
+  "garamWerewolf": 0.14,
+  "emberMushroom": 0.30,
+  "apparition": 0.25,
+  "emberedWraith": 0.25,
+  "emberedVanguard": 0.18
+ },
+ "garamWerewolfWhy": "the user, 2026-12-09: \"depois precisa centrar a forma werewolf dele no hex similar ao trabalho da Isolde\": his picture (round 1, Garam's turn), the middle of his two feet ~19 px behind the hex middle on a hex 272 px deep (1.02 units from middle to edge) = 0.14; his foot line is right (the sole 0.018 off it, Isolde's 0.017). Measured on one picture: his to check"
+}

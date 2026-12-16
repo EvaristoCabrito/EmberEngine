@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstring>
+#include <functional>
 #include <string>
 
 #include "rhi/Bindless.h"
@@ -71,15 +72,31 @@ void SpriteSystem::beginFight() {
   pinnedSet_.clear();
   pendingPins_.clear();
   lightAsked_ = false;  // each fight asks again (setLight)
+  cineFallback_ = 0;    // and fits Alta again
   fullShared_ = false;
   decided_ = false;
+  sceneHeld_ = false;
+  sceneReserve_ = 0;
   fightPending_ = true;
   pinsLogged_ = false;
 }
 
 SpriteClipId SpriteSystem::find(std::string_view set, std::string_view clip) const {
   const auto it = byAsset_.find(assetId(std::string("sprites/") + std::string(set) + "/" + std::string(clip) + ".clip"));
-  return it == byAsset_.end() ? kNoSpriteClip : it->second;
+  if (it == byAsset_.end()) return kNoSpriteClip;
+  const SpriteClipId id = it->second;
+  if (normalsLooked_.size() < clips_.size()) {
+    normalsLooked_.resize(clips_.size(), false);
+    normals_.resize(clips_.size(), kNoSpriteClip);
+  }
+  if (!normalsLooked_[id]) {
+    normalsLooked_[id] = true;
+    if (clip.find('~') == std::string_view::npos) {
+      const auto n = byAsset_.find(assetId(std::string("sprites/") + std::string(set) + "/" + std::string(clip) + "~n.clip"));
+      if (n != byAsset_.end()) normals_[id] = n->second;
+    }
+  }
+  return id;
 }
 
 void SpriteSystem::request(SpriteClipId id, int32_t priority) {
@@ -95,29 +112,81 @@ void SpriteSystem::request(SpriteClipId id, int32_t priority) {
   clip.lastRequested = frame_;
 }
 
-void SpriteSystem::pin(std::string_view set, std::string_view clip, bool twoVersions) {
+void SpriteSystem::pin(std::string_view set, std::string_view clip, bool twoVersions, bool half, std::string_view cineSet) {
+  twoVersions = twoVersions || half;
+  if (cineSet == set) cineSet = {};
+  // a pose's normal-map twin is held with it (a twin the archive does not have is dropped when the roster is read, as any)
+  if (clip.find('~') == std::string_view::npos) pin(set, std::string(clip) + "~n", twoVersions, half, cineSet);
   const AssetId asset = assetId(std::string("sprites/") + std::string(set) + "/" + std::string(clip) + ".clip");
+  const std::string cine = cineSet.empty() ? std::string() : std::string(cineSet) + "/" + std::string(clip);
   if (pinned_.empty() && pendingPins_.empty()) pinsAsked_ = std::chrono::steady_clock::now();
   if (!rosterRead_) {
     const auto it = std::find_if(pendingPins_.begin(), pendingPins_.end(), [&](const PendingPin& p) { return p.asset == asset; });
-    if (it == pendingPins_.end()) pendingPins_.push_back({asset, std::string(set), twoVersions});
-    else it->twoVersions = it->twoVersions || twoVersions;
+    if (it == pendingPins_.end()) pendingPins_.push_back({asset, std::string(set), twoVersions, half, cine});
+    else {
+      it->twoVersions = it->twoVersions || twoVersions, it->half = it->half && half;  // full if either asks full
+      if (it->cineSet.empty()) it->cineSet = cine;
+    }
     return;
   }
   const auto it = byAsset_.find(asset);
-  if (it != byAsset_.end()) addPin(it->second, std::string(set), twoVersions);
+  if (it != byAsset_.end()) addPin(it->second, std::string(set), twoVersions, half, cine);
 }
 
-void SpriteSystem::addPin(SpriteClipId id, std::string set, bool twoVersions) {
+void SpriteSystem::unpin(std::string_view set, std::string_view clip, std::string_view cineSet) {
+  if (clip.find('~') == std::string_view::npos) unpin(set, std::string(clip) + "~n", cineSet);
+  const auto let = [&](std::string_view s) {
+    if (s.empty()) return;
+    const AssetId asset = assetId(std::string("sprites/") + std::string(s) + "/" + std::string(clip) + ".clip");
+    std::erase_if(pendingPins_, [&](const PendingPin& p) { return p.asset == asset; });
+    const auto it = byAsset_.find(asset);
+    if (it == byAsset_.end()) return;
+    Clip& c = *clips_[it->second];
+    if (!c.pinned) return;
+    c.pinned = false;
+    if (const auto p = std::find(pinned_.begin(), pinned_.end(), it->second); p != pinned_.end()) {
+      pinnedSet_.erase(pinnedSet_.begin() + (p - pinned_.begin()));
+      pinned_.erase(p);
+    }
+    if (c.state == State::Resident) evict(c);
+    if (c.baseState != State::Idle && c.baseState != State::Uploading) dropBase(c);
+  };
+  let(set);
+  if (cineSet != set) let(cineSet);
+}
+
+// `cine` is "<set>/<clip>" of the Cinemática fallback's copy (empty: none).
+void SpriteSystem::addPin(SpriteClipId id, std::string set, bool twoVersions, bool half, std::string cine) {
+  SpriteClipId alt = kNoSpriteClip;
+  std::string altSet;
+  if (!cine.empty()) {
+    const auto at = byAsset_.find(assetId("sprites/" + cine + ".clip"));
+    if (at != byAsset_.end() && at->second != id) alt = at->second, altSet = cine.substr(0, cine.rfind('/'));
+  }
+  // a normal-map twin whose fallback copy has none: not drawn in the fallback (the drawing looks for the copy's own twin)
+  const bool cineDrop = !cine.empty() && alt == kNoSpriteClip && cine.ends_with("~n");
+  if (decided_ && cineFallback_ > 0 && twoVersions && !half && cineDrop) return;
+  // pinned once this fight's fallback is decided (a summon, the editor's preview): the fallback's copy straight away
+  if (decided_ && cineFallback_ > 0 && twoVersions && !half && alt != kNoSpriteClip) {
+    id = alt, set = std::move(altSet), half = twoVersions = cineFallback_ == 2;
+    alt = kNoSpriteClip, altSet.clear();
+  }
   Clip& c = *clips_[id];
   if (c.pinned) {
     c.twoVersions = c.twoVersions || twoVersions;
-    if (decided_) c.light = c.twoVersions && lightActive_ && c.state != State::Resident;
+    c.halfAsked = c.halfAsked && half;  // full if either asks full
+    if (c.cineAlt == kNoSpriteClip && alt != kNoSpriteClip) c.cineAlt = alt, c.cineSet = std::move(altSet);
+    c.cineDrop = c.cineDrop && cineDrop;
+    if (decided_) c.light = heldLight(c) && c.state != State::Resident;
     return;
   }
   c.pinned = true;
   c.twoVersions = twoVersions;
-  if (decided_) c.light = twoVersions && lightActive_;  // pinned during the fight (a summon): the fight's choice
+  c.halfAsked = half;
+  c.cineAlt = alt;
+  c.cineSet = std::move(altSet);
+  c.cineDrop = cineDrop;
+  if (decided_) c.light = heldLight(c);  // pinned during the fight (a summon): its own choice, or the fight's fallback
   pinned_.push_back(id);
   pinnedSet_.push_back(std::move(set));
   pinsLogged_ = false;
@@ -324,16 +393,36 @@ void SpriteSystem::decideFight() {
   // The pinned clips (a fight's characters) are loaded whole before the fight opens and held: Alta or Leve for those
   // with two versions (the player's choice), at full resolution for everyone else. Alta that does not fit the GPU's free
   // memory (with a margin) is taken as Leve, logged.
-  uint64_t fullOne = 0, fullTwo = 0, halfTwo = 0, halfTwoGpu = 0;
-  for (const SpriteClipId id : pinned_) {
-    const Clip& c = *clips_[id];
-    if (!c.headerReady) continue;
-    (c.twoVersions ? fullTwo : fullOne) += c.header.fullBytes;
-    if (c.twoVersions) {
-      halfTwo += clipBytes(c.header, std::min(kBaseFirstMip, c.header.tailFirstMip));
-      if (c.needsBase()) halfTwoGpu += c.baseAllocBytes ? c.baseAllocBytes : c.baseMemoryBytes;
+  // A clip whose group asked for half (halfAsked) is held as its base whatever happens: counted apart (halfOwn), never in Alta's sums.
+  // Each pinned full clip counted at its real GPU footprint (the driver's padding, measured in measureClips), never its bytes on
+  // disk: the largest clip is 420 MB on disk and 589 MB on the GPU. Counted on disk, the pool came out ~40% short and the last
+  // clips to land never found room, drawn from their blurry tails all fight (the user, 2026-12-05, Kael's new idle on UNITZ 3).
+  const auto footprint = [](const Clip& c) -> uint64_t {
+    const uint64_t a = std::max<uint64_t>(1, c.memoryAlignment);
+    return c.memoryBytes ? (c.memoryBytes + a - 1) / a * a : c.header.fullBytes;
+  };
+  std::vector<uint64_t> oneSizes, twoSizes;
+  uint64_t fullOne = 0, fullTwo = 0, halfTwo = 0, halfTwoGpu = 0, halfOwn = 0, halfOwnGpu = 0;
+  const auto tally = [&] {
+    oneSizes.clear(), twoSizes.clear();
+    fullOne = fullTwo = halfTwo = halfTwoGpu = halfOwn = halfOwnGpu = 0;
+    for (const SpriteClipId id : pinned_) {
+      const Clip& c = *clips_[id];
+      if (!c.headerReady) continue;
+      if (c.halfAsked) {
+        halfOwn += clipBytes(c.header, std::min(kBaseFirstMip, c.header.tailFirstMip));
+        if (c.needsBase()) halfOwnGpu += c.baseAllocBytes ? c.baseAllocBytes : c.baseMemoryBytes;
+        continue;
+      }
+      (c.twoVersions ? fullTwo : fullOne) += footprint(c);
+      (c.twoVersions ? twoSizes : oneSizes).push_back(footprint(c));
+      if (c.twoVersions) {
+        halfTwo += clipBytes(c.header, std::min(kBaseFirstMip, c.header.tailFirstMip));
+        if (c.needsBase()) halfTwoGpu += c.baseAllocBytes ? c.baseAllocBytes : c.baseMemoryBytes;
+      }
     }
-  }
+  };
+  tally();
   const VkPhysicalDeviceMemoryProperties* props = nullptr;
   vmaGetMemoryProperties(context_.allocator, &props);
   VmaBudget budgets[VK_MAX_MEMORY_HEAPS];
@@ -342,17 +431,93 @@ void SpriteSystem::decideFight() {
   // The sprites' own pool and bases count as free: this fight keeps or remakes them.
   const uint64_t own = fullPoolBytes_ + baseBytes_;
   const uint64_t used = heap.usage > own ? heap.usage - own : 0;
-  const uint64_t free = heap.budget > used ? heap.budget - used : 0;
+  // ... less the scenery's share: the map's 3D pieces not yet on the GPU (setSceneReserve) are counted as already there.
+  const uint64_t freeCard = heap.budget > used ? heap.budget - used : 0;
+  const uint64_t free = freeCard > sceneReserve_ ? freeCard - sceneReserve_ : 0;
+  if (sceneReserve_) logInfo("sprites: {} MB of the GPU kept for the map's 3D pieces; {} MB of {} MB free left for the characters",
+                             sceneReserve_ >> 20, free >> 20, freeCard >> 20);
   constexpr uint64_t kMargin = 256ull << 20;  // the rest of the fight (effects, meshes still landing)
   const uint64_t streaming = streamingBytes_;
   const VkDeviceSize block = std::max(kPoolBlockBytes, largestClip_);
   const auto blocksFor = [&](uint64_t bytes) { return static_cast<size_t>(bytes / block + 1); };
+  // How many whole blocks the pinned clips really take: a clip never spans two blocks, so the bytes alone undercount (first fit,
+  // largest first, plus one block because they land in load order, not sorted).
+  const auto packed = [&](std::vector<uint64_t> sizes) -> size_t {
+    if (sizes.empty()) return 0;
+    std::sort(sizes.begin(), sizes.end(), std::greater<uint64_t>());
+    std::vector<uint64_t> room;
+    for (const uint64_t s : sizes) {
+      const auto it = std::find_if(room.begin(), room.end(), [&](uint64_t r) { return r >= s; });
+      if (it == room.end()) room.push_back(block > s ? block - s : 0);
+      else *it -= s;
+    }
+    return room.size() + 1;
+  };
+  size_t packedOne = 0, packedAll = 0;
+  const auto pack = [&] {
+    std::vector<uint64_t> allSizes = oneSizes;
+    allSizes.insert(allSizes.end(), twoSizes.begin(), twoSizes.end());
+    packedOne = std::max(oneSizes.empty() ? size_t{0} : blocksFor(fullOne), packed(oneSizes));
+    packedAll = std::max(allSizes.empty() ? size_t{0} : blocksFor(fullOne + fullTwo), packed(allSizes));
+  };
+  pack();
   lightActive_ = lightAsked_;
-  if (!lightActive_ && fullTwo > 0 &&
-      (streaming + fullOne + fullTwo + kMargin > free || blocksFor(fullOne + fullTwo) * block + kMargin > free)) {
-    lightActive_ = true;
-    const uint64_t need = std::max(streaming + fullOne + fullTwo + kMargin, blocksFor(fullOne + fullTwo) * block + kMargin);
-    logWarn("sprites: Personagens Alta needs {} MB, the GPU has {} MB free: Leve for this fight", need >> 20, free >> 20);
+  cineFallback_ = 0;
+  // 2026-12-14: NO automatic fallback (the user: "eu nao quero fall back se nao roda nao roda"): the quality he chose is the one
+  // drawn; only his own Leve switch (lightAsked_) halves clips. The old Cinemática / Cinemática Leve fallback below is never entered.
+  constexpr bool kAutoFallback = false;
+  if (kAutoFallback && !lightActive_ && fullTwo > 0 &&
+      (streaming + fullOne + fullTwo + kMargin + halfOwnGpu > free || packedAll * block + kMargin + halfOwnGpu > free)) {
+    const uint64_t need = std::max(streaming + fullOne + fullTwo + kMargin, packedAll * block + kMargin) + halfOwnGpu;
+    // Alta does not fit (the user, 2026-12-07: "faz o jogo dar fallback para cinematic antes de ir para o Leve, depende de quanto
+    // limitado está o espaço"; "make it cinematica leve the fall back, its basicaly the same but properly cut"): each Alta clip with
+    // a cine copy gives way to it, whole (Cinemática) when that fits, else at half (Cinemática Leve). Without one: the old Leve
+    // (the clip itself at half), nothing else changes.
+    bool anyCine = false;
+    uint64_t cineFull = fullOne;
+    std::vector<uint64_t> cineSizes = oneSizes;
+    for (const SpriteClipId id : pinned_) {
+      const Clip& c = *clips_[id];
+      if (!c.headerReady || c.halfAsked || !c.twoVersions) continue;
+      if (c.cineDrop) { anyCine = true; continue; }
+      const Clip& d = c.cineAlt != kNoSpriteClip && clips_[c.cineAlt]->headerReady ? *clips_[c.cineAlt] : c;
+      anyCine = anyCine || &d != &c;
+      cineFull += footprint(d);
+      cineSizes.push_back(footprint(d));
+    }
+    const size_t cinePacked = std::max(cineSizes.empty() ? size_t{0} : blocksFor(cineFull), packed(cineSizes));
+    const uint64_t cineNeed = std::max(streaming + cineFull + kMargin, cinePacked * block + kMargin) + halfOwnGpu;
+    if (anyCine) {
+      cineFallback_ = cineNeed <= free ? 1 : 2;
+      // the Alta clips let go, their cine copies pinned in their place (as the drawing will ask for them: MapStage::artTier)
+      std::vector<std::pair<SpriteClipId, std::string>> copies;
+      for (size_t i = 0; i < pinned_.size();) {
+        Clip& c = *clips_[pinned_[i]];
+        if (c.twoVersions && !c.halfAsked && (c.cineAlt != kNoSpriteClip || c.cineDrop)) {
+          if (c.cineAlt != kNoSpriteClip) copies.emplace_back(c.cineAlt, c.cineSet);
+          c.pinned = false;
+          if (c.baseState != State::Idle) {
+            if (c.baseState == State::Uploading && !idle) vkDeviceWaitIdle(context_.device), idle = true;
+            dropBase(c);
+          }
+          pinned_.erase(pinned_.begin() + static_cast<std::ptrdiff_t>(i));
+          pinnedSet_.erase(pinnedSet_.begin() + static_cast<std::ptrdiff_t>(i));
+        } else {
+          ++i;
+        }
+      }
+      flushRetired();
+      const bool half = cineFallback_ == 2;
+      for (auto& [id, set] : copies) addPin(id, std::move(set), half, half);
+      lightActive_ = half;  // the clips with no cine copy: whole in Cinemática, at half in Cinemática Leve (the old Leve)
+      tally();
+      pack();
+      logWarn("sprites: Personagens Alta needs {} MB, the GPU has {} MB free: {} for this fight (Cinemática whole needs {} MB)",
+              need >> 20, free >> 20, half ? "Cinemática Leve" : "Cinemática", cineNeed >> 20);
+    } else {
+      lightActive_ = true;
+      logWarn("sprites: Personagens Alta needs {} MB, the GPU has {} MB free: Leve for this fight", need >> 20, free >> 20);
+    }
   }
 
   // Budget plus the pinned full clips plus one block of slack, all allocated at once; a fragmented pool opens holes
@@ -367,30 +532,32 @@ void SpriteSystem::decideFight() {
     size_t blockCount = 0;
     uint64_t budget = 0;
   };
-  const auto planPool = [&](uint64_t bytes, uint64_t pinnedBytes, uint64_t baseBytes) -> PoolPlan {
+  const auto planPool = [&](uint64_t bytes, uint64_t pinnedBytes, uint64_t baseBytes, size_t pinnedBlocks) -> PoolPlan {
     const uint64_t reserve = kMargin + baseBytes;
     const uint64_t cappedBytes = (pinnedBytes == 0 && baseBytes > 0) ? std::min<uint64_t>(bytes, block - 1) : bytes;
-    size_t blocks = blocksFor(cappedBytes);
+    size_t blocks = std::max(blocksFor(cappedBytes),
+                             pinnedBytes > 0 ? pinnedBlocks + static_cast<size_t>((bytes > pinnedBytes ? bytes - pinnedBytes : 0) / block) : size_t{0});
     if (blocks * block + reserve > free) {
       const size_t fit = free > reserve ? static_cast<size_t>((free - reserve) / block) : 0;
-      const size_t minBlocks = pinnedBytes > 0 ? blocksFor(pinnedBytes) : 0;
+      const size_t minBlocks = pinnedBytes > 0 ? std::max(blocksFor(pinnedBytes), pinnedBlocks) : 0;
       blocks = std::max(minBlocks, std::min(blocks, fit));
     }
     if (blocks > 0) return {block, blocks, std::min<uint64_t>(bytes, block * blocks)};
     if (free > reserve + kPoolBlockBytes) return {kPoolBlockBytes, 1, kPoolBlockBytes};
     return {0, 0, 0};
   };
-  const uint64_t baseReserve = lightActive_ ? halfTwoGpu : 0;
+  const uint64_t baseReserve = halfOwnGpu + (lightActive_ ? halfTwoGpu : 0);
   const uint64_t pinnedFullRequested = fullOne + (lightActive_ ? 0 : fullTwo);
-  if (pinnedFullRequested > 0 && blocksFor(pinnedFullRequested) * block + kMargin + baseReserve > free) {
+  const size_t pinnedBlocksRequested = lightActive_ ? packedOne : packedAll;
+  if (pinnedFullRequested > 0 && pinnedBlocksRequested * block + kMargin + baseReserve > free) {
     logWarn("sprites: fight's {} MB of full clips needs {} MB pool, GPU has {} MB free after margin: sharing the {} MB budget",
-            pinnedFullRequested >> 20, (blocksFor(pinnedFullRequested) * block) >> 20,
+            pinnedFullRequested >> 20, (pinnedBlocksRequested * block) >> 20,
             (free > kMargin + baseReserve ? free - kMargin - baseReserve : 0) >> 20, streaming >> 20);
     fullShared_ = true;
   }
   const uint64_t pinnedFull = fullShared_ ? 0 : pinnedFullRequested;
   uint64_t want = streaming + pinnedFull;
-  PoolPlan plan = planPool(want, pinnedFull, baseReserve);
+  PoolPlan plan = planPool(want, pinnedFull, baseReserve, fullShared_ ? 0 : pinnedBlocksRequested);
   const size_t have = fullPool_ && plan.blockSize > 0 && fullPoolBlock_ == plan.blockSize
                           ? static_cast<size_t>(fullPoolBytes_ / plan.blockSize)
                           : 0;
@@ -402,7 +569,7 @@ void SpriteSystem::decideFight() {
     if (!lightActive_) {
       for (const SpriteClipId id : pinned_) {
         Clip& c = *clips_[id];
-        if (!(c.twoVersions && lightActive_) && c.baseState != State::Idle) {
+        if (!heldLight(c) && c.baseState != State::Idle) {
           if (c.baseState == State::Uploading && !idle) vkDeviceWaitIdle(context_.device), idle = true;
           dropBase(c);
         }
@@ -425,7 +592,7 @@ void SpriteSystem::decideFight() {
       logWarn("sprites: no GPU room for Personagens Alta ({}): Leve for this fight", string_VkResult(result));
       lightActive_ = true;
       want = streaming + fullOne;
-      plan = planPool(want, fullOne, halfTwoGpu);
+      plan = planPool(want, fullOne, halfTwoGpu + halfOwnGpu, packedOne);
       result = createPool(plan);
     }
     if (result != VK_SUCCESS && !fullShared_ && fullOne > 0) {
@@ -433,7 +600,7 @@ void SpriteSystem::decideFight() {
                string_VkResult(result), streaming >> 20);
       fullShared_ = true;
       want = streaming;
-      plan = planPool(want, 0, lightActive_ ? halfTwoGpu : 0);
+      plan = planPool(want, 0, halfOwnGpu + (lightActive_ ? halfTwoGpu : 0), 0);
       result = createPool(plan);
     }
     if (result != VK_SUCCESS || !fullPool_) {
@@ -451,7 +618,7 @@ void SpriteSystem::decideFight() {
   // Each pinned clip's version for this fight; one held as a base that now plays whole lets the base go.
   for (const SpriteClipId id : pinned_) {
     Clip& c = *clips_[id];
-    c.light = c.twoVersions && lightActive_;
+    c.light = heldLight(c);
     if (!c.light && c.baseState != State::Idle) {
       if (c.baseState == State::Uploading && !idle) vkDeviceWaitIdle(context_.device), idle = true;
       dropBase(c);
@@ -460,9 +627,11 @@ void SpriteSystem::decideFight() {
   flushRetired();
   if (fullPool_) budget_.gpuBytes = std::min<uint64_t>(want, fullPoolBytes_);
   if (!pinned_.empty())
-    logInfo("sprites: Personagens {}{}: the cast {} MB at {} resolution, the others {} MB (GPU {} MB free before the fight)",
-            lightActive_ ? "Leve" : "Alta", lightActive_ && !lightAsked_ ? " (Alta asked)" : "", (lightActive_ ? halfTwo : fullTwo) >> 20,
-            lightActive_ ? "half" : "full", fullOne >> 20, free >> 20);
+    logInfo("sprites: Personagens {}{}: the cast {} MB at {} resolution, {} MB at half by their group's choice, the others {} MB (GPU {} MB free "
+            "before the fight)",
+            cineFallback_ == 2 ? "Cinemática Leve" : cineFallback_ == 1 ? "Cinemática" : lightActive_ ? "Leve" : "Alta",
+            (lightActive_ || cineFallback_) && !lightAsked_ ? " (Alta asked)" : "", (lightActive_ ? halfTwo : fullTwo) >> 20,
+            lightActive_ ? "half" : "full", halfOwn >> 20, fullOne >> 20, free >> 20);
   logInfo("sprites: fight set up in {:.1f} ms: {} clips pinned, {} of them already held from the last fight, {} let go; full-clip pool {} x {} MB{}",
           std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count(), pinned_.size(), again, released,
           fullPoolBlock_ ? fullPoolBytes_ / fullPoolBlock_ : 0, fullPoolBlock_ >> 20, keepPool ? " (kept)" : "");
@@ -505,7 +674,7 @@ void SpriteSystem::updateStartup() {
       logInfo("sprites: roster lists {} clips", roster.clipCount);
       for (PendingPin& p : pendingPins_) {
         const auto it = byAsset_.find(p.asset);
-        if (it != byAsset_.end()) addPin(it->second, std::move(p.set), p.twoVersions);
+        if (it != byAsset_.end()) addPin(it->second, std::move(p.set), p.twoVersions, p.half, std::move(p.cineSet));
       }
       pendingPins_.clear();
     }
@@ -675,7 +844,7 @@ void SpriteSystem::update() {
   });
 
   if (!ready()) updateStartup();
-  if (fightPending_ && ready()) decideFight();
+  if (fightPending_ && ready() && !sceneHeld_) decideFight();
   if (decided_) {
     // Pinned clips at full resolution are asked for every frame (so never evicted); Leve ones keep their base.
     if (!fullShared_)

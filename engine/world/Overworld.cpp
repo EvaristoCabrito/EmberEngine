@@ -392,6 +392,8 @@ std::string Overworld::timeOfDay(int hour) {
 // data.ts heroRecruited (HERO_JOIN_INDEX exported per hero; null = never through a mission).
 bool Overworld::heroRecruited(const std::string& hero, const Json& save) const {
   if (has(child(save, "flags"), "recruited:" + hero)) return true;
+  // V3 is Isolde's selectable party version and follows her campaign recruitment.
+  if (hero == "Isolde V3" && heroRecruited("Isolde", save)) return true;
   const Json& join = child(tables_["joinIndex"], hero);
   if (!join.is_number()) return false;
   const int joinIndex = join.get<int>();
@@ -605,7 +607,15 @@ Json Overworld::step(const Json& save, OverworldHex to, Mulberry32& rng, std::op
 
   const Json& completed = child(save, "completed");
   Json heroHunger = child(save, "heroHunger").is_object() ? child(save, "heroHunger") : Json::object();
-  const int travelHours = cell(to.col, to.row)->hours;
+  // Marcha Forçada (ours, world/FieldSpells): while the save still counts hexes under it, a hex takes half its hours (never under
+  // one); this hex spends one. Trilha Oculta (the same): while it counts hexes, a road encounter takes nothing from the party (no
+  // rations, Gold, potion or lockpick lost) and leaves no ambush alert. Curativos de Campo (the same): while it counts hexes, nobody
+  // catches a road disease. Each spends one on this hex. (No field spell repeats another: the user, 2026-11-27.)
+  const int march = std::max(0, static_cast<int>(num(save, "forcedMarch").value_or(0)));
+  const int trail = std::max(0, static_cast<int>(num(save, "hiddenTrail").value_or(0)));
+  const int dressing = std::max(0, static_cast<int>(num(save, "fieldDressing").value_or(0)));
+  const int hexHours = cell(to.col, to.row)->hours;
+  const int travelHours = march > 0 ? std::min(hexHours, std::max(1, hexHours / 2)) : hexHours;
   const int totalHours = campaignHour(save) + travelHours;
   const std::string arrivalTime = timeOfDay(totalHours % 24);
   const int elapsedDays = totalHours / 24;
@@ -696,7 +706,8 @@ Json Overworld::step(const Json& save, OverworldHex to, Mulberry32& rng, std::op
   for (const char* hero : kHeroes)
     if (ages(hero) && !truthy(heroDiseases, hero)) healthy.push_back(hero);
   std::string diseaseText;
-  if (elapsedDays > 0 && !healthy.empty() && rng() < 1 - std::pow(1 - kTravelDiseaseChance, elapsedDays)) {
+  // (the Curativos' `dressing` is read after the roll: the random numbers run as they always did)
+  if (elapsedDays > 0 && !healthy.empty() && rng() < 1 - std::pow(1 - kTravelDiseaseChance, elapsedDays) && dressing == 0) {
     const std::string hero = healthy[static_cast<size_t>(std::floor(rng() * static_cast<double>(healthy.size())))];
     heroDiseases[hero] = true;
     diseaseText = hero + " contraiu uma doença na estrada (−10% nos atributos até ser curado).";
@@ -740,7 +751,7 @@ Json Overworld::step(const Json& save, OverworldHex to, Mulberry32& rng, std::op
     for (const RoadEncounter& e : kEncounters)
       if (!e.region || region == e.region) pool.push_back(&e);
     const RoadEncounter& pick = *pool[static_cast<size_t>(std::floor(rng() * static_cast<double>(pool.size())))];
-    if (pick.diseaseChance > 0 && rng() < pick.diseaseChance) {
+    if (pick.diseaseChance > 0 && rng() < pick.diseaseChance && dressing == 0) {
       std::vector<std::string> still;
       for (const char* hero : kHeroes)
         if (ages(hero) && !truthy(heroDiseases, hero)) still.push_back(hero);
@@ -828,9 +839,12 @@ Json Overworld::step(const Json& save, OverworldHex to, Mulberry32& rng, std::op
       }
       event = OverworldEvent{"encounter", text, ""};
     } else {
-      const double rationsLost = pick.rationsDice ? 1 + std::floor(rng() * pick.rationsDice) : 0;
+      // (the Trilha Oculta's `trail`: every roll is made as always, then what the party would lose is left at nothing)
+      const double rationsRoll = pick.rationsDice ? 1 + std::floor(rng() * pick.rationsDice) : 0;
+      const double rationsLost = trail > 0 ? 0 : rationsRoll;
       rationsDelta = -rationsLost + pick.rationsGain;
-      const double goldLost = pick.goldLossDice ? std::min(num(save, "ember").value_or(0.0), 1 + std::floor(rng() * pick.goldLossDice)) : 0;
+      const double goldRoll = pick.goldLossDice ? std::min(num(save, "ember").value_or(0.0), 1 + std::floor(rng() * pick.goldLossDice)) : 0;
+      const double goldLost = trail > 0 ? 0 : goldRoll;
       emberDelta = pick.ember - goldLost;
       std::string lostItem;
       if (pick.losePotion) {
@@ -839,7 +853,7 @@ Json Overworld::step(const Json& save, OverworldHex to, Mulberry32& rng, std::op
           for (const Json& kind : tables_["potionOrder"])
             if (num(bag, kind.get<std::string>()).value_or(0.0) > 0) carried.push_back({hero, kind.get<std::string>()});
         const double r = rng();
-        if (!carried.empty()) {
+        if (!carried.empty() && trail == 0) {
           const auto& [hero, kind] = carried[static_cast<size_t>(std::floor(r * static_cast<double>(carried.size())))];
           bags[hero][kind] = number(std::max(0.0, num(bags[hero], kind).value_or(0.0) - 1));
           for (const Json& p : tables_["potions"])
@@ -851,20 +865,22 @@ Json Overworld::step(const Json& save, OverworldHex to, Mulberry32& rng, std::op
         for (const auto& [hero, bag] : bags.items())
           if (num(bag, "lockpick").value_or(0.0) > 0) holders.push_back(hero);
         const double r = rng();
-        if (!holders.empty()) {
+        if (!holders.empty() && trail == 0) {
           const std::string hero = holders[static_cast<size_t>(std::floor(r * static_cast<double>(holders.size())))];
           bags[hero]["lockpick"] = number(std::max(0.0, num(bags[hero], "lockpick").value_or(0.0) - 1));
           lostItem = "−1 Gazua";
         }
       }
-      if (pick.alertDays) alertStreak = pick.alertDays;
+      const bool alerted = pick.alertDays && trail == 0;
+      if (alerted) alertStreak = pick.alertDays;
       std::vector<std::string> parts{pick.text};
+      if (trail > 0 && (rationsRoll > 0 || goldRoll > 0 || pick.losePotion || pick.loseLockpick || pick.alertDays)) parts.push_back("a Trilha Oculta poupou o grupo");
       if (rationsLost > 0) parts.push_back("−" + jsNumber(rationsLost) + (rationsLost == 1 ? " ração" : " rações"));
       if (pick.rationsGain > 0) parts.push_back("+" + std::to_string(pick.rationsGain) + " rações");
       if (goldLost > 0) parts.push_back("−" + jsNumber(goldLost) + " Gold");
       if (pick.ember > 0) parts.push_back("+" + std::to_string(pick.ember) + " Gold");
       if (!lostItem.empty()) parts.push_back(lostItem);
-      if (pick.alertDays) parts.push_back("chance de emboscada dobrada por " + std::to_string(pick.alertDays) + " dias");
+      if (alerted) parts.push_back("chance de emboscada dobrada por " + std::to_string(pick.alertDays) + " dias");
       std::string text;
       for (size_t i = 0; i < parts.size(); ++i) text += (i ? " · " : "") + parts[i];
       event = OverworldEvent{"encounter", text, ""};
@@ -918,6 +934,12 @@ Json Overworld::step(const Json& save, OverworldHex to, Mulberry32& rng, std::op
   advanceCampaignMinutes(out, travelHours * 60);
   if (prayer > 1) out["roadPrayer"] = prayer - 1;
   else if (prayer == 1) out.erase("roadPrayer");
+  if (march > 1) out["forcedMarch"] = march - 1;
+  else if (march == 1) out.erase("forcedMarch");
+  if (trail > 1) out["hiddenTrail"] = trail - 1;
+  else if (trail == 1) out.erase("hiddenTrail");
+  if (dressing > 1) out["fieldDressing"] = dressing - 1;
+  else if (dressing == 1) out.erase("fieldDressing");
   return out;
 }
 

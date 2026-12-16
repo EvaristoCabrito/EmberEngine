@@ -114,6 +114,8 @@ struct AudioMixer::Track {
   std::mutex mutex;
   std::condition_variable wake;
   std::atomic<bool> feeding{false}, quit{false};
+  // A playlist track plays once: at its end the file is not rewound, and once its queued tail is heard it is finished.
+  std::atomic<bool> loop{true}, reachedEnd{false};
 
   ~Track() {
     quit = true;
@@ -140,11 +142,14 @@ struct AudioMixer::Track {
         }
         if (quit) break;
         if (!feeding) continue;
-        while (!quit && feeding && SDL_GetAudioStreamQueued(stream) < ahead) {
+        while (!quit && feeding && !reachedEnd && SDL_GetAudioStreamQueued(stream) < ahead) {
           block.clear();
           const bool more = r.read(block);
           if (!block.empty()) SDL_PutAudioStreamData(stream, block.data(), static_cast<int>(block.size() * sizeof(float)));
-          if (!more) r.rewind();  // loop (Ember: el.loop = true)
+          if (!more) {
+            if (loop) r.rewind();  // loop (Ember: el.loop = true)
+            else reachedEnd = true;
+          }
         }
       }
     });
@@ -256,9 +261,21 @@ void AudioMixer::fadeSfx(const std::string& file, float seconds) {
     if (v.exclusive && v.file == file && v.fade < 0.0f && SDL_GetAudioStreamAvailable(v.stream) > 0) v.fade = v.fadeLeft = seconds;
 }
 
-void AudioMixer::playMusic(const std::string& file, float base) {
+bool AudioMixer::musicFinished() const {
+  const auto it = tracks_.find(current_);
+  return it != tracks_.end() && it->second->reachedEnd && SDL_GetAudioStreamQueued(it->second->stream) == 0;
+}
+
+void AudioMixer::playMusic(const std::string& file, float base, bool loop, bool fromStart) {
   if (file.empty()) return stopMusic();
   if (muted_ || !open()) return;
+  if (fromStart) {
+    if (const auto it = tracks_.find(file); it != tracks_.end()) {
+      if (it->second->bound) SDL_UnbindAudioStream(it->second->stream);
+      tracks_.erase(it);  // joins its worker; the track starts again from its beginning
+    }
+    if (file == current_) current_.clear();
+  }
   if (file == current_ && !paused_) return;
   // Silence every other track (silenceAllBut); each keeps its queued place.
   for (auto& [name, t] : tracks_)
@@ -277,6 +294,7 @@ void AudioMixer::playMusic(const std::string& file, float base) {
       tracks_.erase(file);
       return;
     }
+    t->loop = loop;
     t->start();
   }
   t->base = base;

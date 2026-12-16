@@ -1,0 +1,25 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="17.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <ClCompile Include="C:\EmberEngineB\scratch\tsnc-piloto\medidor\medir.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\EmberEngineB\build\release\_deps\basisu-src\encoder\basisu_bc7e_scalar.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\EmberEngineB\build\release\_deps\bc7enc_rdo-src\bc7decomp.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\EmberEngineB\build\release\_deps\bc7enc_rdo-src\rgbcx.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <CustomBuild Include="C:\EmberEngineB\scratch\tsnc-piloto\medidor\CMakeLists.txt" />
+  </ItemGroup>
+  <ItemGroup>
+    <Filter Include="Source Files">
+      <UniqueIdentifier>{8AF4F34E-F7E1-3DFD-83CA-4877493BBE1B}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+</Project>

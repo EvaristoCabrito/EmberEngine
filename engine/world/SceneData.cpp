@@ -160,6 +160,12 @@ const HeroPose* Hero::find(const std::string& pose) const {
   return nullptr;
 }
 
+const HeroPose* Hero::missReaction() const {
+  for (const HeroPose& p : poses)
+    if (p.onMiss && !p.pace.empty()) return &p;
+  return nullptr;
+}
+
 std::optional<std::vector<Hero>> loadHeroes(const std::filesystem::path& heroesJson) {
   std::ifstream in(heroesJson, std::ios::binary);
   const json j = in ? json::parse(in, nullptr, false) : json();
@@ -203,7 +209,16 @@ std::optional<std::vector<Hero>> loadHeroes(const std::filesystem::path& heroesJ
       q.lightStep = static_cast<int>(num(p, "lightStep", 0));
       if (p.contains("cinema") && p["cinema"].is_string()) q.cinema = p["cinema"].get<std::string>();
       q.cutscene = flag(p, "cutscene");
+      q.onMiss = flag(p, "onMiss");
       q.fromZero = flag(p, "fromZero");
+      q.frameZeroIn = flag(p, "sharedFrameZero") || flag(p, "frameZeroIn");
+      q.frameZeroOut = flag(p, "sharedFrameZero") || flag(p, "frameZeroOut");
+      q.frameZeroLead = std::max(1, static_cast<int>(num(p, "frameZeroLead", 1)));
+      q.frameZeroTail = std::max(1, static_cast<int>(num(p, "frameZeroTail", 1)));
+      q.zeroFrame = static_cast<int>(num(p, "zeroFrame", 0));
+      q.idleReturn = static_cast<int>(num(p, "idleReturn", -1));      q.centerIdle = flag(p, "centerIdle");
+      q.turnRate = static_cast<float>(num(p, "turnRate", 0));
+      q.turnFirst = flag(p, "turnFirst");
       if (p.contains("then") && p["then"].is_string()) q.then = p["then"].get<std::string>();
       if (strides.is_object()) {
         const auto it = strides.find(q.set + "/" + q.clip);
@@ -216,6 +231,7 @@ std::optional<std::vector<Hero>> loadHeroes(const std::filesystem::path& heroesJ
       }
       if (p.contains("bodyShift") && p["bodyShift"].is_array()) q.bodyShift = p["bodyShift"].get<std::vector<float>>();
       if (p.contains("frameScale") && p["frameScale"].is_array()) q.frameScale = p["frameScale"].get<std::vector<float>>();
+      if (p.contains("bodyLift") && p["bodyLift"].is_array()) q.bodyLift = p["bodyLift"].get<std::vector<float>>();
       o.poses.push_back(std::move(q));
     }
     heroes.push_back(std::move(o));

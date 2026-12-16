@@ -33,6 +33,7 @@ struct BattleStep {
   Type type = Type::Spell;
   size_t att = 0;
   std::string kind;  // the spell (empty = a plain attack)
+  bool freeAim = false;  // the player's cast where the rules found no target (castSpell): it plays at `tiles`, resolveStep does nothing
   std::string stolenBuff; // Banquete Arcano: the exact boon transferred on a failed save
   // Spell
   std::vector<BattleHex> tiles;
@@ -47,6 +48,7 @@ struct BattleStep {
   // Combat / heal
   size_t def = 0;
   bool noCounter = false;
+  bool counterPaid = false;
   int bonusDice = 0, bonusDiceCount = 1, bonusFlat = 0;  // an extra die on a landed strike (bonusDice = faces)
   // Ember's SpellAnim / CombatAnim fields for the rest of the skills
   std::optional<size_t> centerId;  // Bola de Fogo-style: the aimed unit rolls the centre dice, everyone else the splash
@@ -68,10 +70,17 @@ struct BattleStep {
   std::vector<size_t> echoIds;       // Tempestade Elétrica: struck again at once by echoDice (no MAG weight, lightning resistance)
   int echoDice = 0, echoFaces = 0, echoBonus = 0;
   int drainPct = 0;                  // Dreno de Vida: the caster heals this % of the damage dealt
+  int lifeCost = 0;                  // Brasa de Sangue: the HP the caster pays as it lands (never his last point)
   bool harvest = false;              // Colheita de Almas: every condition on the struck ticks once more, now
   int harvestHealPct = 0;            // ... and the caster heals this % of its max HP per enemy struck
   int execPct = 0;                   // Vazio Devorador: a target left under this % of its HP dies
   int shredDarkness = 0;             // ... and loses this much Escuridão resistance for the rest of the fight
+  // The wind spells (the user, 2026-12-12; vfx/WindFx). windPull: every struck unit is drawn this many hexes toward the area's middle
+  // (tiles.front()), onto open ground (Cyclone Vortex). windSlam: every struck unit is thrown this many hexes straight back from the
+  // caster; a wall, an obstacle or a unit stops it short and the crash rolls slamDice D slamFaces on it, unresisted (slamBoth: on the
+  // unit it crashed into as well; Razor Squall, Gust Buffet).
+  int windPull = 0, windSlam = 0, slamDice = 0, slamFaces = 0;
+  bool slamBoth = false;
   int push = 0;                      // Vendaval Glacial: every struck unit is pushed this many hexes away from the caster
   bool delayed = false;              // Meteoro: nothing lands now (its zone waits for the caster's next turn)
   // Conditions the hits leave (Battle.h BattleUnit::Conditions)
@@ -359,10 +368,16 @@ void resolveStep(Battle& b, const BattleStep& step, Mulberry32& rng, std::vector
 void resolveStrike(Battle& b, const BattleStep& step, bool counter, Mulberry32& rng, std::vector<BattleEffect>& out);
 // Whether the defender strikes back after the step's strike (resolveCombat's condition).
 bool strikesBack(const Battle& b, const BattleStep& step);
+bool spellIsSummon(const std::string& kind);
+int summonRange(const std::string& kind);
+// The caster's living summon that this summon spell would call again (the same class), or -1: the one the player is asked to send
+// away for the new one (the user, 2026-12-08: "você quer mesmo mudar de familiar?").
+int summonOutFor(const Battle& b, size_t caster, const std::string& kind);
+
 // A summoned unit of this class as it stands when a saved fight is resumed (its numbers are then overlaid from the snapshot).
 std::optional<BattleUnit> summonSkeleton(const std::string& id, const std::string& classId);
 // Ember applyTileHazard for a unit that just stepped onto a hex (a flame under its feet burns it).
-void stepOnHex(Battle& b, size_t unit, Mulberry32& rng, std::vector<BattleEffect>& out);
+void stepOnHex(Battle& b, size_t unit, Mulberry32& rng, std::vector<BattleEffect>& out, std::optional<BattleHex> from = std::nullopt);
 // Ember tryWarpCrossing: the hex a unit standing on one opening of a warp gate comes out at, beside the other, or nothing.
 std::optional<BattleHex> warpCrossing(const Battle& b, size_t unit);
 // Plays steps one after another (Ember's queue): a missed Investida Touro drops the rest of its charge.
@@ -379,6 +394,8 @@ std::optional<BattleStep> offHandStep(const Battle& b, size_t unit, size_t foe);
 // (the opener first, then the turn order), maybe a piece of gear and maybe rations, all of it rolled in Ember's order; a bleeding opener pays the 1D8, and
 // the action is done (it builds affinity with its neighbours). False when there is nothing to open or no Gazua.
 bool useLockpick(Battle& b, size_t unit, Mulberry32& rng, std::vector<BattleEffect>& out);
+// "Derrubar": the unit pushes over the map piece marked to fall beside it (Battle::Lock kind "topple"), for Arrombar's AP and no Gazua.
+bool useTopple(Battle& b, size_t unit);
 // BattleEngine.gainAdjacentAffinity: an action done by a hero builds +0.1 with each hero fighting beside it (not those it already helped
 // this action); the support recipients are then forgotten. Called as the action ends, before the unit counts as having acted.
 void gainAdjacentAffinity(Battle& b, size_t unit);

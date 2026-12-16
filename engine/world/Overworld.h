@@ -95,15 +95,24 @@ class Overworld {
   // Every hero who can be in the party: the six, then EmberEngine's own (content/ember-classes.json heroes).
   // Garam, the Guardião da Lua (docs/SKILLS_MOONWARDEN.md, the user 2026-11-13: "coloca na party para eu escolher")
   // Vespera, the Guerreira with mace and shield (the user, 2026-11-20: "Vespera new Warrior MC", Attachments/Vespera)
-  static constexpr const char* kPartyHeroes[10] = {"Kael",   "Neera",  "Voss",        "Salazar", "Aldric",
-                                                   "Malrec", "Isolde", "Selene", "Garam", "Vespera"};
+  // Isolde V1, the original Isolde beside the main slot's Isolde V2 (the user, 2026-12-01: "save her as V1 and add the V2 to the game as
+  // soon as possible in the main Isolde Slot"); never recruited in the campaign, so only Modo teste seats her
+  // VossFinal, the new Voss from his final videos, his own unit (the user, 2026-12-02: "you can wire voss final in the party roster for
+  // now"); as Isolde V1, only Modo teste seats him. Isolde V3 is another party option for Isolde's current version.
+  // Voss EX (the user, 2026-12-05: "Save it as Voss EX", "New unit Voss EX"): the black-background Voss, his own unit beside VossFinal.
+  // Neera V1 (the user, 2026-12-08): the original Neera frozen beside the main slot's Neera; as Isolde V1, only Modo teste seats her.
+  static constexpr const char* kPartyHeroes[16] = {"Kael",   "Neera",  "Voss",   "Salazar", "Aldric",    "Malrec",
+                                                   "Isolde", "Selene", "Garam", "Vespera", "Isolde V1", "VossFinal", "Isolde V3", "Kael V1",
+                                                   "Voss EX", "Neera V1"};
   bool heroRecruited(const std::string& hero, const Json& save) const;
   // In the party (active or reserve): recruited, or anyone in Modo teste (`test`). Every screen asks here.
   bool inParty(const std::string& hero, const Json& save, bool test) const;
   // The active party (the user, 2026-10-30: "active party and reserve party ... a max of 6 characters ... the maps must pull this
   // setup"): the save's "partyActive" (the Party screen's choice), the heroes still in the party, at most kActivePartyMax; without a
-  // choice, the first six of the party. Everyone else in the party is the reserve. Fights and free-roam maps seat only these.
-  static constexpr size_t kActivePartyMax = 6;
+  // choice, the first four of the party. Everyone else in the party is the reserve. Fights and free-roam maps seat only these.
+  // 4 (the user, 2026-12-05: "vamos fazer 4 MCs e um summon por vez", so every hero can be drawn in Alta within a 12 GB video budget:
+  // the four biggest MCs' battle poses measure ~9.3 GB in Alta); was 6.
+  static constexpr size_t kActivePartyMax = 4;
   std::vector<std::string> activeParty(const Json& save, bool test) const;
   int maxHp(const Json& save, const std::string& hero) const;  // statsFor(class, level).hp, 0 without a class
   int classHp(const std::string& classId, int level) const;    // statsFor(classId, level).hp

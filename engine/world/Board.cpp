@@ -38,6 +38,7 @@ std::vector<MapSpawn> spawns(const json& d, const char* key) {
     out.push_back({str(s, "name"), str(s, "classId"), static_cast<int>(num(s, "x")), static_cast<int>(num(s, "y"))});
     if (s.is_object() && s.contains("dialog") && s["dialog"].is_object()) out.back().dialog = s["dialog"];
     out.back().useClassSprite = s.is_object() && s.contains("useClassSprite") && s["useClassSprite"].is_boolean() && s["useClassSprite"].get<bool>();
+    out.back().form = s.is_object() ? str(s, "form") : std::string();
   }
   return out;
 }
@@ -95,14 +96,37 @@ std::optional<BoardData> BoardData::load(const std::filesystem::path& boardJson)
     d.groundVariantLayers.push_back({std::string(v.key), std::string(v.terrain), v.variant, 0.0});
     d.groundLayers.push_back(std::move(s));
   }
+  // A tile whose key an earlier tile of the table already has wears that tile's layer (one texture in the pack, never two entries
+  // of one name): the cemetery's streets wear the stone bridge's setts.
   for (const EmberGroundTile& t : kEmberGroundTiles) {
-    GroundLayerSource s;
-    s.key = t.key;
-    s.file = t.file;
-    s.tile = t.tile;
-    d.emberGroundLayer[std::string(t.map) + "|" + std::string(t.terrain)] = static_cast<int>(d.groundLayers.size());
+    int layer = -1;
+    for (size_t k = static_cast<size_t>(d.classicLayerCount); k < d.groundLayers.size() && layer < 0; ++k)
+      if (d.groundLayers[k].key == t.key) layer = static_cast<int>(k);
+    if (layer < 0) {
+      GroundLayerSource s;
+      s.key = t.key;
+      s.file = t.file;
+      s.tile = t.tile;
+      layer = static_cast<int>(d.groundLayers.size());
+      d.groundLayers.push_back(std::move(s));
+    }
+    d.emberGroundLayer[std::string(t.map) + "|" + std::string(t.terrain)] = layer;
     if (t.overBaked) d.emberGroundOver.insert(std::string(t.map) + "|" + std::string(t.terrain));
-    d.groundLayers.push_back(std::move(s));
+  }
+  // The road pieces: a piece whose key is a layer already shares it (one texture), else it is a layer of its own.
+  for (const EmberRoadTile& t : kEmberRoadTiles) {
+    int layer = -1;
+    for (size_t k = 0; k < d.groundLayers.size() && layer < 0; ++k)
+      if (d.groundLayers[k].key == t.key) layer = static_cast<int>(k);
+    if (layer < 0) {
+      GroundLayerSource s;
+      s.key = t.key;
+      s.file = t.file;
+      s.tile = t.tile;
+      layer = static_cast<int>(d.groundLayers.size());
+      d.groundLayers.push_back(std::move(s));
+    }
+    d.emberRoadLayer[std::string(t.set) + "|" + std::to_string(t.variant)] = layer;
   }
   d.groundLayerCount = static_cast<int>(d.groundLayers.size());
   return d;
@@ -167,11 +191,12 @@ std::optional<MapDraft> MapDraft::fromJson(const json& d) {
   m.atmosphereProfile = str(d, "atmosphereProfile");
   m.sky = str(d, "emberSky");
   m.emberTiles = str(d, "emberTiles");
+  m.emberRoad = str(d, "emberRoad");
   m.emberFloor = str(d, "emberFloor");
   auto num = [&](const char* k, float fallback) { return d.contains(k) && d[k].is_number() ? d[k].get<float>() : fallback; };
   m.cloudCoverage = std::clamp(num("cloudCoverage", -1.0f), -1.0f, 1.0f);
   m.cloudGray = std::clamp(num("cloudGray", 0.0f), 0.0f, 1.0f);
-  m.cloudLook = std::clamp(static_cast<int>(num("cloudLook", -1.0f)), -1, 8);
+  m.cloudLook = std::clamp(static_cast<int>(num("cloudLook", -1.0f)), -1, 9);
   m.weather = str(d, "weather");
   m.weatherIntensity = std::clamp(num("weatherIntensity", 0.7f), 0.0f, 1.0f);
   m.weatherWind = std::clamp(num("weatherWind", 0.35f), 0.0f, 1.0f);
@@ -185,6 +210,7 @@ std::optional<MapDraft> MapDraft::fromJson(const json& d) {
   m.timeOfDayManual = d.contains("timeOfDayManual") && d["timeOfDayManual"].is_boolean() && d["timeOfDayManual"].get<bool>();
   m.underground = d.contains("underground") && d["underground"].is_boolean() && d["underground"].get<bool>();
   m.aboveGround = !m.underground && d.contains("aboveGround") && d["aboveGround"].is_boolean() && d["aboveGround"].get<bool>();
+  m.roofedRooms = !m.underground && d.contains("roofedRooms") && d["roofedRooms"].is_boolean() && d["roofedRooms"].get<bool>();
   if (d.contains("emberBaseLevels") && d["emberBaseLevels"].is_number()) m.emberBaseLevels = d["emberBaseLevels"].get<int>();
   if (d.contains("guestHeroes") && d["guestHeroes"].is_array())
     for (const json& g : d["guestHeroes"])
@@ -221,10 +247,17 @@ Board::Board(const BoardData& data, MapDraft draft) : data_(data), draft_(std::m
       const TerrainInfo& info = found != data_.terrain.end() ? found->second : plains;
       const double authored = i < static_cast<int>(draft_.terrainElevations.size()) && draft_.terrainElevations[i] ? *draft_.terrainElevations[i] : 0;
       cell.level = std::max({authored, info.minLevel, -1.0});
-      cell.water = cell.type == "water";
+      // "shallowWater" (A Cripta Submersa, the user's brief of 2026-12-11: "água rasa escura como terreno difícil"): a flooded floor
+      // that is walked (2 to cross: content/data/battle-rules.json). Drawn as water: a thin sheet over a shallow bed, wearing
+      // the ground set's own water tile.
+      const bool shallow = cell.type == "shallowWater";
+      const std::string& groundSet = draft_.emberTiles.empty() ? draft_.id : draft_.emberTiles;
+      cell.texturedShallowWater = shallow && data_.emberGroundLayer.contains(groundSet + "|shallowWater");
+      const std::string groundType = shallow && !cell.texturedShallowWater ? "water" : cell.type;
+      cell.water = cell.type == "water" || shallow;
       // High ground reads as mountain: bare rock up high, snow on the peaks.
       std::string surf = info.surface;
-      if (surf != "void" && !cell.water) {
+      if (surf != "void" && !cell.water && groundSet != "living-bastion-v02") {
         if (cell.level >= data_.mountainSnow) surf = "snow";
         else if (cell.level >= data_.mountainRock && (surf == "grass" || surf == "forest" || surf == "ash")) surf = "rock";
       }
@@ -254,29 +287,34 @@ Board::Board(const BoardData& data, MapDraft draft) : data_(data), draft_(std::m
       // cell's terrain, else the set's tile for grass and forest.
       // A set's tile marked overBaked takes its terrain's hexes even where baked art lies (A Ponte de Pedra 023's deck over "ruins").
       if (surf != "void" && !draft_.emberTiles.empty()) {
-        const std::string key = draft_.emberTiles + "|" + cell.type;
+        const std::string key = draft_.emberTiles + "|" + groundType;
         if (const auto own = data_.emberGroundLayer.find(key); own != data_.emberGroundLayer.end() && data_.emberGroundOver.contains(key)) cell.ground = own->second;
       }
       if (cell.ground < 0 && surf != "void") {
         const std::string set = draft_.emberTiles.empty() ? draft_.id : draft_.emberTiles;
-        if (const auto own = data_.emberGroundLayer.find(set + "|" + cell.type); own != data_.emberGroundLayer.end()) cell.ground = own->second;
+        if (const auto own = data_.emberGroundLayer.find(set + "|" + groundType); own != data_.emberGroundLayer.end()) cell.ground = own->second;
         else if (surf == "grass" || surf == "forest")
           if (const auto any = data_.emberGroundLayer.find(set + "|"); any != data_.emberGroundLayer.end()) cell.ground = any->second;
       }
+      // The map's road (GroundAssets.h kEmberRoadTiles): a plains hex saved with a road piece's tile version wears that piece.
+      if (surf != "void" && !draft_.emberRoad.empty() && cell.type == "plains" && draft_.hasVariant(i))
+        if (const auto road = data_.emberRoadLayer.find(draft_.emberRoad + "|" + std::to_string(variant)); road != data_.emberRoadLayer.end())
+          cell.ground = road->second;
       // (baseLevels(): the draft's own base levels when it has them, MapDraft::emberBaseLevels.)
       if (info.surface == "void") cell.groundY = 0;
+      else if (shallow) cell.groundY = (baseLevels() + cell.level - (cell.texturedShallowWater ? 0.25 : 0.45)) * kStep;
       else if (cell.water) cell.groundY = (baseLevels() - 1 + cell.level) * kStep;
       else cell.groundY = (baseLevels() + cell.level + info.raise) * kStep;
       cell.x = hexX(layout_, c, r);
       cell.z = hexZ(layout_, r);
-      cell.waterY = cell.water ? (baseLevels() - 0.35 + cell.level) * kStep : 0;
+      cell.waterY = shallow ? (baseLevels() - 0.25 + cell.level) * kStep : cell.water ? (baseLevels() - 0.35 + cell.level) * kStep : 0;
       cells_.push_back(std::move(cell));
     }
   }
 }
 
 bool Board::hasWater() const {
-  return std::any_of(cells_.begin(), cells_.end(), [](const Cell& c) { return c.water; });
+  return std::any_of(cells_.begin(), cells_.end(), [](const Cell& c) { return c.water && !c.texturedShallowWater; });
 }
 
 bool Board::loadRelief(const std::filesystem::path& artRoot) {

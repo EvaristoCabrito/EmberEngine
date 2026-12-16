@@ -122,6 +122,7 @@ inline const char* classicBriefArt(const std::string& id) {
       {"wisp-forest", "game/assets/brief-wisp-forest.jpg"}, {"wisp-forest-2", "game/assets/brief-wisp-forest.jpg"},
       {"wisp-forest-crossing", "game/assets/brief-wisp-forest.jpg"}, {"wisp-forest-crossing-boss", "game/assets/brief-wisp-forest.jpg"},
       {"cemiterio-esquecidos", "game/assets/Xemitery Briefing.jpg"},
+      {"cemetery-ground-part-ii", "game/assets/Xemitery Briefing.jpg"},
       {"cemiterio-esquecidos-cripta-2", "game/assets/2Cemitério dos Esquecidos — Câmara Profunda✕.jpg"},
       {"misty-cave-dungeon", "game/assets/As Profundezas EnevoadasBrief.jpg"},
       {"cemiterio-esquecidos-cripta", "game/assets/Andar 3Cemitério dos Esquecidos — Cripta✕.jpg"},
@@ -152,9 +153,27 @@ inline const char* classicBriefArt(const std::string& id) {
 // encounters that look alike, the two merchants' old backgrounds, else the one shared random-encounter picture.
 inline std::filesystem::path briefArtFile(const std::string& id, const std::filesystem::path& /*artRoot, unused: kept for the callers*/) {
   static const std::pair<const char*, const char*> kOwn[] = {
+      // Wisp revisions keep the original briefing artwork, independently of panorama selection.
+      {"wisp-forest", "content/briefings/brief-wisp-forest.jpg"},
+      {"wisp-forest-2", "content/briefings/brief-wisp-forest.jpg"},
+      {"wisp-forest-revisited", "content/briefings/brief-wisp-forest.jpg"},
+      {"wisp-forest-revisited-v02", "content/briefings/brief-wisp-forest.jpg"},
+      {"wisp-forest-revisited-v03", "content/briefings/brief-wisp-forest.jpg"},
       {"mordavian-woods", "content/briefings/brief-mordavian-woods-v01.png"},
       {"mordavian-woods-floor-1", "content/briefings/brief-mordavian-woods-floor-1-v01.png"},
+      {"mordavian-woods-floor-2", "content/briefings/brief-mordavian-woods-floor-2-v01.png"},
+      {"mordavian-woods-floor-3", "content/briefings/brief-mordavian-woods-floor-3-v01.png"},
+      {"mordavian-woods-floor-4", "content/briefings/brief-mordavian-woods-floor-4-v01.png"},
+      {"mordavian-woods-floor-5", "content/briefings/brief-mordavian-woods-floor-5-v01.png"},
       {"misty-root-descent", "content/briefings/brief-misty-root-descent-v01.png"},
+      {"mordavia-underdark", "content/briefings/MordavianBriefing.png"},       // the user's, Desktop/Backrounds 2026-12-08
+      {"misty-hollow-earth", "content/briefings/StoneceilingBrifing.jpg"},     // the user's, Desktop/Backrounds 2026-12-08
+      // The cave maps with no briefing of their own: the user's picture of the place from the same folder (2026-12-09: "colocar todos
+      // os briefing que estão faltando, estão todos na pasta").
+      {"misty-blackwater-shelf", "content/backdrops/AsmargensdoRioNegro.png"},
+      {"deep-mist", "content/backdrops/DeepMysr.jpg"},
+      {"misty-deep-mycelium", "content/backdrops/Mush.jpg"},
+      {"misty-sporehaven", "content/backdrops/Sporatrigo.png"},
       {"farol", "content/briefings/brief-farol-v03.jpg"},  // the user's LighthouseV3 (Attachments, 2026-11-20: "a better fit"); v01, v02 kept
       {"farol-andar-2", "content/briefings/brief-farol-andar-2-v01.png"},
       {"farol-topo", "content/briefings/brief-farol-topo-v01.png"},
@@ -169,9 +188,17 @@ inline std::filesystem::path briefArtFile(const std::string& id, const std::file
       {"watchtower", "content/briefings/brief-watchtower.jpg"},
       {"ashen-forest-crossing", "content/briefings/ashen-forest-brief-v02.jpg"},
       {"deep-ashen-forest", "content/briefings/ashen-forest-brief-v02.jpg"},
-      {"deep-ashen-ravine", "content/briefings/ashen-forest-brief-v02.jpg"},
-      {"deep-ashen-root-sanctuary", "content/briefings/ashen-forest-brief-v02.jpg"},
-      {"mosteiro", "content/briefings/brief-mosteiro-v01.jpg"},  // the user's MonasteryBrief (Attachments/Monastery, 2026-10-30)
+      {"deep-ashen-ravine", "content/briefings/brief-deep-ashen-ravine-user-v01.png"},
+      {"deep-ashen-root-sanctuary", "content/briefings/brief-deep-ashen-root-sanctuary-user-v01.png"},
+      // The user's two pictures (Attachments/AshenTrees, 2026-12-15): the first on the Vestibule and the Galleries, the Throne's on the last.
+      {"deep-ashen-root-sanctuary-vestibule", "content/briefings/SantuarioDasRaizes.jpg"},
+      {"deep-ashen-root-sanctuary-lower", "content/briefings/SantuarioDasRaizes.jpg"},
+      {"deep-ashen-root-sanctuary-throne", "content/briefings/SantuariodasRiazesThrone.jpg"},
+      {"mosteiro", "content/briefings/brief-mosteiro-v02.jpg"},
+      {"mosteiro-andar-2", "content/briefings/brief-mosteiro-andar-2-v01.jpg"},
+      {"mosteiro-andar-3", "content/briefings/brief-mosteiro-andar-2-v01.jpg"},
+      {"mosteiro-masmorras", "content/briefings/brief-mosteiro-masmorras-v01.jpg"},
+      {"mosteiro-laboratorio", "content/briefings/brief-mosteiro-laboratorio-v01.jpg"},
       {"random-encounter-11", "content/backdrops/merchant-road-background-001.jpg"},
       {"random-encounter-14", "content/backdrops/merchant-snow-market-background-001.jpg"},
       {"random-amanita-glade", "content/briefings/brief-random-amanita-glade-v01.jpg"},
@@ -249,6 +276,9 @@ inline std::filesystem::path briefArtFile(const std::string& id, const std::file
     }
     return false;
   };
+  // Every Farmlands map, the two halves and every house, shows the one Farmlands briefing (the user, 2026-12-13: "todos os mapas de
+  // farmlands precisam da mesma tela de briefing chega de tela escura").
+  if (id.starts_with("farmlands")) return std::filesystem::path("content/briefings/brief-farmlands-v02.jpg");
   for (const auto& [k, v] : kOwn)
     if (matchOwn(k)) return std::filesystem::path(v);
   if (id.rfind("random-", 0) == 0) return std::filesystem::path("content/briefings/random-encounter-briefing.jpg");

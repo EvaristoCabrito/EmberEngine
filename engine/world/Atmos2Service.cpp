@@ -83,7 +83,18 @@ void Service::stop() {
 }
 
 void Service::setGameTime(std::int64_t worldMs) {
-  if (worldMs != targetMs_.load()) { targetMs_ = worldMs; wake_.notify_all(); }
+  const std::int64_t prev = lastRawMs_.load();
+  if (prev == INT64_MIN || std::abs(worldMs - prev) > 86400000) {
+    std::int64_t currentRelMs = 0;
+    {
+      std::lock_guard<std::mutex> lock(mutex_);
+      if (!frames_.empty()) currentRelMs = static_cast<std::int64_t>(std::llround((frames_.back()->timeSeconds - baseSeconds_) * 1000.0));
+    }
+    gameMsOffset_ = worldMs - currentRelMs;
+  }
+  lastRawMs_ = worldMs;
+  const std::int64_t relMs = worldMs - gameMsOffset_.load();
+  if (relMs != targetMs_.load()) { targetMs_ = relMs; wake_.notify_all(); }
 }
 
 void Service::setOverworldHex(int col, int row) {
@@ -164,7 +175,8 @@ WeatherSample Service::sample(std::int64_t worldMs) const { return sampleAt(lon_
 
 WeatherSample Service::sampleAt(double lon, double lat, std::int64_t worldMs) const {
   WeatherSample w;
-  const double seconds = baseSeconds_ + static_cast<double>(worldMs) / 1000.0;
+  const double relMs = static_cast<double>(worldMs - gameMsOffset_.load());
+  const double seconds = baseSeconds_ + relMs / 1000.0;
   std::shared_ptr<const Frame> after;
   const std::shared_ptr<const Frame> before = frameBefore(seconds, after);
   if (!before) return w;

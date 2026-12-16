@@ -23,6 +23,7 @@
 #include "rhi/Image.h"
 #include "rhi/VkCommon.h"
 #include "world/FogOfWar.h"
+#include "world/WindField.h"
 
 namespace ember {
 
@@ -40,13 +41,12 @@ struct LocalLight {
 };
 class Swapchain;
 class DebugUi;
-class CloudsRdr2;
-class Clouds008;
 
 // Frame renderer. Everything is drawn into the renderer's own HDR targets (scene colour in
 // half-float, reversed-Z depth); a final pass tonemaps into an 8-bit output image that is copied
 // to the window, or read back to disk for captures.
 class Clouds006;
+class Clouds007;
 
 class Renderer {
  public:
@@ -136,9 +136,12 @@ class Renderer {
     uint32_t starLook = 3;  // the star field's saved look (looks/stars/README.md)
     glm::vec3 moonDirection{0.0f, 1.0f, 0.0f};  // towards the disc
     uint32_t moonTexture = 0xFFFFFFFFu;         // bindless sRGB + alpha; none = no disc
+    uint32_t moonAlbedoTexture = 0xFFFFFFFFu;   // clean full-disc lunar albedo for realistic moon
+    uint32_t moonFlags = 0;                     // bits 0..1 = look (0 original, 1 realistic, 2 Europa); bit 2 = blood moon / eclipse
     float moonRadius = 0.0f;                    // angular radius, radians
     float moonGlow = 0.0f;                      // the disc's radiance = the art x this (before exposure)
     float moonWhole = 0.0f;                     // 1 = a full or blood moon: no dark side, its whole disc drawn
+    float moonPhaseRad = 3.14159265f;           // phase elongation in radians (0 new .. pi full .. 2pi)
     // Light mode "real" (ARCHITECTURE 7.6 step A): the sky's ambient is what the physical sky gives (lux), times
     // this multiplier (the map's ambient slider), instead of being scaled to ambientIntensity.
     bool physicalSky = false;
@@ -192,6 +195,34 @@ class Renderer {
   // (`base`: where its side walls end), terrain.hlsl lowers every side-wall bottom by `drop`, so the sides reach the floor.
   // 0 = nothing moves (every map whose floor image lies at the base).
   void setBoardDrop(float base, float drop) { boardBase_ = base, boardDrop_ = std::max(drop, 0.0f); }
+  // What the weather and the season leave on the lit surfaces this frame (world/TempoConsumers.h ground(); lighting.hlsli
+  // applyWeather): the ground's water, its snow, the rain falling now (the puddles' rings), autumn and winter, each 0..1. All 0 =
+  // every surface exactly as it is without weather (an interior, the weather off).
+  // The lying snow's texture (a bindless sRGB tile, world-mapped: lighting.hlsli applyWeather); kNoTextureIndex = its plain colour.
+  void setSnowTexture(uint32_t texture) { snowTexture_ = texture; }
+  // `extent`: how far the pools reach in this wet spell (the strongest fall it has had), 0..1; they fill and dry in place.
+  void setWeatherSurface(float wet, float snow, float rain, float autumn, float winter, float extent = 0.0f) {
+    const auto q = [](float v, float top) { return static_cast<uint32_t>(std::clamp(v, 0.0f, 1.0f) * top + 0.5f); };
+    weatherSurface_ = q(wet, 255.0f) | q(snow, 255.0f) << 8 | q(autumn, 15.0f) << 16 | q(winter, 15.0f) << 20 | q(rain, 15.0f) << 24 |
+                      static_cast<uint32_t>(std::clamp(extent, 0.0f, 1.0f) * 15.0f) << 28;  // (rounded down: in steady rain the shader's level is the wetness itself)
+  }
+  // Camera occlusion cone (world focus + cone radius, 0 = off) and indoor roof/floor height clip (y threshold, active, fade range).
+  void setCameraFocus(glm::vec3 focus, float coneRadius, float roofClipY = 0.0f, bool roofClipActive = false, float roofFade = 1.5f) {
+    cameraFocus_ = {focus, coneRadius};
+    roofClip_ = {roofClipY, roofClipActive ? 1.0f : 0.0f, roofFade, roofClip_.w};
+  }
+  // Oclusão visual, layer 2 (the camera spec of 2026-12-14, section 5): the strength (0 = off .. 1) of a unit's silhouette over
+  // the opaque scenery that covers it (sprites.PSSilhouette).
+  void setSilhouette(float strength) { roofClip_.w = std::clamp(strength, 0.0f, 1.0f); }
+  // The camera cut this frame (CameraRig Director::cut, OnCameraCut): whatever accumulates over frames starts again.
+  void onCameraCut() { cameraCut_ = true, volumeHistoryValid_ = false; }
+  bool cameraCutPending() const { return cameraCut_; }
+  // Selective focus Depth of Field (tilt-shift): focus distance in world units, bokeh strength (0 = off), camera near plane.
+  void setDepthOfField(float focusDist, float strength, float nearPlane = 0.5f) {
+    dofFocusDist_ = focusDist;
+    dofStrength_ = std::max(strength, 0.0f);
+    dofNearPlane_ = std::max(nearPlane, 0.01f);
+  }
   // Up to kGroundHoles rectangles (x0, z0, x1, z1) where the ground is not drawn (a stairwell going down; terrain.hlsl).
   static constexpr size_t kGroundHoles = 2;
   void setGroundHoles(std::span<const glm::vec4> holes) {
@@ -271,11 +302,16 @@ class Renderer {
   void useProbes() { probesWanted_ = true; }
   // The fires' bounce in the probes shown this much brighter than the exposure makes it (the fires' own boost; 1 = none).
   void setProbeFireScale(float scale) { probeFireScale_ = scale; }
+  // The weather's share of the sky's light in the probes (a closed deck, rain: MapStage's weather light; 1 = the clear sky).
+  void setProbeSkyScale(float scale) { probeSkyScale_ = scale; }
   // How open the room's animated doors are this frame (0 closed .. 1 open): the doors-open and doors-closed bakes blended.
   void setProbeOpenness(float openness) { probeOpenness_ = openness; }
   // The probes' irradiance on an upward face in lux, as last read back (one per probe; empty until a frame with probes finished).
   const std::vector<float>& probeLux() const { return probeLux_; }
   // Local lights for the next frame (at most kMaxLights; the rest are dropped).
+  // The wind field for this frame (world/WindField.h: WindField::gpu()): the one buffer every shader that answers the wind reads
+  // (shaders/wind.hlsli). Never set = still air.
+  void setWind(const WindGpu& wind) { wind_ = wind; }
   void setLights(std::span<const LocalLight> lights) { lights_.assign(lights.begin(), lights.begin() + std::min<size_t>(lights.size(), kMaxLights)); }
   static constexpr uint32_t kMaxLights = 1024;
   // The sun's shadow map covers this sphere (world space); radius 0 = no sun shadows.
@@ -312,6 +348,8 @@ class Renderer {
     // A room's panorama projected onto a real room around the board (resolve.hlsl roomProjected): its centre, round wall radius
     // (0 = none) and the painting's eye height above the floor.
     float roomCentreX = 0.0f, roomCentreZ = 0.0f, roomRadius = 0.0f, roomEye = 1.7f;
+    // The board's half width (x) and half depth (z) round roomCentre: its rectangle (0 = no board sent).
+    float boardKeep = 0.0f, boardHalfZ = 0.0f;
   };
   // The background drawn by resolve_panorama.hlsl (resolve.hlsl with the painting's edge rows clamped) instead of resolve.hlsl: every map
   // but the Inn's floors, whose shader never changes (the user, 2026-10-23).
@@ -374,6 +412,30 @@ class Renderer {
     FogScene scene;
   };
   void setFogBank(const FogBank& bank) { fogBank_ = bank; }
+  // Céu do Submundo, look 001 (shaders/undersky001.hlsl; the user, 2026-12-09): the Underworld's own sky on its battle maps, the
+  // equal of the surface's sky with nothing of it. `p` is the look's record (render/UnderSky.h fills it); `air` = the pass over
+  // the finished scene (insects, spores, embers, drips, the weather's haze); `mist` = the fog bank lit by the cycle's colour
+  // instead of the map's own light. Off (the default): the frame exactly as it was.
+  struct UnderSky {
+    bool enabled = false, air = false, mist = false;
+    uint32_t quality = 2;  // 0 low, 1 medium, 2 high
+    std::array<glm::vec4, 80> p{};
+    glm::vec3 mistColor{1.0f};
+    float mistLight = 0.0f;
+    glm::vec3 lightDirection{0.0f, 1.0f, 0.0f};
+  };
+  void setUnderSky(const UnderSky& sky) { underSky_ = sky; }
+  // Luz da cripta, look 001 (shaders/crypt001.hlsl; the user, 2026-12-09): surface dungeons whose ceiling is full of holes take the
+  // surface sky's light through them. `p` is the look's record (render/CryptLight.h fills it); the pass over the background recolours
+  // the scenery's painted bright points by the hour; `air` = the pass over the finished scene (the beams in the air, their dust, the
+  // rain or the snow under the holes). Off (the default): the frame exactly as it was.
+  struct CryptLight {
+    bool enabled = false, air = false;
+    bool roofSun = false;  // look 002: the frame's sun is the key light let in through the roof's holes; the fog bank keeps the dark room's light
+    uint32_t quality = 2;  // 0 low, 1 medium, 2 high
+    std::array<glm::vec4, 40> p{};
+  };
+  void setCryptLight(const CryptLight& light) { cryptLight_ = light; }
   // The fog of war's colour (the user, 2026-11-06: grey, not black): out of sight, surfaces and cards fade towards this grey
   // (exposed linear radiance) instead of black; 0 = black (the old look).
   void setFogGrey(float grey) { fogGrey_ = grey; }
@@ -387,9 +449,9 @@ class Renderer {
   // as soft shadows on the board by day. Panel "Nuvens"; off = no sheet anywhere.
   struct Clouds {
     bool enabled = false;
-    int savedLook = 0; // 0 unchanged current path; 1..5 immutable saved looks
+    int savedLook = 0; // 0 unchanged current path; 1..7 the saved looks (shaders/cloud-looks/00N)
     bool shadows = true;        // the sheet shadows the board (by day: the key light is the sun)
-    float gray = 0.0f;          // 0 original white scattering, 1 dark grey cloud material
+    float gray = 0.0f;          // 0 original white scattering, 1 dark grey cloud material; above 1 (to 2) = ash rain: the cloud drawn black
     float coverage = 0.4f;      // share of the sky covered (0 clear .. 1 overcast)
     float altitude = 450.0f;    // the sheet's world height (low: the camera sees the sky only near the horizon, where a
                                 // higher sheet shrinks every cloud into streaks; measured 2026-10-19 at 900 and 1200)
@@ -404,19 +466,9 @@ class Renderer {
     bool look006 = false;
     float middleCoverage=.15f, highCoverage=.1f;  // look 006 (its kind / growth / rain are the shared fields below)
     float base = 380.0f, top = 640.0f;  // world heights (the caller adds the board's mean ground)
-    // Nuvens RDR2 (render/CloudsRdr2.h; the user, 2026-11-04: the Red Dead Redemption 2 clouds as the game's clouds): instead of
-    // the sheets and look 001, the talk's model: weather map, height profile per type, cumulonimbus growth, cirrus, octaves of
-    // scattering, temporal reconstruction, a blurred shadow map. `quality` 0 Ultra .. 3 Low changes only the resolution and
-    // the step counts, never the look.
-    bool rdr2 = false;
-    bool look008 = false;
-    int quality = 0;
-    float anvilTop = 1100.0f, cirrusHeight = 2600.0f;  // world heights (the caller adds the mean ground)
-    float cirrusCoverage = 0.25f, kind = 0.65f, growth = 0.0f, rain = 0.0f, lightning = 0.0f;
+    float kind = 0.65f, growth = 0.0f, rain = 0.0f;  // the old look 006's
   };
   void setClouds(const Clouds& clouds) { clouds_ = clouds; }
-  Clouds008* clouds008() { return clouds008_.get(); }
-  CloudsRdr2* cloudsRdr2() { return cloudsRdr2_.get(); }
   // The real night sky (render/StarSky.h; star look 4): the catalogue's stars as world directions this frame, the galactic frame
   // for the Milky Way (strength `milkyWay`, 0 = none), the two Magellanic clouds (direction, radius in radians; 0 = none).
   static constexpr uint32_t kMaxStars = 512;
@@ -471,12 +523,16 @@ class Renderer {
     Buffer meshFrame;     // MeshFrame for the mesh passes (device-local, written by vkCmdUpdateBuffer)
     Buffer shadowFrame;   // MeshFrame of the meshes' pass from the sun (when the cached shadow map is redrawn)
     Buffer lights;        // this frame's LocalLight[] (host-visible)
+    Buffer wind;          // this frame's WindGpu, the wind field (host-visible)
     Buffer marks;         // this frame's ground marks: per hex kMarkLayers x (colour, half2 radii) (host-visible)
     Buffer grid;          // this frame's battle grid: per hex GridCell (host-visible)
     Buffer meshCounters;  // the work buffer's counters, copied back for meshStats()
     Buffer fogStaging;    // the fog mask's texels on their way to fogMask_ (host-visible, grown on demand)
     Buffer volumeFrame;   // VolumeFrame for the volumetric fog passes (device-local)
     Buffer cloudFrame;    // CloudFrame for the fog bank passes (device-local)
+    Buffer bankFrame;     // MeshFrame the fog bank passes read: the frame with the light the mist looks were saved under
+    Buffer underFrame;    // UnderSkyFrame for the Underworld sky's passes (undersky001.hlsl)
+    Buffer cryptFrame;    // CryptFrame for the crypt light's passes (crypt001.hlsl)
     Buffer atmosphereFrame;  // AtmosphereFrame (device-local)
     Buffer stars;         // this frame's GpuStar[] (host-visible, read by device address)
     Buffer probeRead;     // this frame's probes' upward irradiance in lux (host-visible, written by probes.hlsl, read back)
@@ -545,7 +601,7 @@ class Renderer {
   glm::mat4 localShadowMatrix_{1.0f};
   bool localShadowThisFrame_ = false;
   uint64_t shadowMeshKey_ = 0;
-  alignas(16) std::array<std::byte, 768> shadowFrameStorage_{};  // one MeshFrame (Renderer.cpp asserts the size)
+  alignas(16) std::array<std::byte, 816> shadowFrameStorage_{};  // one MeshFrame (Renderer.cpp asserts the size)
   // Volumetric fog: two froxel volumes (this frame's and last frame's, swapped), the integrated one.
   VolumetricFog volumetric_;
   Image volumes_[2], volumeIntegrated_;
@@ -566,7 +622,6 @@ class Renderer {
   std::vector<VkImageView> skyReflectLevelViews_;
   std::vector<uint32_t> skyReflectLevelIndices_;
   uint32_t skyReflectSampled_ = kNoIndex;
-  VkPipeline cloud008ReflectPipeline_ = VK_NULL_HANDLE, cloud008ReflectFilterPipeline_ = VK_NULL_HANDLE;
   VkPipeline skyReflectBasePipeline_ = VK_NULL_HANDLE, skyReflectFilterPipeline_ = VK_NULL_HANDLE;
   bool skyReflection_ = true, skyReflectReady_ = false, skyReflectThisFrame_ = false;
   // The room's light probes (setProbes): the bake (staged once into a device buffer), relit every frame into probeOutput_.
@@ -577,12 +632,13 @@ class Renderer {
   uint32_t probeCount_ = 0;
   VkDeviceSize probeBakeBytes_ = 0, probeMaskBytes_ = 0, probeMaskAt_ = 0;
   float probeFireScale_ = 1.0f;  // the staging buffer's two parts, the mask's place in the output
+  float probeSkyScale_ = 1.0f;   // setProbeSkyScale
   float probeOpenness_ = 1.0f;   // setProbeOpenness
   VkDeviceSize probeClosedOffset_ = 0;  // bytes from a probe's open row to its closed row (0 = one bake)
   VkPipeline probePipeline_ = VK_NULL_HANDLE;
   std::vector<float> probeLux_;
   Clouds clouds_;
-  std::array<VkPipeline,5> savedCloudMarch_{},savedCloudShadow_{},savedCloudReflection_{};
+  std::array<VkPipeline,7> savedCloudMarch_{},savedCloudShadow_{},savedCloudReflection_{};
   std::vector<GpuStar> stars_;  // the real night sky this frame (setStars), copied into frame.stars
   glm::vec3 galaxyPole_{0.0f, 1.0f, 0.0f}, galaxyCentre_{0.0f, 0.0f, 1.0f};
   float milkyWay_ = 0.0f;
@@ -590,6 +646,8 @@ class Renderer {
   uint32_t andromedaGalaxy_[4] = {0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu};  // setAndromedaMaps
   uint32_t andromedaMilkyWay_ = 0xFFFFFFFFu, andromedaTriangulum_ = 0xFFFFFFFFu;
   float andromedaStrength_ = 0.0f;
+  Image nasaMoonAlbedo_, nasaMoonHeight_;
+  uint32_t nasaMoonAlbedoIndex_ = kNoIndex, nasaMoonHeightIndex_ = kNoIndex;
   // The cloud shadow map over the board (skyreflect.hlsl CSCloudShadow): R32F, the sun shadow's bounds, once a frame.
   static constexpr uint32_t kCloudShadowSize = 256;
   Image cloudShadow_;
@@ -612,6 +670,12 @@ class Renderer {
   bool glareThisFrame_ = false;
   // Fog bank: the tiling noise volume (made once), the half-resolution march result.
   FogBank fogBank_;
+  UnderSky underSky_;
+  bool underSkyThisFrame_ = false;
+  VkPipeline underSkyPipeline_ = VK_NULL_HANDLE, underAirPipeline_ = VK_NULL_HANDLE;
+  CryptLight cryptLight_;
+  bool cryptLightThisFrame_ = false;
+  VkPipeline cryptPaintPipeline_ = VK_NULL_HANDLE, cryptAirPipeline_ = VK_NULL_HANDLE;
   float fogGrey_ = 0.0f;
   Image bankMarch_;
   Image bankNoise_[static_cast<size_t>(FogNoise::Count)];
@@ -621,6 +685,9 @@ class Renderer {
   // The arcane spells' kit of grey textures (content/fx/arcane-kit/arcane-kit.png), given to every ArcaneSurface draw.
   Image arcaneKit_;
   uint32_t arcaneKitIndex_ = kNoIndex;
+  // The falling leaves' textures (content/fx/leaves; VfxMaterial::Leaf): colour + alpha, normal (rg) + translucency (b).
+  Image leafAlbedo_, leafDetail_;
+  uint32_t leafAlbedoIndex_ = kNoIndex, leafDetailIndex_ = kNoIndex;
   uint32_t bankMarchStorage_ = kNoIndex, bankMarchSampled_ = kNoIndex;
   // Bloom: half-resolution mip pyramid (RGBA16F), one storage view per level, one sampled view of the whole chain.
   Image bloomImage_;
@@ -662,11 +729,19 @@ class Renderer {
   TerrainView terrain_;
   glm::vec4 groundClip_{-1.0e9f, -1.0e9f, 1.0e9f, 1.0e9f};
   float boardBase_ = 0.0f, boardDrop_ = 0.0f;  // setBoardDrop: the board's sides lowered to the floor image
+  uint32_t weatherSurface_ = 0;  // setWeatherSurface
+  WindGpu wind_;                 // setWind
+  uint32_t snowTexture_ = 0xFFFFFFFFu;  // setSnowTexture (kNoTextureIndex)
+  glm::vec4 cameraFocus_{0.0f}, roofClip_{0.0f};
+  float dofFocusDist_ = 20.0f, dofStrength_ = 0.0f, dofNearPlane_ = 0.5f;
   std::array<glm::vec4, kGroundHoles> groundHoles_{};  // (0, 0, 0, 0) = none
   VkPipeline spritePipeline_ = VK_NULL_HANDLE;
   VkPipeline spriteDepthPipeline_ = VK_NULL_HANDLE;  // the cards' depth, after the cards
   VkPipeline standingSpritePipeline_ = VK_NULL_HANDLE, standingSpriteDepthPipeline_ = VK_NULL_HANDLE;  // sprites_standing.VSMain
   bool standingCards_ = false;  // useStandingCards
+  VkPipeline spriteSilhouettePipeline_ = VK_NULL_HANDLE, standingSpriteSilhouettePipeline_ = VK_NULL_HANDLE;  // sprites.PSSilhouette
+  VkPipeline cardSilhouettePipeline() const { return standingCards_ ? standingSpriteSilhouettePipeline_ : spriteSilhouettePipeline_; }
+  bool cameraCut_ = false;
   VkPipeline cardPipeline() const { return standingCards_ ? standingSpritePipeline_ : spritePipeline_; }
   VkPipeline cardDepthPipeline() const { return standingCards_ ? standingSpriteDepthPipeline_ : spriteDepthPipeline_; }
   VkPipeline effectPipeline_ = VK_NULL_HANDLE;
@@ -719,8 +794,8 @@ class Renderer {
   VkPipeline cullInstancesLatePipeline_ = VK_NULL_HANDLE, hizPipeline_ = VK_NULL_HANDLE;
   VkPipeline cullInstancesPipeline_ = VK_NULL_HANDLE, cullPreparePipeline_ = VK_NULL_HANDLE,
              cullTraversePipeline_ = VK_NULL_HANDLE, cullPrepareDrawPipeline_ = VK_NULL_HANDLE,
-             meshletPipeline_ = VK_NULL_HANDLE, resolvePipeline_ = VK_NULL_HANDLE, skyPipeline_ = VK_NULL_HANDLE,
-             panoramaResolvePipeline_ = VK_NULL_HANDLE, panoramaSkyPipeline_ = VK_NULL_HANDLE;  // resolve_panorama.hlsl (every map but the Inn)
+             meshletPipeline_ = VK_NULL_HANDLE, resolvePipeline_ = VK_NULL_HANDLE,
+             panoramaResolvePipeline_ = VK_NULL_HANDLE;  // resolve_panorama.hlsl (every map but the Inn)
   bool panoramaShader_ = false;  // usePanoramaShader
   MeshSceneView meshView_;
   Lighting lighting_;
@@ -738,11 +813,8 @@ class Renderer {
   // Atmosfera volumétrica v1 (last: it releases its bindless slots before the tables go).
   std::unique_ptr<Volumetrics> volumetrics_;
   std::unique_ptr<Clouds006> clouds006_;
+  std::unique_ptr<Clouds007> clouds007_;
   bool volumetricsThisFrame_ = false;
-  // Nuvens RDR2 (made on first use; its passes run after the sky tables, before anything reads the cloud shadow).
-  std::unique_ptr<CloudsRdr2> cloudsRdr2_;
-  std::unique_ptr<Clouds008> clouds008_;
-  bool cloudsRdr2ThisFrame_ = false;
 };
 
 }  // namespace ember

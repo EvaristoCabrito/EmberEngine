@@ -67,12 +67,14 @@ nlohmann::json Battle::snapshot() const {
     if (!u.fearSourceId.empty()) s["fearSourceId"] = u.fearSourceId;
     s["blessedHitBonusPct"] = u.blessedHitBonusPct, s["blessedRoundsLeft"] = u.blessedRoundsLeft;
     if (!u.summonerId.empty()) s["summonerId"] = u.summonerId;
+    if (u.saplingTurns > 0) s["saplingTurns"] = u.saplingTurns;
     s["burialWeightActive"] = u.burialWeightActive;
     s["burialWeightAnchorX"] = u.burialWeightAnchorX, s["burialWeightAnchorY"] = u.burialWeightAnchorY;
     s["spellCharges"] = u.spellCharges;
     if (u.lifeDrainCharges) s["lifeDrainCharges"] = *u.lifeDrainCharges;
     if (u.acidArrowCharges) s["acidArrowCharges"] = *u.acidArrowCharges;
     if (u.igniteCharges) s["igniteCharges"] = *u.igniteCharges;
+    if (u.blazeCharges) s["blazeCharges"] = *u.blazeCharges;
     if (u.faceDx) s["faceDx"] = *u.faceDx;
     if (u.faceDy) s["faceDy"] = *u.faceDy;
     s["shock"] = u.shock ? nlohmann::json{{"dice", u.shock->dice}, {"faces", u.shock->faces}, {"bonus", u.shock->bonus}, {"mag", u.shock->mag}}
@@ -131,18 +133,18 @@ nlohmann::json Battle::snapshot() const {
     units.push_back(std::move(s));
   }
   nlohmann::json zones = nlohmann::json::array();
-  for (const Zone& z : zones_)
+  for (const Zone& z : zones_) {
+    if (z.kind == "mapPoisonMist") continue;  // the map supplies this field on every load
     zones.push_back({{"id", z.id},           {"kind", z.kind},             {"x", z.centre.x},         {"y", z.centre.y},
                      {"radius", z.radius},   {"rounds", z.rounds},         {"ring", z.ring},          {"caster", units_[z.caster].id},
                      {"element", z.element}, {"hazardDice", z.hazardDice}, {"hazardFaces", z.hazardFaces}, {"dice", z.dice},
-                     {"faces", z.faces},     {"mul", z.mul},               {"mag", z.mag},            {"statPct", z.statPct},
+                     {"faces", z.faces},     {"mul", z.mul},               {"mag", z.mag},            {"statPct", z.statPct}, {"movAp", z.movAp}, {"accLoss", z.accLoss},
                      {"casterId", z.casterId}, {"poisonChance", z.poisonChance}, {"struckRound", z.struckRound},
                      {"centreMul", z.centreMul}, {"ringMul", z.ringMul},   {"centreDice", z.centreDice}, {"centreFaces", z.centreFaces},
                      {"ringDice", z.ringDice}, {"ringFaces", z.ringFaces}});
-  for (size_t i = 0; i < zones_.size(); ++i) {  // a zone's own hexes (its area stage), as [x, y] pairs
     nlohmann::json cells = nlohmann::json::array();
-    for (const BattleHex& c : zones_[i].cells) cells.push_back({c.x, c.y});
-    zones[i]["cells"] = std::move(cells);
+    for (const BattleHex& c : z.cells) cells.push_back({c.x, c.y});
+    zones.back()["cells"] = std::move(cells);
   }
   // Ember's zones, in captureSnapshot's shapes
   auto cellsJson = [](const std::vector<BattleHex>& cells) {
@@ -204,6 +206,11 @@ bool Battle::applySnapshot(const nlohmann::json& snap) {
     const std::string id = s.value("id", std::string());
     if (find(id) >= 0) continue;
     std::optional<BattleUnit> skeleton = s.value("summoned", false) ? summonSkeleton(id, s.value("classId", std::string())) : std::nullopt;
+    if (s.value("summoned", false) && s.value("classId", std::string()) == "sapling" && saplingTemplate_) {
+      skeleton = *saplingTemplate_;
+      skeleton->id = id;
+      skeleton->summoned = true;
+    }
     if (!skeleton) return false;
     skeleton->name = s.value("name", id);
     summoned.push_back(std::move(*skeleton));
@@ -278,6 +285,7 @@ bool Battle::applySnapshot(const nlohmann::json& snap) {
     u.fearSourceId = s.value("fearSourceId", std::string());
     u.blessedHitBonusPct = s.value("blessedHitBonusPct", 0.0), u.blessedRoundsLeft = s.value("blessedRoundsLeft", 0);
     u.summonerId = s.value("summonerId", std::string());
+    u.saplingTurns = s.value("saplingTurns", 0);
     u.burialWeightActive = s.value("burialWeightActive", false);
     u.burialWeightAnchorX = s.value("burialWeightAnchorX", u.x), u.burialWeightAnchorY = s.value("burialWeightAnchorY", u.y);
     u.spellCharges = s.value("spellCharges", 0);
@@ -285,6 +293,7 @@ bool Battle::applySnapshot(const nlohmann::json& snap) {
     if (s.contains("lifeDrainCharges") && s["lifeDrainCharges"].is_number()) u.lifeDrainCharges = s["lifeDrainCharges"].get<int>();
     if (s.contains("acidArrowCharges") && s["acidArrowCharges"].is_number()) u.acidArrowCharges = s["acidArrowCharges"].get<int>();
     if (s.contains("igniteCharges") && s["igniteCharges"].is_number()) u.igniteCharges = s["igniteCharges"].get<int>();
+    if (s.contains("blazeCharges") && s["blazeCharges"].is_number()) u.blazeCharges = s["blazeCharges"].get<int>();
     if (s.contains("faceDx") && s["faceDx"].is_number()) u.faceDx = s["faceDx"].get<double>();
     if (s.contains("faceDy") && s["faceDy"].is_number()) u.faceDy = s["faceDy"].get<double>();
     u.shock.reset();
@@ -388,7 +397,7 @@ bool Battle::applySnapshot(const nlohmann::json& snap) {
   if (snap.contains("examined") && snap["examined"].is_array())
     for (const nlohmann::json& id : snap["examined"])
       if (id.is_string()) examined_.insert(id.get<std::string>());
-  zones_.clear();
+  std::erase_if(zones_, [](const Zone& z) { return z.kind != "mapPoisonMist"; });
   zoneSerial_ = snap.value("zoneSerial", 0);
   if (snap.contains("zones") && snap["zones"].is_array())
     for (const nlohmann::json& j : snap["zones"]) {
@@ -400,6 +409,7 @@ bool Battle::applySnapshot(const nlohmann::json& snap) {
       z.radius = j.value("radius", 1), z.rounds = j.value("rounds", 1), z.ring = j.value("ring", false), z.caster = static_cast<size_t>(caster);
       z.element = j.value("element", std::string()), z.hazardDice = j.value("hazardDice", 0), z.hazardFaces = j.value("hazardFaces", 8);
       z.dice = j.value("dice", 0), z.faces = j.value("faces", 0), z.mul = j.value("mul", 0.0), z.mag = j.value("mag", 0.0), z.statPct = j.value("statPct", 0);
+      z.movAp = j.value("movAp", 0), z.accLoss = j.value("accLoss", 0);
       z.casterId = j.value("casterId", units_[static_cast<size_t>(caster)].id), z.poisonChance = j.value("poisonChance", 0.0);
       if (j.contains("struckRound") && j["struckRound"].is_object()) z.struckRound = j["struckRound"].get<std::map<std::string, int>>();
       z.centreMul = j.value("centreMul", 0.0), z.ringMul = j.value("ringMul", 0.0), z.centreDice = j.value("centreDice", 0);

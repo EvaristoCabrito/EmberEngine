@@ -94,7 +94,7 @@ class Service {
   std::condition_variable wake_;
   std::deque<std::shared_ptr<const Frame>> frames_;  // oldest first, the last kFramesKept steps
   std::atomic<bool> running_{false}, quit_{false}, enabled_{true};
-  std::atomic<std::int64_t> targetMs_{0};
+  std::atomic<std::int64_t> targetMs_{0}, gameMsOffset_{0}, lastRawMs_{INT64_MIN};
   std::atomic<double> lastStepMs_{0.0};
   double baseSeconds_ = 0.0;  // the shipped state's world seconds = game ms 0
   double lon_ = 0.0, lat_ = 45.0;

@@ -1,0 +1,10 @@
+^C:\EMBERENGINEB\SCRATCH\TSNC-PILOTO\MEDIDOR\_BUILD\CMAKEFILES\ED89351CAAB03BB38AFA2934752EF77D\GENERATE.STAMP.RULE
+setlocal
+"C:\Program Files\CMake\bin\cmake.exe" -SC:/EmberEngineB/scratch/tsnc-piloto/medidor -BC:/EmberEngineB/scratch/tsnc-piloto/medidor/_build --check-stamp-list CMakeFiles/generate.stamp.list --vs-solution-file C:/EmberEngineB/scratch/tsnc-piloto/medidor/_build/medir.sln
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd

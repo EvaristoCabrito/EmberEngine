@@ -58,7 +58,26 @@ glm::vec3 SpellEffects::position(const Element& e, float now) const {
   return glm::mix(e.from, e.to, t) + glm::vec3(0.0f, e.arc * 4.0f * t * (1.0f - t), 0.0f);
 }
 
+std::optional<WindFx::Spell> SpellEffects::windSpell(const std::string& kind) {
+  if (kind == "cycloneVortex") return WindFx::Spell::CycloneVortex;
+  if (kind == "razorSquall") return WindFx::Spell::RazorSquall;
+  if (kind == "gustBuffet") return WindFx::Spell::GustBuffet;
+  if (kind == "howlingDowndraft") return WindFx::Spell::HowlingDowndraft;
+  return std::nullopt;
+}
+std::vector<WindFx::Timed> SpellEffects::takeWindForces(float now) {
+  std::vector<WindFx::Timed> out;
+  for (const WindOwed& w : windOwed_) {
+    WindFx::Timed t = w.force;
+    t.delay = std::max(0.0f, w.start + w.force.delay - now);
+    out.push_back(t);
+  }
+  windOwed_.clear();
+  return out;
+}
+
 int SpellEffects::looks(const std::string& kind) {
+  if (windSpell(kind)) return 1;  // the wind spells: vfx/WindFx, one version
   if (const int kit = arcaneKitLook(kind); kit > 0) return kit;  // the arcane texture kit's version is the newest (vfx/ArcaneKitFx)
   if (kind == "arcaneBeam" || kind == "anchoredLight" || kind == "luminousHalo") return 2;  // 01: 3D clássico; 02: 3D luz real persistente
   if (kind == "tendrilSwipe" || kind == "secondWind") return 1;
@@ -78,7 +97,8 @@ int SpellEffects::looks(const std::string& kind) {
   if (kind == "magicMissile" || kind == "magicMissileV2") return 5;
   if (kind == "phantasmalForce") return 2;  // 01 Ember's PhantasmalForceVFX, 02 the arcane energy (vfx/ArcaneFx)
   if (kind == "phantasmalForce2") return 1;  // the Necromante's T6: Força Fantasmagórica 02's effect (vfx/ArcaneFx Phantasmal)
-  if (kind == "waterJet" || kind == "tidalWave") return 1;  // the water (vfx/WaterFx): the Sahagin's jet, the Elementalista's wave
+  if (isWater(kind, 1)) return 1;  // the water (vfx/WaterFx): the Sahagin's jet, the Elementalista's wave, the six of 2026-11-27
+  if (isNewIce(kind)) return 1;    // the six ice spells of 2026-11-27 (vfx/IceFx)
   if (kind == "divineBolt") return 2;  // 01: ours in 3D (vfx/SpellBolts), 02 the strike from the sky (vfx/HolyFx)
   if (kind == "turnUndead") return 1;  // 01: ours in 3D (vfx/TurnUndead)
   if (isLightning(kind, 2)) return 5;  // 01 the flipbook cards, 02 ours in 3D (vfx/Lightning), 03 02 small (the enemies'), 04 02 refined, 05 vfx/StormBolt
@@ -86,8 +106,9 @@ int SpellEffects::looks(const std::string& kind) {
   if (kind == "chainLightning") return 3;                             // 01 the cards, 02 vfx/ChainLightning, 03 vfx/StormBolt (ChainBolt)
   // 01 Ember's BurningHandsV2VFX as it was, 02 its cone opening outward (ours).
   if (kind == "burningHands") return 2;
-  // Sopro Venenoso: 01 and 02 Mãos Flamejantes' cone in green, 03 ours, a rolling cone of gas (vfx/PoisonFx).
-  if (kind == "poisonBreath") return 3;
+  // Sopro Venenoso: 01 and 02 Mãos Flamejantes' cone in green, 03 ours, a rolling cone of gas (vfx/PoisonFx), 04 no projectile: the
+  // Menor's burst on every struck hex at once (PoisonFx Burst, the Planta's and the Sapling's, 2026-12-04).
+  if (kind == "poisonBreath") return 4;
   // Veneno Menor: ours (it had none). Praga Rastejante, Peste Negra: 01 the flipbook cards, 02 ours. Névoa Ácida: 01 the acid field
   // (vfx/AcidCloud), 02 the blanket of gas. All vfx/PoisonFx.
   if (kind == "minorVenom") return 1;
@@ -100,6 +121,11 @@ int SpellEffects::looks(const std::string& kind) {
   if (kind == "acidCloud") return 2;  // 02 the blanket of gas (vfx/PoisonFx); 01 vfx/AcidCloud, the enemies
   if (kind == "frost") return 3;  // 01 the flipbook cards, 02 ours in 3D (vfx/FrostLine), 03 the ice look (vfx/IceFx)
   // The Elementalista's ice: 01 the flipbook cards (SpellEffectsEmber.cpp), 02 the ice look (vfx/IceFx).
+  // Brasa Primordial: 01 the flipbook cards, 02 vfx/PrimordialEmber (fire volumes; the enemies'), 03 the Ember element (vfx/EmberFx).
+  if (kind == "primordialEmber") return 3;
+  if (kind == "emberRain") return 1;  // Chuva de Brasas: the Ember element (vfx/EmberFx rain), ours, 3D
+  if (kind == "emberLance" || kind == "bloodEmber") return 1;  // Lança de Brasa / Brasa de Sangue (vfx/EmberFx lance), ours, 3D
+  if (kind == "emberSpit" || kind == "emberBurst" || kind == "emberCataclysm") return 1;  // the enemies' Brasa (vfx/EmberFx), ours, 3D
   if (kind == "iceLance" || kind == "absoluteZero" || kind == "glacialGale" || kind == "chainLightning" || kind == "primordialEmber") return 2;
   // Teia dos Sonhos: 01 Ember's WebOfDreamsVFX as ported (the net alone), 02 ours in 3D with the whole spell (vfx/DreamWeb).
   if (kind == "webOfDreams") return 2;
@@ -107,8 +133,11 @@ int SpellEffects::looks(const std::string& kind) {
   if (kind == "causticVenom") return 3;  // 01 Ember's CausticVenomVFX, 02 its impact in 3D (vfx/CausticVenom), 03 ours, gas (vfx/PoisonFx)
   if (kind == "fireball") return 2;  // 01 Ember's FireballVFX (the enemies'), 02 ours: a real volume of fire (vfx/Fireball, volume)
   if (kind == "ignite") return 1;    // 01 ours: the air over the area catches fire, no projectile (vfx/Ignite)
+  if (kind == "burningBeak") return 1;  // Rocco The Bird's Burning Beak: a gout of fire from the beak through the cone (vfx/Blaze, 3D, 2026-11-29)
+  if (kind == "corrosiveOoze") return 1;  // Corrosive Slime's spell: arching blob, splash and acid pool in 3D (vfx/CorrosiveOoze, 2026-11-29)
+  if (kind == "blaze") return 2;     // 01 a small ball of fire to one foe, bursting on it (vfx/FireBolt, 3D; 2026-11-28), 02 its own look (vfx/Blaze, 2026-11-29)
   if (kind == "bless") return 2;  // 01 BlessVFX (the enemies'), 02 modern holy remake (heroes)
-  if (kind == "webOfDreams" || kind == "burningHands" || kind == "poisonBreath" || kind == "cleave" || kind == "sweep")
+  if (kind == "webOfDreams" || kind == "burningHands" || kind == "poisonBreath" || kind == "cleave" || kind == "swipe" || kind == "sweep")
     return 1;
   if (kind == "longShot" || kind == "piercing") return 2;  // 01 the arrow card, 02 RangerFx's 3D arrow (the enemies')
   if (kind == "plainShot") return 2;                       // the plain shot: 01 the arrow card, 02 the crossbow's quarrel (RangerFx Bolt)
@@ -139,7 +168,7 @@ int SpellEffects::looks(const std::string& kind) {
                                  // the ones that had none (vfx/ArmsFx, the two new arrows of vfx/RangerFx; ours, 3D, 2026-10-20)
                                  "provoke", "shieldBash", "bullRush", "executionerStrike", "trip", "shoulderSmash", "stampede", "divineWrath",
                                  "auraOfProtection", "intimidatingPresence", "bloodyShot", "multiShot", "summonFamiliar", "summonFamiliar2",
-                                 "summonFamiliar3", "summonFamiliar4", "summonZombieDog", "summonSwampDeer", "summonTelesm", "summonHypostasis", "arcaneReflection", "fantomForce", "spectralBolt", "tendrilSwipe", "secondWind",
+                                 "summonFamiliar3", "summonFamiliar4", "summonZombieDog", "summonSwampDeer", "summonTelesm", "summonHypostasis", "summonApostasis", "arcaneReflection", "fantomForce", "spectralBolt", "tendrilSwipe", "secondWind",
                                  // the Mago Negro's (vfx/DaggerFx, ours, 3D)
                                  "cloudOfDaggers", "daggerStrike", "dispelMagic", "globeOfInvulnerability"};
   for (const char* k : kEmber)
@@ -149,6 +178,7 @@ int SpellEffects::looks(const std::string& kind) {
 }
 
 int SpellEffects::classicLook(const std::string& kind) {
+  if (windSpell(kind)) return 1;
   if (const int kit = arcaneKitLook(kind); kit > 0) return kit;  // the arcane texture kit (vfx/ArcaneKitFx); the older versions stay, the enemies'
   if (kind == "arcaneBeam" || kind == "anchoredLight" || kind == "luminousHalo") return 2;
   // The holy light (vfx/HolyFx) is the heroes'; the enemies keep each spell's first version.
@@ -160,8 +190,15 @@ int SpellEffects::classicLook(const std::string& kind) {
   if (kind == "divineBolt") return 2;                                // the strike from the sky (vfx/HolyFx; 01 = SpellBolts, the enemies)
   if (kind == "turnUndead") return 1;                                // ours in 3D (vfx/TurnUndead)
   if (isLightning(kind, 2)) return 5;                                // Raio, the heroes': vfx/StormBolt, the look the user chose (2026-11-25); the older versions stay, the monsters'
+  // Tempestade de Raios / Ira dos Céus, the heroes': vfx/StormBolt's cloud and bolts (02); 01, the flipbook cards, stays the
+  // monsters' (the user, 2026-11-27: "existem mais efeitos de magias faltando o 3D? ... completar tudo"; Ira dos Céus was already
+  // his choice in spell-looks.json, Tempestade de Raios still fell to the cards)
+  if (kind == "thunderstorm" || kind == "wrathOfTheSkies") return 2;
   if (kind == "fireball") return 2;                                  // ours, a volume of fire (01 = FireballVFX, the enemies')
-  if (kind == "ignite") return 1;                                    // ours, the air catching fire (vfx/Ignite)
+  if (kind == "ignite") return 1;                                   // ours, the air catching fire (vfx/Ignite)
+  if (kind == "burningBeak") return 1;                              // Rocco's, ours (vfx/Blaze BurningBeak)
+  if (kind == "corrosiveOoze") return 1;                             // Slime's, ours (vfx/CorrosiveOoze)
+  if (kind == "blaze") return 2;                                    // ours, its own look and a small impact on the struck unit only (vfx/Blaze)
   if (kind == "bless") return 2;                                     // modern holy remake (01 BlessVFX, the enemies')
   // The poison gas (vfx/PoisonFx) is the heroes'; the enemies keep each spell's first version (the user, 2026-11-13: "os inimigos
   // novamente podem continuar com as versões antigas para termos variação de efeitos").
@@ -174,15 +211,21 @@ int SpellEffects::classicLook(const std::string& kind) {
   if (kind == "phantasmalForce") return 2;                           // the arcane energy (01 = PhantasmalForceVFX, the enemies')
   if (kind == "phantasmalForce2") return 1;                          // Força Fantasmagórica 02's effect
   if (kind == "mirrorImage") return 2;                               // the arcane kit's textures on meshes (01 = the first, the enemies')
-  if (kind == "waterJet" || kind == "tidalWave") return 1;          // the water (vfx/WaterFx)
+  if (isWater(kind, 1)) return 1;                                    // the water (vfx/WaterFx)
+  if (isNewIce(kind)) return 1;                                      // the six ice spells of 2026-11-27 (vfx/IceFx)
   if (kind == "webOfDreams") return 2;                               // ours in 3D (DreamWeb: shot, floor, net; 01 = WebOfDreamsVFX)
   if (kind == "burningHands") return 2;                              // BurningHandsV2VFX, its cone opening outward (02)
-  if (kind == "cleave") return 1;                                    // CleaveSweepVFX
+  if (kind == "cleave" || kind == "swipe") return 1;                  // CleaveSweepVFX (the Hipóstase's Swipe: the same arc)
   if (kind == "piercingThrust") return 2;                            // ours in 3D (vfx/LancerFx; 01 = the flipbook burst)
   if (kind == "sweep") return 1;                                     // VarreduraVFX
   // The ice look (vfx/IceFx) is the heroes'; the enemies keep each spell's first version (the user, 2026-11-12: "deixar as
   // originais para os inimigos fazer as melhores para os herois").
   if (kind == "iceStorm") return 3;  // ours in 3D, a storm of great shards in the ice look (01 Ember's Blizzard2D, the enemies')
+  // Brasa Primordial 03 (vfx/EmberFx: sparks, glowing threads, soot, no flames; the user's Ember spec of 2026-11-27) is the heroes'; 02 stays, the enemies'.
+  if (kind == "primordialEmber") return 3;
+  if (kind == "emberRain") return 1;  // Chuva de Brasas (vfx/EmberFx rain)
+  if (kind == "emberSpit" || kind == "emberBurst" || kind == "emberCataclysm") return 1;  // the enemies' Brasa (vfx/EmberFx)
+  if (kind == "emberLance" || kind == "bloodEmber") return 1;  // Lança de Brasa / Brasa de Sangue (vfx/EmberFx lance)
   if (kind == "iceLance" || kind == "absoluteZero" || kind == "glacialGale" || kind == "chainLightning" || kind == "primordialEmber") return 2;  // the ice look (01 = the cards, the enemies')
   if (kind == "acidCloud") return 2;  // 02 the blanket of gas (vfx/PoisonFx); 01 vfx/AcidCloud, the enemies
   if (kind == "frost") return 3;     // Frost, the ice look (vfx/IceFx; 02 = vfx/FrostLine; 01 = the cards, the enemies')
@@ -221,16 +264,28 @@ std::vector<Bless::Ally> SpellEffects::blessAllies(const Spot& caster, const std
 }
 
 float SpellEffects::impactDelay(const std::string& kind, int look, const Spot& caster, const std::vector<Spot>& targets) const {
+  if (const std::optional<WindFx::Spell> w = windSpell(kind)) return WindFx::lead(*w);  // preparation, launch and travel, then the impact
   if ((kind == "magicMissile" || kind == "magicMissileV2") && look == 2 && !targets.empty())
     return MagicMissileV2::impactDelay(classicOrigin(caster), targets.front().body);
   if (kind == "fireball" && look >= 1 && !targets.empty()) return Fireball::travelSeconds(classicOrigin(caster), fireballTarget(targets));
   if (kind == "ignite" && look >= 1) return Ignite::kLead;  // no flight: the heat gathers over the area, then it ignites
+  if (kind == "blaze" && look >= 1 && !targets.empty())     // the ball kindles, then flies to the foe's body
+    return kBlazeKindle + FireBolt::flightSeconds(classicOrigin(caster), targets.front().body);
+  if (kind == "burningBeak" && !targets.empty())  // the fire kindles at the beak, then the gout reaches the nearest struck body
+    return BurningBeak::kKindle + BurningBeak::firstReach(beakOf(caster, targets), struckBodies(targets));
+  if (kind == "corrosiveOoze" && !targets.empty())
+    return std::max(0.35f, glm::length(targets.front().feet - caster.feet) / CorrosiveOoze::kFlightSpeed);
+  // the ice that gathers before it hits: the Estilhaçar's cold falling in on the foe, the Era do Gelo's over the whole area, the Granizo's cloud
+  if (look == 1 && (kind == "shatter" || kind == "hail")) return 0.85f;
+  if (look == 1 && kind == "iceAge") return 1.2f;
+  if (kind == "emberCataclysm" && look >= 1) return EmberFx::kCataclysmLead;  // the star gathers over the area, then falls
+  if ((kind == "emberLance" || kind == "bloodEmber") && look >= 1) return EmberFx::lanceLead(kind == "bloodEmber");  // the gesture, then the lance's flight
   if (kind == "phantasmalForce" && look == 1) return PhantasmalForce::kImpactAt;
   if (isWater(kind, look) && !targets.empty()) {  // the water gathers, then the jet's flight / the wave's run to its nearest hex
     const glm::vec3* first = &targets.front().feet;
     for (const Spot& s : targets)
       if (glm::length(glm::vec2(s.feet.x - caster.feet.x, s.feet.z - caster.feet.z)) < glm::length(glm::vec2(first->x - caster.feet.x, first->z - caster.feet.z))) first = &s.feet;
-    return WaterSpell::lead(kind == "waterJet" ? WaterSpell::Style::Jet : WaterSpell::Style::Wave, caster.feet, caster.body, *first);
+    return WaterSpell::lead(waterStyle(kind), caster.feet, caster.body, *first);
   }
   // the kit's Míssil Mágico and Força Fantasmagórica keep the arcane energy's own beats (the gathering, the flight)
   if (isArcaneKit(kind, look) && !targets.empty() && (kind == "magicMissile" || kind == "magicMissileV2" || kind == "phantasmalForce" || kind == "phantasmalForce2"))
@@ -241,6 +296,7 @@ float SpellEffects::impactDelay(const std::string& kind, int look, const Spot& c
                              targets.front().feet);
   if (kind == "spectralBolt" && !targets.empty()) return ArmsFx::spectralFlight(caster.feet, areaCentre(targets).feet);
   if (kind == "webOfDreams" && look >= 1) return look >= 2 ? DreamWeb::kShotTravel : WebOfDreams::kShotTravel;
+  if (kind == "poisonBreath" && look == 4) return 0.3f;  // the sprite lets its smoke go, then every struck hex bursts at once
   if ((kind == "burningHands" || kind == "poisonBreath") && look >= 1) return BurningHands::kRelease;
   if (isBolt(kind, look) && !targets.empty()) {
     const SpellBolt::Style style = kind == "divineBolt" ? SpellBolt::Style::Divine : SpellBolt::Style::Arcane;
@@ -332,6 +388,10 @@ bool SpellEffects::cast(const std::string& kind, int look, const Spot& caster, c
     for (size_t i = before[7]; i < burns_.size(); ++i) end = std::max(end, burns_[i].first.end());
     if (kind == "acidCloud") end = std::max(end, start + 0.55f);
     if (kind == "ignite" && !ignites_.empty()) end = std::max(end, ignites_.back().end());
+    if (kind == "blaze" && look == 1 && !fireBolts_.empty()) end = std::max(end, fireBolts_.back().end());
+    if (kind == "blaze" && look == 2 && !blazes_.empty()) end = std::max(end, blazes_.back().end());
+    if (kind == "burningBeak" && !burningBeaks_.empty()) end = std::max(end, burningBeaks_.back().end());
+    if (kind == "corrosiveOoze" && !oozes_.empty()) end = std::max(end, oozes_.back().end());
     if (kind == "iceStorm" && !storms_.empty()) end = std::max(end, storms_.back().start() + 1.0f);  // its first second, not the whole storm
     if (isBolt(kind, look) && !bolts_.empty()) end = std::max(end, bolts_.back().end());
     if (isLightning(kind, look) && look != 5 && !lightnings_.empty()) end = std::max(end, lightnings_.back().end());
@@ -340,6 +400,9 @@ bool SpellEffects::cast(const std::string& kind, int look, const Spot& caster, c
     if (kind == "chainLightning" && look == 3 && !chainBolts_.empty()) end = std::max(end, chainBolts_.back().end());
     if (kind == "chainLightning" && look == 2 && !chainLightnings_.empty()) end = std::max(end, chainLightnings_.back().end());
     if (kind == "primordialEmber" && look == 2 && !primordialEmbers_.empty()) end = std::max(end, primordialEmbers_.back().end());
+    if ((kind == "primordialEmber" && look == 3) || kind == "emberRain" || kind == "emberLance" || kind == "bloodEmber" || kind == "emberSpit" ||
+        kind == "emberBurst" || kind == "emberCataclysm")
+      end = std::max(end, embers_.latestEnd());
     if (isFrost(kind, look) && !frosts_.empty()) end = std::max(end, frosts_.back().end());
     if (isIce(kind, look) && !ices_.empty()) end = std::max(end, ices_.back().end());
     if (isWater(kind, look) && !waters_.empty()) end = std::max(end, waters_.back().end());
@@ -365,6 +428,21 @@ bool SpellEffects::castEffect(const std::string& kind, int look, const Spot& cas
   if (targets.empty() && kind != "piercingThrust" && kind != "doubleStrike" && kind != "steelWhirlwind" && kind != "warCry" && kind != "sentinelVigil" &&
       kind != "provoke" && kind != "luminousHalo" && kind != "warp")
     return false;
+  // The wind spells (vfx/WindFx; the user, 2026-12-12): the whole spell in its five phases, aimed at the area's first hex (its middle),
+  // the foe, or the middle of the cone; the forces it names go to the wind field (takeWindForces). The Howling Downdraft's standing
+  // zone is the rules' (zoneStart), so the cast's own is not played.
+  if (const std::optional<WindFx::Spell> w = windSpell(kind)) {
+    glm::vec3 aim = targets.front().feet;
+    if (*w == WindFx::Spell::GustBuffet) {
+      aim = glm::vec3(0.0f);
+      for (const Spot& s : targets) aim += s.feet;
+      aim /= static_cast<float>(targets.size());
+    }
+    const float from = impact - WindFx::lead(*w);
+    for (const WindFx::Timed& t : wind_.cast(*w, caster.feet, heightOf(caster), aim, from, static_cast<uint32_t>(random() * 4294967295.0f), 0.0f))
+      windOwed_.push_back({t, from});
+    return true;
+  }
   // The arcane spells out of the arcane texture kit (vfx/ArcaneKitFx): each one's newest version, its size by its tier.
   if (isArcaneKit(kind, look) && kind != "webOfDreams") {  // (Teia dos Sonhos 03 is 02's web with the kit's cast round it: below)
     auto target = [](const Spot& s) { return ArcaneKitFx::Target{s.feet, heightOf(s)}; };
@@ -563,7 +641,7 @@ bool SpellEffects::castEffect(const std::string& kind, int look, const Spot& cas
   if (kind.rfind("summon", 0) == 0) {
     // the Cervo Azul do Pântano (2026-10-27) comes in the Radiante's blue light, like its antlers
     const ArmsFx::Summon style = kind == "summonFamiliar2" ? ArmsFx::Summon::Greater : kind == "summonFamiliar4" || kind == "summonSwampDeer" || kind == "summonTelesm" ? ArmsFx::Summon::Radiant
-                                 : kind == "summonFamiliar3" || kind == "summonHypostasis" ? ArmsFx::Summon::Titan : kind == "summonZombieDog" ? ArmsFx::Summon::ZombieDog
+                                 : kind == "summonFamiliar3" || kind == "summonHypostasis" || kind == "summonApostasis" ? ArmsFx::Summon::Titan : kind == "summonZombieDog" ? ArmsFx::Summon::ZombieDog
                                                              : ArmsFx::Summon::Familiar;
     arms_.summon(style, targets.front().feet, impact);
     return true;
@@ -671,6 +749,9 @@ bool SpellEffects::castEffect(const std::string& kind, int look, const Spot& cas
   // The Conjurador's spells (ConjurerFx, ours, 3D). Targets: Troca de Lugar the ally's hex then the caster's own; Lança de Osso the
   // line's hexes (the bodies struck keep their card height); Imagem Espelhada the ally; Detonar Invocação the blast's hexes (the
   // summon's first, the bodies in it with a card height); Elo / Fortalecer the summons; Pesadelo the area's hexes.
+  if (kind == "primordialEmber") emberGroundLook_ = look;  // the ground it leaves in embers (zoneStart) is drawn in the version cast
+  if (kind == "emberBurst" || kind == "emberCataclysm") emberGroundLook_ = 3;  // (the enemies' too)
+  if (kind == "emberRain") emberGroundLook_ = 3;         // Chuva de Brasas: its ground is the Ember element's (vfx/EmberFx)
   if (kind == "shroudOfShadows") shroudLook_ = look;  // its field (zoneStart) is drawn in the version cast
   if (isDarkness(kind, look)) {
     // The darkness (vfx/DarknessFx): what the rules strike, an area's aimed hex first; a body standing there keeps its card height.
@@ -795,7 +876,7 @@ bool SpellEffects::castEffect(const std::string& kind, int look, const Spot& cas
     std::vector<glm::vec3> hexes;
     if (kind == "causticVenom" || kind == "minorVenom" || kind == "blackPestilence") hexes.push_back(aimedHex(targets) - glm::vec3(0.0f, 0.04f, 0.0f));
     for (const Spot& s : targets) hexes.push_back(s.feet);
-    const PoisonSpell::Style style = kind == "poisonBreath" ? PoisonSpell::Style::Breath : kind == "minorVenom" ? PoisonSpell::Style::Minor
+    const PoisonSpell::Style style = kind == "poisonBreath" ? (look == 4 ? PoisonSpell::Style::Burst : PoisonSpell::Style::Breath) : kind == "minorVenom" ? PoisonSpell::Style::Minor
                                      : kind == "causticVenom" ? PoisonSpell::Style::Caustic : kind == "creepingPlague" ? PoisonSpell::Style::Plague
                                      : PoisonSpell::Style::Pestilence;
     poisons_.emplace_back(style, caster.feet, heightOf(caster), std::move(hexes), start, impact, static_cast<uint32_t>(random() * 4294967295.0f));
@@ -806,17 +887,24 @@ bool SpellEffects::castEffect(const std::string& kind, int look, const Spot& cas
     // height on the ones a unit stands on.
     std::vector<WaterSpell::Target> hexes;
     for (const Spot& s : targets) hexes.push_back({s.feet, s.cardHeight > 0.0f ? s.cardHeight : 0.0f});
-    if (kind == "waterJet" && hexes.size() > 1) hexes.resize(1);
-    waters_.emplace_back(kind == "waterJet" ? WaterSpell::Style::Jet : WaterSpell::Style::Wave, caster.feet, heightOf(caster), caster.body, std::move(hexes), start, impact,
-                         static_cast<uint32_t>(random() * 4294967295.0f));
+    // The six of 2026-11-27: Gêiser and Prisão d'Água on the one foe; Dilúvio, Turbilhão and the enemies' Gêiseres de Salmoura over the
+    // area's hexes (the aimed one first); the Tsunami is the wave, taller.
+    if ((kind == "waterJet" || kind == "geyser" || kind == "waterPrison") && hexes.size() > 1) hexes.resize(1);
+    waters_.emplace_back(waterStyle(kind), caster.feet, heightOf(caster), caster.body, std::move(hexes), start, impact, static_cast<uint32_t>(random() * 4294967295.0f),
+                         kind == "tsunami" ? 1.6f : 1.0f);
     return true;
   }
   if (isIce(kind, look)) {
     // The ice look (vfx/IceFx): every ice spell on one kit, each with its build-up, release, travel, impact, linger and exit.
     std::vector<glm::vec3> hexes;
     for (const Spot& s : targets) hexes.push_back(s.feet);
+    // (the six of 2026-11-27: the one-foe ones on the foe's hex alone)
+    if ((kind == "iceShard" || kind == "iceShackle" || kind == "shatter") && hexes.size() > 1) hexes.resize(1);
     const IceSpell::Style style = kind == "iceLance" ? IceSpell::Style::Lance : kind == "absoluteZero" ? IceSpell::Style::AbsoluteZero
-                                  : kind == "glacialGale" ? IceSpell::Style::Gale : IceSpell::Style::Frost;
+                                  : kind == "glacialGale" ? IceSpell::Style::Gale : kind == "iceShard" ? IceSpell::Style::Shard
+                                  : kind == "iceShackle" ? IceSpell::Style::Shackle : kind == "hail" ? IceSpell::Style::Hail
+                                  : kind == "shatter" ? IceSpell::Style::Shatter : kind == "iceAge" ? IceSpell::Style::IceAge
+                                  : kind == "frostNova" ? IceSpell::Style::Nova : IceSpell::Style::Frost;
     ices_.emplace_back(style, caster.feet, heightOf(caster), std::move(hexes), start, impact, static_cast<uint32_t>(random() * 4294967295.0f));
     return true;
   }
@@ -831,6 +919,7 @@ bool SpellEffects::castEffect(const std::string& kind, int look, const Spot& cas
     for (const Spot& s : targets) struck.push_back({s.feet, heightOf(s)});
     stormBolts_.emplace_back(kind == "shock" ? StormBolt::Style::Shock : StormBolt::Style::Bolt, caster.feet, heightOf(caster), struck, start, impact,
                              kind == "shock" ? 0.75f : 1.0f, kind == "shock" ? 0x7c0c3u : 0x51a7eu);  // Choque: smaller, its own shape and path, from the sky
+    if (caster.fromBody) stormBolts_.back().fromBody(caster.body);  // the Birolhos': from the mouth, not the sky (as the older versions below)
   } else if (isLightning(kind, look)) {
     // Relâmpago 02, ours, in 3D (vfx/Lightning): a bolt from the sky on every struck body; Choque is the same at 3/4 size.
     std::vector<Lightning::Target> struck;
@@ -857,17 +946,77 @@ bool SpellEffects::castEffect(const std::string& kind, int look, const Spot& cas
     for (const Spot& s : targets) cells.push_back(s.feet);
     ignites_.emplace_back(std::move(cells), areaCentre(targets).feet, impact, static_cast<uint32_t>(random() * 4294967295.0f));
   }
+  else if (kind == "blaze" && !targets.empty()) {
+    // Blaze (the monsters' tier-1 fire; the user, 2026-11-28: "um efeito visual modesto"): a small ball of fire kindles at the caster,
+    // flies straight to the foe and bursts on its body (vfx/FireBolt, 3D), smaller than the Bruxa's
+    const glm::vec3 from = classicOrigin(caster), to = targets.front().body;
+    const float release = std::max(start, impact - FireBolt::flightSeconds(from, to));
+    if (look == 2)  // 02 (vfx/Blaze; the user, 2026-11-29: "exatamente igual da fireball sem explosão ... precisa de um pequeno impacto que
+                    // não seja por area apenas na unidade atingida"): its own ball of fire and a small impact on the struck unit only
+      blazes_.emplace_back(from, to, std::min(start, release), release, impact, kBlazeRadius, heightOf(targets.front()),
+                           static_cast<uint32_t>(random() * 4294967295.0f));
+    else
+      fireBolts_.emplace_back(from, to, std::min(start, release), release, impact, kBlazeRadius, true,
+                              static_cast<uint32_t>(random() * 4294967295.0f));
+  }
+  else if (kind == "burningBeak" && !targets.empty()) {
+    // Rocco The Bird's Burning Beak (vfx/Blaze BurningBeak): the cone's hexes and the bodies it burns (the units the rules list first,
+    // their card height kept); the gout leaves the beak so it first reaches the nearest body at the rules' hit
+    const glm::vec3 beak = beakOf(caster, targets);
+    std::vector<glm::vec3> cells, struck = struckBodies(targets);
+    std::vector<float> heights;
+    for (const Spot& s : targets) {
+      cells.push_back(s.feet);
+      if (s.cardHeight > 0.0f) heights.push_back(heightOf(s));
+    }
+    const float release = std::max(start, impact - BurningBeak::firstReach(beak, struck));
+    burningBeaks_.emplace_back(beak, std::move(cells), struck, heights, std::min(start, release - BurningBeak::kKindle), release,
+                               static_cast<uint32_t>(random() * 4294967295.0f));
+  }
+  else if (kind == "corrosiveOoze" && !targets.empty()) {
+    // Corrosive Slime's spell: arching blob of boiling corrosive slime spat from the slime to the target, erupting in a geyser of acid
+    const glm::vec3 from = caster.feet + glm::vec3(0.0f, std::max(0.35f, heightOf(caster) * 0.45f), 0.0f);
+    const glm::vec3 to = targets.front().feet;
+    oozes_.emplace_back(from, to, start, impact, static_cast<uint32_t>(random() * 4294967295.0f));
+  }
   else if (kind == "chainLightning" && look == 2) {
     std::vector<ChainLightning::Target> struck;
     for (const Spot& s : targets) struck.push_back({s.feet, s.body, heightOf(s)});
     chainLightnings_.emplace_back(caster.feet, caster.body, heightOf(caster), std::move(struck), start, impact, 0x47e1cu);
+  } else if (kind == "emberSpit") {
+    // Fagulha (the enemies' T3): one spark from the caster to the foe over the second half of the gesture, the foe left smouldering a moment
+    const EmberFx::Target foe{targets.front().feet, heightOf(targets.front())};
+    embers_.streak({caster.feet, heightOf(caster)}, foe, start + (impact - start) * 0.5f, impact);
+    embers_.hit(foe, caster.feet, impact, 1.4f);
+  } else if (kind == "emberBurst" || kind == "emberCataclysm") {
+    // Estouro de Brasa (T6): a spark lobbed at the aimed hex, which bursts over the area. Cataclismo de Brasa (T9): the star and its two bursts
+    std::vector<glm::vec3> hexes;
+    for (const Spot& s : targets) hexes.push_back(s.feet);
+    if (kind == "emberBurst") {
+      embers_.streak({caster.feet, heightOf(caster)}, {hexes.front(), 1.0f}, start + (impact - start) * 0.5f, impact);
+      embers_.burst(hexes, impact);
+    } else {
+      embers_.cataclysm({caster.feet, heightOf(caster)}, hexes, start, impact);
+    }
+  } else if (kind == "emberLance" || kind == "bloodEmber") {
+    // Lança de Brasa / Brasa de Sangue (vfx/EmberFx): from the caster's hand to the foe struck
+    embers_.lance({caster.feet, heightOf(caster)}, {targets.front().feet, heightOf(targets.front())}, start, impact, kind == "bloodEmber");
+  } else if (kind == "emberRain") {
+    // Chuva de Brasas (vfx/EmberFx): every hex of the area; the embers leave the caster's hand and rain on them from the impact on
+    std::vector<glm::vec3> hexes;
+    for (const Spot& s : targets) hexes.push_back(s.feet);
+    embers_.rain({caster.feet, heightOf(caster)}, hexes, start, impact);
+  } else if (kind == "primordialEmber" && look == 3) {
+    std::vector<glm::vec3> hexes;
+    for (const Spot& s : targets) hexes.push_back(s.feet);
+    embers_.primordial({caster.feet, heightOf(caster)}, hexes, start, impact);
   } else if (kind == "primordialEmber" && look == 2) {
     std::vector<PrimordialEmber::HexSpot> hexes;
     for (const Spot& s : targets) hexes.push_back({s.feet, s.body, s.cardHeight});
     primordialEmbers_.emplace_back(caster.feet, caster.body, heightOf(caster), std::move(hexes), start, impact, 0x93b72u);
   }
   else if (kind == "phantasmalForce") phantasms_.emplace_back(targets.front().body, start);
-  else if (kind == "cleave" || kind == "sweep") {
+  else if (kind == "cleave" || kind == "swipe" || kind == "sweep") {
     // BattleSpells3D: Cleave's blade swings at weapon height (0.7) through its targets, Varredura's wave runs on the
     // ground (0.04); both queued 0.18 s into the swing.
     const float height = kind == "sweep" ? 0.04f : 0.7f;
@@ -1311,7 +1460,7 @@ void SpellEffects::disarmed(const Spot& foe, const Spot& from, float at) { lance
 bool SpellEffects::active(float now) const {
   if (combat_.active(now) || warrior_.active(now) || vanguard_.active(now) || arms_.active(now) || ranger_.active(now) || lancer_.active(now) || turnUndead_.active(now) || healer_.active(now) ||
       conjurer_.active(now) || arcaneKit_.active(now) || daggers_.active(now) || mage_.active(now) || lightingCasts_.active(now) || crusader_.active(now) || selene_.active(now) || handBolts_.active(now) || witchStitch_.active(now) || burialWeight_.active(now) ||
-      moonwarden_.active(now))
+      moonwarden_.active(now) || embers_.active(now) || wind_.active(now))
     return true;
   if (std::any_of(missiles_.begin(), missiles_.end(), [&](const MagicMissileV2& m) { return !m.done(now); })) return true;
   if (std::any_of(fireballs_.begin(), fireballs_.end(), [&](const Fireball& f) { return !f.done(now); })) return true;
@@ -1334,6 +1483,9 @@ bool SpellEffects::active(float now) const {
   if (std::any_of(ices_.begin(), ices_.end(), [&](const IceSpell& s) { return !s.done(now); })) return true;
   if (std::any_of(waters_.begin(), waters_.end(), [&](const WaterSpell& s) { return !s.done(now); })) return true;
   if (std::any_of(fireBolts_.begin(), fireBolts_.end(), [&](const FireBolt& b) { return !b.done(now); })) return true;
+  if (std::any_of(blazes_.begin(), blazes_.end(), [&](const BlazeBolt& b) { return !b.done(now); })) return true;
+  if (std::any_of(burningBeaks_.begin(), burningBeaks_.end(), [&](const BurningBeak& b) { return !b.done(now); })) return true;
+  if (std::any_of(oozes_.begin(), oozes_.end(), [&](const CorrosiveOoze& o) { return !o.done(now); })) return true;
   if (std::any_of(arcanes_.begin(), arcanes_.end(), [&](const ArcaneSpell& s) { return !s.done(now); })) return true;
   if (std::any_of(holySpells_.begin(), holySpells_.end(), [&](const HolySpell& s) { return !s.done(now); })) return true;
   if (std::any_of(poisons_.begin(), poisons_.end(), [&](const PoisonSpell& s) { return !s.done(now) && !s.standing(); })) return true;
@@ -1387,6 +1539,7 @@ void SpellEffects::build(float now, const Camera& camera, bool flat, float flatT
   for (const Ignite& g : ignites_) g.build(now, camera, vfx_, vfxLights);
   std::erase_if(bolts_, [&](const SpellBolt& b) { return b.done(now); });
   for (const SpellBolt& b : bolts_) b.build(now, camera, vfx_, vfxLights);
+  const size_t lightningLightsFrom = vfxLights.size();  // the lightning's lights, from here to the Cadeia de Raios' end
   std::erase_if(lightnings_, [&](const Lightning& l) { return l.done(now); });
   for (const Lightning& l : lightnings_) l.build(now, camera, vfx_, vfxLights);
   std::erase_if(stormBolts_, [&](const StormBolt& b) { return b.done(now); });
@@ -1395,6 +1548,9 @@ void SpellEffects::build(float now, const Camera& camera, bool flat, float flatT
   for (const ChainBolt& b : chainBolts_) b.build(now, camera, vfx_, vfxLights);
   std::erase_if(chainLightnings_, [&](const ChainLightning& c) { return c.done(now); });
   for (const ChainLightning& c : chainLightnings_) c.build(now, camera, vfx_, vfxLights);
+  // Every lightning spell lights the board as the light spells do (the user, 2026-12-07, "começando pelo lighting"): its flashes are area
+  // lights, not points that fall off within a step
+  for (size_t k = lightningLightsFrom; k < vfxLights.size(); ++k) vfxLights[k].area = true;
   std::erase_if(primordialEmbers_, [&](const PrimordialEmber& e) { return e.done(now); });
   for (const PrimordialEmber& e : primordialEmbers_) e.build(now, camera, vfx_, vfxLights);
   std::erase_if(frosts_, [&](const FrostLine& f) { return f.done(now); });
@@ -1403,6 +1559,12 @@ void SpellEffects::build(float now, const Camera& camera, bool flat, float flatT
   for (const WaterSpell& s : waters_) s.build(now, camera, vfx_, vfxLights);
   std::erase_if(fireBolts_, [&](const FireBolt& b) { return b.done(now); });
   for (const FireBolt& b : fireBolts_) b.build(now, camera, vfx_, vfxLights);
+  std::erase_if(blazes_, [&](const BlazeBolt& b) { return b.done(now); });
+  for (const BlazeBolt& b : blazes_) b.build(now, camera, vfx_, vfxLights);
+  std::erase_if(burningBeaks_, [&](const BurningBeak& b) { return b.done(now); });
+  for (const BurningBeak& b : burningBeaks_) b.build(now, camera, vfx_, vfxLights);
+  std::erase_if(oozes_, [&](const CorrosiveOoze& o) { return o.done(now); });
+  for (const CorrosiveOoze& o : oozes_) o.build(now, camera, vfx_, vfxLights);
   std::erase_if(ices_, [&](const IceSpell& s) { return s.done(now); });
   for (const IceSpell& s : ices_) s.build(now, camera, vfx_, vfxLights);
   std::erase_if(arcanes_, [&](const ArcaneSpell& s) { return s.done(now); });
@@ -1431,6 +1593,8 @@ void SpellEffects::build(float now, const Camera& camera, bool flat, float flatT
   healer_.build(now, camera, vfx_, vfxLights);
   crusader_.build(now, camera, vfx_, vfxLights);
   moonwarden_.build(now, camera, vfx_, vfxLights);
+  embers_.build(now, camera, vfx_, vfxLights);
+  wind_.build(now, camera, vfx_, vfxLights);
   selene_.build(now, camera, vfx_, vfxLights);
   handBolts_.build(now, camera, vfx_, vfxLights);
   witchStitch_.build(now, vfx_, vfxLights);
@@ -1446,6 +1610,9 @@ void SpellEffects::build(float now, const Camera& camera, bool flat, float flatT
   // assim"): the effects pulled them toward the camera, which moved them off the feet and, seen from high up, over the cards.
   // Back along the eye's line to the ground's height (pulling slid them along it), so where the ring looks to be stays put.
   for (VfxDraw& d : vfx_.draws) {
+    if (glm::dot(d.cardAt, d.cardAt) < 1e-4f && glm::dot(d.gpu.sightAt, d.gpu.sightAt) > 1e-4f) {
+      d.cardAt = d.gpu.sightAt;
+    }
     const float mode = d.gpu.params0.y;
     const bool combatRing = d.gpu.material == static_cast<uint32_t>(VfxMaterial::Combat) && mode == 3.0f;
     const bool holyPool = d.gpu.material == static_cast<uint32_t>(VfxMaterial::Holy) && mode == 1.0f;
@@ -1465,7 +1632,7 @@ void SpellEffects::build(float now, const Camera& camera, bool flat, float flatT
     d.underCards = true;
   }
   for (const VfxLight& l : vfxLights)
-    if (l.intensity > 0.0f) lights.push_back({l.at, {l.color.r, l.color.g, l.color.b}, l.intensity, l.distance, std::max(l.at.y, 1.0f)});
+    if (l.intensity > 0.0f) lights.push_back({l.at, {l.color.r, l.color.g, l.color.b}, l.intensity, l.distance, std::max(l.at.y, 1.0f), l.area});
   const size_t first = out.size();
   const glm::vec3 eye = camera.position, forward = camera.forward;
   glm::vec3 cameraRight{camera.right.x, 0.0f, camera.right.z};

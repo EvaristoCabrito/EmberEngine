@@ -3,6 +3,7 @@
 #include <SDL3/SDL_vulkan.h>
 #include <SDL3/SDL_filesystem.h>
 #include <filesystem>
+#include <mutex>
 #include <fstream>
 
 #include <cstring>
@@ -147,18 +148,34 @@ void VulkanContext::loadPipelineCache() {
   logInfo("pipeline cache: {} bytes restored for this GPU/driver", bytes.size());
 }
 
-void VulkanContext::savePipelineCache() {
+void savePipelineCacheNow(VulkanContext& context);
+void VulkanContext::savePipelineCache() { savePipelineCacheNow(*this); }
+
+// Also called while the game starts, after each pipeline the driver had to compile (Pipeline.cpp): written beside and then
+// swapped in, so a game shut mid-write never leaves a broken cache.
+void savePipelineCacheNow(VulkanContext& context) {
+  if (!context.pipelineCache) return;
+  // One writer at a time.
+  static std::mutex writing;
+  const std::lock_guard lock(writing);
   size_t size = 0;
-  if (vkGetPipelineCacheData(device, pipelineCache, &size, nullptr) != VK_SUCCESS || size == 0) return;
+  if (vkGetPipelineCacheData(context.device, context.pipelineCache, &size, nullptr) != VK_SUCCESS || size == 0) return;
   std::vector<uint8_t> bytes(size);
-  if (vkGetPipelineCacheData(device, pipelineCache, &size, bytes.data()) != VK_SUCCESS) return;
-  const auto path = pipelineCachePath(gpuProperties);
+  if (vkGetPipelineCacheData(context.device, context.pipelineCache, &size, bytes.data()) != VK_SUCCESS) return;
+  const auto path = pipelineCachePath(context.gpuProperties);
   std::error_code error;
   std::filesystem::create_directories(path.parent_path(), error);
   if (error) return;
-  std::ofstream out(path, std::ios::binary | std::ios::trunc);
-  if (out) out.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(size));
-  if (out) logInfo("pipeline cache: {} bytes saved", size);
+  auto partial = path;
+  partial += ".part";
+  {
+    std::ofstream out(partial, std::ios::binary | std::ios::trunc);
+    if (!out) return;
+    out.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(size));
+    if (!out) return;
+  }
+  std::filesystem::rename(partial, path, error);
+  if (!error) logInfo("pipeline cache: {} bytes saved", size);
 }
 
 VulkanContext::~VulkanContext() {
@@ -379,6 +396,20 @@ void VulkanContext::immediateSubmit(const std::function<void(VkCommandBuffer)>& 
   VK_CHECK(vkWaitForFences(device, 1, &immediateFence_, VK_TRUE, UINT64_MAX));
   VK_CHECK(vkResetFences(device, 1, &immediateFence_));
   vkFreeCommandBuffers(device, immediatePool_, 1, &cmd);
+}
+
+GpuMemoryBudget gpuMemoryBudget(const VulkanContext& context) {
+  if (!context.allocator) return {};
+  const VkPhysicalDeviceMemoryProperties* props = nullptr;
+  vmaGetMemoryProperties(context.allocator, &props);
+  VmaBudget budgets[VK_MAX_MEMORY_HEAPS];
+  vmaGetHeapBudgets(context.allocator, budgets);
+  uint32_t heap = 0;
+  VkDeviceSize largest = 0;
+  for (uint32_t i = 0; i < props->memoryHeapCount; ++i)
+    if ((props->memoryHeaps[i].flags & VK_MEMORY_HEAP_DEVICE_LOCAL_BIT) && props->memoryHeaps[i].size > largest)
+      largest = props->memoryHeaps[i].size, heap = i;
+  return {budgets[heap].usage, budgets[heap].budget};
 }
 
 }  // namespace ember

@@ -1,0 +1,3 @@
+C:/EmberEngineB/scratch/tsnc-piloto/medidor/_build/CMakeFiles/medir.dir
+C:/EmberEngineB/scratch/tsnc-piloto/medidor/_build/CMakeFiles/ALL_BUILD.dir
+C:/EmberEngineB/scratch/tsnc-piloto/medidor/_build/CMakeFiles/ZERO_CHECK.dir

@@ -1,0 +1,10 @@
+^C:\EMBERENGINEB\SCRATCH\TSNC-PILOTO\DIAG\B\CMAKEFILES\36EC248CAA4AFC84B23B1F1956D96768\GENERATE.STAMP.RULE
+setlocal
+"C:\Program Files\CMake\bin\cmake.exe" -SC:/EmberEngineB/scratch/tsnc-piloto/diag -BC:/EmberEngineB/scratch/tsnc-piloto/diag/b --check-stamp-list CMakeFiles/generate.stamp.list --vs-solution-file C:/EmberEngineB/scratch/tsnc-piloto/diag/b/q.sln
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd

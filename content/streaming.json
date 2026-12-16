@@ -1,0 +1,7 @@
+{
+  "_": "Streaming de cenario por celulas (engine/world/MapChunks.h). cellHexes: lado da celula em hexes. loadRange: quantas celulas em volta de cada fonte (foco da camera, unidade selecionada, destino de um movimento) ficam carregadas. A descarga e sempre loadRange + 1 (histerese). fadeSeconds: o pontilhado de entrada e saida das pecas.",
+  "cellHexes": 16,
+  "loadRange": 8,
+  "loadRange_": "8 enquanto o HLOD (a versao distante de cada celula) nao existe, para nenhuma peca distante sumir; o numero da especificacao e 2 e volta quando o HLOD entrar.",
+  "fadeSeconds": 0.25
+}

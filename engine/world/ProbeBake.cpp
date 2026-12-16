@@ -171,7 +171,8 @@ std::vector<glm::vec3> probeKeyDirections(uint32_t count) {
   return out;
 }
 
-ProbeBakeOutput bakeProbes(const ProbeBakeInput& in, const std::function<void(uint32_t, const std::function<void(uint32_t, uint32_t)>&)>& parallel) {
+ProbeBakeOutput bakeProbes(const ProbeBakeInput& in, const std::function<void(uint32_t, const std::function<void(uint32_t, uint32_t)>&)>& parallel,
+                           const std::atomic<bool>* cancel) {
   const auto started = std::chrono::steady_clock::now();
   ProbeBakeOutput out;
   out.probeCount = static_cast<uint32_t>(in.dims.x * in.dims.y * in.dims.z);
@@ -188,6 +189,7 @@ ProbeBakeOutput bakeProbes(const ProbeBakeInput& in, const std::function<void(ui
 
   parallel(out.probeCount, [&](uint32_t begin, uint32_t end) {
     for (uint32_t index = begin; index < end; ++index) {
+      if (cancel && cancel->load(std::memory_order_relaxed)) return;  // the map is closing
       if (index >= in.candidate.size() || !in.candidate[index]) continue;
       const int x = static_cast<int>(index % static_cast<uint32_t>(in.dims.x));
       const int z = static_cast<int>((index / static_cast<uint32_t>(in.dims.x)) % static_cast<uint32_t>(in.dims.z));
@@ -262,6 +264,7 @@ ProbeBakeOutput bakeProbes(const ProbeBakeInput& in, const std::function<void(ui
     }
   });
   out.seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - started).count();
+  out.cancelled = cancel && cancel->load();
   return out;
 }
 

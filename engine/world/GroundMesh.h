@@ -36,7 +36,10 @@ struct WaterGeometry {
   std::vector<uint32_t> indices;
 };
 
-GroundGeometry buildSmoothGround(const Board& board);
+// naturalBanks (the smooth look on a map with no locked ground mask; the user, 2026-12-15: "precisa existir uma técnica melhor para fazer
+// essas elevações mais naturais"): a step between two ground levels becomes a slope wider than the grid, rounded at its top and its
+// foot, its width wandering along it, instead of the narrow staircase the grid cut into teeth.
+GroundGeometry buildSmoothGround(const Board& board, bool naturalBanks = false);
 GroundGeometry buildHardGround(const Board& board);
 // The board's sides: walls from every open edge of an indexed ground (the smooth look's thin cut lip, a void's rim) straight down
 // to `base`, so a raised edge never shows a hole under it.

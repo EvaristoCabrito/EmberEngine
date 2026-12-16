@@ -166,6 +166,7 @@ bool equipFromSave(BattleUnit& u, const Loadouts& arms, const Json& save) {
     const Json equipment = save.value("equipment", Json::object());
     if (equipment.is_object() && equipment.contains(u.name) && equipment[u.name].is_object())
       if (const std::string id = text(equipment[u.name], "offHand"); !id.empty()) off = arms.offHand(id);
+    if (!off && (u.name == "Neera" || u.classId == "neera" || u.classId == "ranger")) off = arms.offHand("punhal-curvo");
   }
   CombatProfile& p = u.combat;
   p.hasWeapon = w != nullptr;
@@ -182,6 +183,11 @@ bool equipFromSave(BattleUnit& u, const Loadouts& arms, const Json& save) {
     p.staffBonuses = w->elementalBonusPct;
     for (const auto& [e, v] : w->elementalBonusPct)
       if (e == p.staffElement) p.staffBonusPct = v;
+    if (p.staffBonusPct == 0) {
+      const std::string& shared = CombatProfile::resistanceElement(p.staffElement);
+      for (const auto& [e, v] : w->elementalBonusPct)
+        if (e == shared) p.staffBonusPct = v;
+    }
     p.staffLifeStealPct = w->lifeStealPct, p.staffRegen = w->regeneration;
   }
   // isArrowAttack: reach weapons never shoot; a weapon shoots when it is ranged; without one the archer classes do

@@ -74,10 +74,11 @@ inline MoonPose moonPose(float progress) {
 // Ember's moon phases (moonPhase.ts): an 8-day cycle, and the blood moon in place of every third full moon.
 inline constexpr const char* kMoonPhases[] = {"new",  "waxingCrescent", "firstQuarter", "waxingGibbous", "full",
                                               "waningGibbous", "lastQuarter", "waningCrescent", "blood"};
-// The campaign's moon on its day (save.gameClock; the world map's moon plate, OverworldStage.h): an 8-day cycle from the new moon on
+// The campaign's moon on its day (save.gameClock; the world map's moon plate, OverworldStage.h): a 24-day cycle from the new moon on
 // day 1, every third full moon a blood moon.
+// Three days a phase since 2026-12-09 (the user: "i want it to be 3 days per moon phase"): a 24-day cycle.
 inline const char* campaignMoonPhase(int day) {
-  const int d = day > 1 ? day - 1 : 0;
+  const int d = (day > 1 ? day - 1 : 0) / 3;
   if (d % 8 == 4 && (d / 8) % 3 == 2) return "blood";
   return kMoonPhases[d % 8];
 }

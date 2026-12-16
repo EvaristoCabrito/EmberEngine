@@ -21,6 +21,10 @@ inline std::string groundLayerAsset(std::string_view key, std::string_view role)
 }
 
 inline std::string backdropAsset(std::string_view file) { return "backdrop/" + std::string(file) + ".tex"; }
+inline constexpr std::string_view kGroundElevationFamilies[] = {"plains", "woods", "cemetery-snow"};
+inline std::string groundElevationAsset(std::string_view family) {
+  return "ground/elevation/" + std::string(family) + "-v01.tex";
+}
 // EmberEngine's own painted backdrops (content/backdrops, the user's art; cooked beside Ember's): the file for a map's
 // draft id, used in place of the scene's own; "" = none.
 inline std::string emberBackdrop(std::string_view draftId) {
@@ -51,6 +55,25 @@ struct EmberGroundVariant {
   float tile;
 };
 inline constexpr EmberGroundVariant kEmberGroundVariants[] = {
+    {"nave", "ember-hablock-pedra-passado-v03", "content/ground/hablock-pedra-passado-v03.png", 9320, 4.0f},
+    {"ruins", "ember-hablock-pedra-passado-v03-ruins", "content/ground/hablock-pedra-passado-v03.png", 9320, 4.0f},
+    {"nave", "ember-hablock-pedra-presente-v03", "content/ground/hablock-pedra-presente-v03.png", 9321, 4.0f},
+    {"ruins", "ember-hablock-pedra-presente-v03-ruins", "content/ground/hablock-pedra-presente-v03.png", 9321, 4.0f},
+    {"nave", "ember-hablock-pedra-passado-v02", "content/ground/hablock-pedra-passado-v02.png", 9310, 4.0f},
+    {"ruins", "ember-hablock-pedra-passado-v02-ruins", "content/ground/hablock-pedra-passado-v02.png", 9310, 4.0f},
+    {"nave", "ember-hablock-pedra-presente-v02", "content/ground/hablock-pedra-presente-v02.png", 9311, 4.0f},
+    {"ruins", "ember-hablock-pedra-presente-v02-ruins", "content/ground/hablock-pedra-presente-v02.png", 9311, 4.0f},
+    {"nave", "ember-hablock-madeira-passado-v02", "content/ground/hablock-madeira-passado-v02.png", 9312, 4.0f},
+    {"nave", "ember-hablock-madeira-presente-v02", "content/ground/hablock-madeira-presente-v02.png", 9313, 4.0f},
+    {"ember", "ember-hablock-ember-stable-v02", "content/ground/hablock-ember-stable-v02.png", 9314, 4.0f},
+    {"nave", "ember-hablock-courtyard-past-v01", "content/ground/hablock-courtyard-past-v01.png", 9300, 4.0f},
+    {"ruins", "ember-hablock-courtyard-past-ruins-v01", "content/ground/hablock-courtyard-past-v01.png", 9300, 4.0f},
+    {"nave", "ember-hablock-courtyard-present-v01", "content/ground/hablock-courtyard-present-v01.png", 9301, 4.0f},
+    {"ruins", "ember-hablock-courtyard-present-ruins-v01", "content/ground/hablock-courtyard-present-v01.png", 9301, 4.0f},
+    {"nave", "ember-hablock-throne-floor-v01", "content/ground/hablock-throne-floor-v01.png", 9302, 4.0f},
+    {"nave", "ember-hablock-dais-v01", "content/ground/hablock-dais-v01.png", 9303, 4.0f},
+    {"nave", "ember-hablock-wall-walk-v01", "content/ground/hablock-wall-walk-v01.png", 9304, 4.0f},
+    {"ember", "ember-hablock-ember-stable-v01", "content/ground/hablock-ember-stable-v01.png", 9305, 4.0f},
     // Map Editor's Planície 008/009: approved per-cell tile versions; the base green tile remains unchanged.
     {"plains", "ember-plains-grass-v1", "content/ground/plains-grass-ground-v01.png", 70, 4.0f},
     {"plains", "ember-plains-grass-v2-seamless", "content/ground/plains-grass-ground-v02-seamless.png", 71, 4.0f},
@@ -61,7 +84,89 @@ inline constexpr EmberGroundVariant kEmberGroundVariants[] = {
     // it"): the Inn's worn planks. Still "nave" underneath, so the cell plays exactly like the stone around it.
     {"nave", "ember-torre-madeira-v01", "content/ground/inn-planks-037a-v01.png", 91, 4.0f},
 };
+// A road tile set (the user, 2026-12-07, Ashen Forest Crossing: "you cant have lamps in random places like this without a road,
+// create a new road tileset"): the road's pieces, laid over the map's own ground on the "plains" hexes whose saved tile version is
+// the piece's number, so a road hex plays exactly like the plains it is. A draft picks the set with its "emberRoad" field
+// (MapDraft::emberRoad); a map with no such field has no road pieces. A piece whose key is already a ground layer's shares that
+// layer (no second texture).
+// The road is PAVED STONE (the user, 2026-12-07: "estrada nao e um punhado de cinzas, nao existem lampadas em estrada de terra"):
+// a lamp-lit road is a built one, never packed ash or dirt.
+//   bed      the travelled middle: stone setts worn smooth along the two wheel lines
+//   shoulder the edge of the road: the kerb stones and the last broken courses where the paving ends
+//   crossing where roads meet and camps stand: setts laid with no travel direction
+// The three pieces wear the stone bridge's setts (ponte-calcamento-v01.png, the user's BridgeTiles photo, already in the ground
+// pak) until the set's own textures exist: content/ground/ashen-paved-road-bed-v01.png, ashen-paved-road-kerb-v01.png and
+// ashen-paved-road-crossing-v01.png (the prompts given to the user that day). A piece is switched by giving it its own key and
+// file here; the ground is cooked after.
+struct EmberRoadTile {
+  std::string_view set, piece;
+  int variant;
+  std::string_view key, file;
+  float tile;
+};
+inline constexpr int kRoadBed = 80, kRoadShoulder = 81, kRoadCrossing = 82;
+inline constexpr EmberRoadTile kEmberRoadTiles[] = {
+    {"ashen-cart-road-v01", "bed", kRoadBed, "ember-ponte-calcamento-v01", "content/ground/ponte-calcamento-v01.png", 3.2f},
+    {"ashen-cart-road-v01", "shoulder", kRoadShoulder, "ember-ponte-calcamento-v01", "content/ground/ponte-calcamento-v01.png", 3.2f},
+    {"ashen-cart-road-v01", "crossing", kRoadCrossing, "ember-ponte-calcamento-v01", "content/ground/ponte-calcamento-v01.png", 3.2f},
+    // Deep Ashen Forest (Trilha das Cinzas 012, 2026-12-09): its ground set wears one photo on woods, hill and plains, so a trail
+    // did not show. The trail hexes wear the pale loose ash of the Deep Ashen set (a key already in the ground pak: no cook).
+    {"deep-ashen-trail-road-v01", "bed", kRoadBed, "ember-deep-ashen-loose-ash-v01", "content/ground/deep-ashen-forest-loose-ash-tile-v01.png", 4.0f},
+};
 inline constexpr EmberGroundTile kEmberGroundTiles[] = {
+    {"deep-mist-stone-v01", "ruins", "ember-deep-mist-wet-slate-v01", "content/assets/game/ground-misty-caves-v01/deep-mist-wet-slate-v01.png", 4.0f, true},
+    {"deep-mist-stone-v01", "column", "ember-deep-mist-rock-face-v01", "content/assets/game/ground-misty-caves-v01/deep-mist-rock-face-v01.png", 3.0f, true},
+    {"deep-mist-stone-v01", "side", "ember-deep-mist-rock-face-v01", "content/assets/game/ground-misty-caves-v01/deep-mist-rock-face-v01.png", 3.0f},
+    {"deep-mist-stone-v01", "door", "ember-deep-mist-threshold-v01", "content/assets/game/ground-misty-caves-v01/deep-mist-threshold-v01.png", 2.8f, true},
+    // Misty Caves: map-specific photographic tile palettes.
+    {"misty-cave-dungeon-palette-v01", "plains", "ember-misty-cave-dungeon-plains-v01", "content/assets/game/ground-misty-caves-v01/misty-cave-dungeon-plains-v01.png", 4.5f, true},
+    {"misty-cave-dungeon-palette-v01", "nave", "ember-misty-cave-dungeon-nave-v01", "content/assets/game/ground-misty-caves-v01/misty-cave-dungeon-nave-v01.png", 4.0f, true},
+    {"misty-cave-dungeon-palette-v01", "door", "ember-misty-cave-dungeon-nave-v01", "content/assets/game/ground-misty-caves-v01/misty-cave-dungeon-nave-v01.png", 4.0f, true},
+    {"misty-cave-dungeon-palette-v01", "hill", "ember-misty-cave-dungeon-hill-v01", "content/assets/game/ground-misty-caves-v01/misty-cave-dungeon-hill-v01.png", 4.0f, true},
+    {"misty-cave-dungeon-palette-v01", "ruins", "ember-misty-cave-dungeon-ruins-v01", "content/assets/game/ground-misty-caves-v01/misty-cave-dungeon-ruins-v01.png", 4.0f, true},
+    {"misty-cave-dungeon-palette-v01", "snow", "ember-misty-cave-dungeon-snow-v01", "content/assets/game/ground-misty-caves-v01/misty-cave-dungeon-snow-v01.png", 4.5f, true},
+    {"misty-cave-dungeon-palette-v01", "side", "ember-misty-cave-dungeon-side-v01", "content/assets/game/ground-misty-caves-v01/misty-cave-dungeon-side-v01.png", 3.0f},
+    {"misty-cave-dungeon-palette-v01", "column", "ember-misty-cave-dungeon-side-v01", "content/assets/game/ground-misty-caves-v01/misty-cave-dungeon-side-v01.png", 4.0f, true},
+    {"misty-blackwater-shelf-palette-v01", "plains", "ember-misty-blackwater-shelf-plains-v01", "content/assets/game/ground-misty-caves-v01/misty-blackwater-shelf-plains-v01.png", 4.5f, true},
+    {"misty-blackwater-shelf-palette-v01", "nave", "ember-misty-blackwater-shelf-nave-v01", "content/assets/game/ground-misty-caves-v01/misty-blackwater-shelf-nave-v01.png", 4.0f, true},
+    {"misty-blackwater-shelf-palette-v01", "hill", "ember-misty-blackwater-shelf-hill-v01", "content/assets/game/ground-misty-caves-v01/misty-blackwater-shelf-hill-v01.png", 4.0f, true},
+    {"misty-blackwater-shelf-palette-v01", "ruins", "ember-misty-blackwater-shelf-ruins-v01", "content/assets/game/ground-misty-caves-v01/misty-blackwater-shelf-ruins-v01.png", 4.0f, true},
+    {"misty-blackwater-shelf-palette-v01", "snow", "ember-misty-blackwater-shelf-snow-v01", "content/assets/game/ground-misty-caves-v01/misty-blackwater-shelf-snow-v01.png", 4.5f, true},
+    {"misty-blackwater-shelf-palette-v01", "side", "ember-misty-blackwater-shelf-side-v01", "content/assets/game/ground-misty-caves-v01/misty-blackwater-shelf-side-v01.png", 3.0f},
+    {"misty-root-descent-palette-v01", "plains", "ember-misty-root-descent-plains-v01", "content/assets/game/ground-misty-caves-v01/misty-root-descent-plains-v01.png", 4.5f, true},
+    {"misty-root-descent-palette-v01", "nave", "ember-misty-root-descent-nave-v01", "content/assets/game/ground-misty-caves-v01/misty-root-descent-nave-v01.png", 4.0f, true},
+    {"misty-root-descent-palette-v01", "hill", "ember-misty-root-descent-hill-v01", "content/assets/game/ground-misty-caves-v01/misty-root-descent-hill-v01.png", 4.0f, true},
+    {"misty-root-descent-palette-v01", "ruins", "ember-misty-root-descent-ruins-v01", "content/assets/game/ground-misty-caves-v01/misty-root-descent-ruins-v01.png", 4.0f, true},
+    {"misty-root-descent-palette-v01", "snow", "ember-misty-root-descent-snow-v01", "content/assets/game/ground-misty-caves-v01/misty-root-descent-snow-v01.png", 4.5f, true},
+    {"misty-root-descent-palette-v01", "side", "ember-misty-root-descent-side-v01", "content/assets/game/ground-misty-caves-v01/misty-root-descent-side-v01.png", 3.0f},
+    {"misty-root-descent-palette-v01", "column", "ember-misty-root-descent-side-v01", "content/assets/game/ground-misty-caves-v01/misty-root-descent-side-v01.png", 4.0f, true},
+    {"misty-spore-basin-palette-v01", "plains", "ember-misty-spore-basin-plains-v01", "content/assets/game/ground-misty-caves-v01/misty-spore-basin-plains-v01.png", 4.5f, true},
+    {"misty-spore-basin-palette-v01", "nave", "ember-misty-spore-basin-nave-v01", "content/assets/game/ground-misty-caves-v01/misty-spore-basin-nave-v01.png", 4.0f, true},
+    {"misty-spore-basin-palette-v01", "hill", "ember-misty-spore-basin-hill-v01", "content/assets/game/ground-misty-caves-v01/misty-spore-basin-hill-v01.png", 4.0f, true},
+    {"misty-spore-basin-palette-v01", "ruins", "ember-misty-spore-basin-ruins-v01", "content/assets/game/ground-misty-caves-v01/misty-spore-basin-ruins-v01.png", 4.0f, true},
+    {"misty-spore-basin-palette-v01", "snow", "ember-misty-spore-basin-snow-v01", "content/assets/game/ground-misty-caves-v01/misty-spore-basin-snow-v01.png", 4.5f, true},
+    {"misty-spore-basin-palette-v01", "side", "ember-misty-spore-basin-side-v01", "content/assets/game/ground-misty-caves-v01/misty-spore-basin-side-v01.png", 3.0f},
+    {"misty-spore-basin-palette-v01", "water", "ember-misty-spore-basin-water-v01", "content/ground/cave3-agua-v01.png", 4.0f, true},
+    {"misty-hollow-earth-palette-v01", "nave", "ember-misty-hollow-earth-nave-v01", "content/assets/game/ground-misty-caves-v01/misty-hollow-earth-nave-v01.png", 4.0f, true},
+    {"misty-hollow-earth-palette-v01", "plains", "ember-misty-hollow-earth-nave-v01", "content/assets/game/ground-misty-caves-v01/misty-hollow-earth-nave-v01.png", 4.0f, true},
+    {"misty-hollow-earth-palette-v01", "ruins", "ember-misty-hollow-earth-ruins-v01", "content/assets/game/ground-misty-caves-v01/misty-hollow-earth-ruins-v01.png", 4.0f, true},
+    {"misty-hollow-earth-palette-v01", "hill", "ember-misty-hollow-earth-ruins-v01", "content/assets/game/ground-misty-caves-v01/misty-hollow-earth-ruins-v01.png", 4.0f, true},
+    {"misty-hollow-earth-palette-v01", "side", "ember-misty-hollow-earth-side-v01", "content/assets/game/ground-misty-caves-v01/misty-hollow-earth-side-v01.png", 3.0f},
+    {"misty-hollow-earth-palette-v01", "column", "ember-misty-hollow-earth-side-v01", "content/assets/game/ground-misty-caves-v01/misty-hollow-earth-side-v01.png", 4.0f, true},
+    {"misty-sporehaven-palette-v01", "plains", "ember-misty-sporehaven-plains-v01", "content/assets/game/ground-misty-caves-v01/misty-sporehaven-plains-v01.png", 4.5f, true},
+    {"misty-sporehaven-palette-v01", "nave", "ember-misty-sporehaven-nave-v01", "content/assets/game/ground-misty-caves-v01/misty-sporehaven-nave-v01.png", 4.0f, true},
+    {"misty-sporehaven-palette-v01", "hill", "ember-misty-sporehaven-hill-v01", "content/assets/game/ground-misty-caves-v01/misty-sporehaven-hill-v01.png", 4.0f, true},
+    {"misty-sporehaven-palette-v01", "ruins", "ember-misty-sporehaven-ruins-v01", "content/assets/game/ground-misty-caves-v01/misty-sporehaven-ruins-v01.png", 4.0f, true},
+    {"misty-sporehaven-palette-v01", "snow", "ember-misty-sporehaven-snow-v01", "content/assets/game/ground-misty-caves-v01/misty-sporehaven-snow-v01.png", 4.5f, true},
+    {"misty-sporehaven-palette-v01", "side", "ember-misty-sporehaven-side-v01", "content/assets/game/ground-misty-caves-v01/misty-sporehaven-side-v01.png", 3.0f},
+    {"misty-sporehaven-palette-v01", "water", "ember-misty-sporehaven-water-v01", "content/ground/sporehaven-agua-v01.png", 4.0f, true},
+    {"misty-deep-mycelium-palette-v01", "plains", "ember-misty-deep-mycelium-plains-v01", "content/assets/game/ground-misty-caves-v01/misty-deep-mycelium-plains-v01.png", 4.5f, true},
+    {"misty-deep-mycelium-palette-v01", "nave", "ember-misty-deep-mycelium-nave-v01", "content/assets/game/ground-misty-caves-v01/misty-deep-mycelium-nave-v01.png", 4.0f, true},
+    {"misty-deep-mycelium-palette-v01", "hill", "ember-misty-deep-mycelium-hill-v01", "content/assets/game/ground-misty-caves-v01/misty-deep-mycelium-hill-v01.png", 4.0f, true},
+    {"misty-deep-mycelium-palette-v01", "ruins", "ember-misty-deep-mycelium-ruins-v01", "content/assets/game/ground-misty-caves-v01/misty-deep-mycelium-ruins-v01.png", 4.0f, true},
+    {"misty-deep-mycelium-palette-v01", "snow", "ember-misty-deep-mycelium-snow-v01", "content/assets/game/ground-misty-caves-v01/misty-deep-mycelium-snow-v01.png", 4.5f, true},
+    {"misty-deep-mycelium-palette-v01", "side", "ember-misty-deep-mycelium-side-v01", "content/assets/game/ground-misty-caves-v01/misty-deep-mycelium-side-v01.png", 3.0f},
+    {"misty-deep-mycelium-palette-v01", "water", "ember-misty-deep-mycelium-water-v01", "content/ground/micelio-agua-v01.png", 4.0f, true},
     {"ashen-straight-road-v01", "plains", "ember-ashen-straight-road-v01-plains", "content/backdrops/bosque-ground-v01.jpg", 16.0f, true},
     {"ashen-straight-road-v01", "woods", "ember-ashen-straight-road-v01-woods", "content/backdrops/bosque-ground-v01.jpg", 16.0f, true},
     {"ashen-straight-road-v01", "hill", "ember-ashen-straight-road-v01-hill", "content/backdrops/bosque-ground-v01.jpg", 16.0f, true},
@@ -94,12 +199,34 @@ inline constexpr EmberGroundTile kEmberGroundTiles[] = {
     // The ossuary, crypt galleries, and whispered crypts share a worn limestone floor.
     {"cemiterio-crypt-makeover-v01", "nave", "ember-cemiterio-ossuario-nave-v01", "content/ground/cemiterio-ossuario-piso-v01.png", 4.2f},
     {"cemiterio-crypt-makeover-v01", "ruins", "ember-cemiterio-ossuario-ruins-v01", "content/ground/cemiterio-ossuario-piso-v01.png", 4.2f},
+    {"cemiterio-crypt-expanded-v01", "nave", "ember-forgotten-crypt-nave-v01", "content/backdrops/cemiterio-cripta-expanded-ground-v01.png", 4.6f, true},
+    {"cemiterio-crypt-expanded-v01", "ruins", "ember-forgotten-crypt-ruins-v01", "content/ground/cemiterio-cripta-expanded-rubble-v01.png", 3.5f, true},
+    {"cemiterio-crypt-expanded-v01", "column", "ember-forgotten-crypt-column-v01", "content/ground/cemiterio-cripta-expanded-rubble-v01.png", 3.5f, true},
+    {"cemiterio-deep-vestibule-v01", "nave", "ember-deep-vestibule-floor-v01", "content/backdrops/cemiterio-deep-vestibule-floor-v01.png", 4.2f, true},
+    {"cemiterio-deep-vestibule-v01", "ruins", "ember-deep-vestibule-slabs-v01", "content/ground/cemiterio-deep-vestibule-slabs-v01.png", 3.8f, true},
+    {"cemiterio-deep-vestibule-v02", "nave", "ember-deep-vestibule-floor-v02", "content/backdrops/cemiterio-deep-vestibule-floor-v02.png", 4.2f, true},
+    {"cemiterio-deep-vestibule-v02", "ruins", "ember-deep-vestibule-slabs-v02", "content/ground/cemiterio-deep-vestibule-slabs-v02.png", 3.8f, true},
     // Family mausoleums receive pale worn marble; the flooded chapel and reservoir receive cold wet stone.
     {"cemiterio-mausoleum-makeover-v01", "nave", "ember-cemiterio-mausoleum-nave-v01", "content/ground/cemiterio-mausoleu-marmore-v01.png", 4.2f},
     {"cemiterio-mausoleum-makeover-v01", "ruins", "ember-cemiterio-mausoleum-ruins-v01", "content/ground/cemiterio-mausoleu-marmore-v01.png", 4.2f},
+    {"cemiterio-mausoleum-expanded-v01", "nave", "ember-mausoleum-expanded-nave-v01", "content/backdrops/cemiterio-mausoleu-expanded-ground-v01.png", 4.8f, true},
+    {"cemiterio-mausoleum-expanded-v01", "ruins", "ember-mausoleum-expanded-ruins-v01", "content/backdrops/cemiterio-mausoleu-expanded-ground-v01.png", 4.8f, true},
+    {"cemiterio-mausoleum-expanded-v02", "nave", "ember-mausoleum-nave-flags-v01", "content/backdrops/cemiterio-mausoleu-nave-flags-v01.png", 5.0f, true},
+    {"cemiterio-mausoleum-expanded-v02", "ruins", "ember-mausoleum-ruins-flags-v01", "content/ground/cemiterio-mausoleu-ruins-flags-v01.png", 4.0f, true},
+    {"cemiterio-mausoleum-expanded-v03", "nave", "ember-mausoleum-irregular-nave-v01", "content/backdrops/cemiterio-mausoleu-irregular-floor-v01.png", 4.2f, true},
+    {"cemiterio-mausoleum-expanded-v03", "ruins", "ember-mausoleum-irregular-ruins-v01", "content/backdrops/cemiterio-mausoleu-irregular-floor-v01.png", 4.2f, true},
     {"cemiterio-ruins-makeover-v01", "nave", "ember-cemiterio-flooded-nave-v01", "content/ground/cemiterio-ruinas-alagadas-v01.png", 4.2f},
     {"cemiterio-ruins-makeover-v01", "ruins", "ember-cemiterio-flooded-ruins-v01", "content/ground/cemiterio-ruinas-alagadas-v01.png", 4.2f},
     {"cemiterio-ruins-makeover-v01", "water", "ember-cemiterio-flooded-water-v01", "content/ground/cemiterio-ruinas-alagadas-v01.png", 4.2f},
+    {"sunken-ruins-v01", "nave", "ember-sunken-nave-v01", "content/ground/sunken-ruins-nave-v01.png", 4.0f, true},
+    {"sunken-ruins-v01", "ruins", "ember-sunken-ruins-v01", "content/ground/sunken-ruins-ruins-v01.png", 4.0f, true},
+    {"sunken-ruins-v01", "shallowWater", "ember-sunken-shallow-water-v01", "content/ground/sunken-ruins-shallow-water-v01.png", 4.0f, true},
+    {"sunken-ruins-v01", "water", "ember-sunken-water-v01", "content/ground/sunken-ruins-water-v01.png", 4.0f, true},
+    {"sunken-ruins-v01", "side", "ember-sunken-side-v01", "content/ground/sunken-ruins-side-v01.png", 4.0f},
+    {"cemiterio-flooded-ruins-expanded-v01", "nave", "ember-flooded-ruins-nave-v01", "content/backdrops/cemiterio-ruinas-expanded-floor-v01.png", 4.2f, true},
+    {"cemiterio-flooded-ruins-expanded-v01", "ruins", "ember-flooded-ruins-paving-v01", "content/backdrops/cemiterio-ruinas-expanded-floor-v01.png", 4.2f, true},
+    {"cemiterio-flooded-ruins-expanded-v01", "column", "ember-flooded-ruins-column-v01", "content/backdrops/cemiterio-ruinas-expanded-floor-v01.png", 3.5f, true},
+    {"cemiterio-flooded-ruins-expanded-v01", "water", "ember-flooded-ruins-silt-v01", "content/ground/cemiterio-ruinas-expanded-silt-v01.png", 4.0f, true},
     // A Ponte de Pedra 023's deck (ponte-v01): the user's BridgeTiles photo (Attachments/BridgeTiles.jpg, 2026-10-21; ~9 setts across).
     {"ponte-v01", "ruins", "ember-ponte-calcamento-v01", "content/ground/ponte-calcamento-v01.png", 3.2f, true},
     // The watchtower's floors (the user's photos in Attachments/watchtower, 2026-10-21; about 16 setts across each): torre-v01 the
@@ -108,10 +235,16 @@ inline constexpr EmberGroundTile kEmberGroundTiles[] = {
     {"prisao-v01", "nave", "ember-prisao-piso-v01", "content/ground/prisao-piso-v01.png", 5.2f},
     {"watchtower-foundations-v01", "nave", "ember-watchtower-foundations-v01", "content/ground/watchtower-foundations-v01.png", 5.4f},
     {"watchtower-prison-v01", "nave", "ember-watchtower-prison-v01", "content/ground/watchtower-prison-v01.png", 5.2f},
+    {"watchtower-foundations-matched-v02", "nave", "ember-watchtower-foundations-matched-v02", "content/ground/watchtower-foundations-matched-v02.png", 5.4f},
+    {"watchtower-prison-matched-v02", "nave", "ember-watchtower-prison-matched-v02", "content/ground/watchtower-prison-matched-v02.png", 5.2f},
     // Deep Ashen Forest: charred forest litter, loose pale ash on clearings, and ash-darkened ridges.
     {"deep-ashen-v01", "woods", "ember-deep-ashen-charred-v01", "content/ground/deep-ashen-forest-ash-tile-v01.png", 4.5f},
     {"deep-ashen-v01", "hill", "ember-deep-ashen-slope-v01", "content/ground/deep-ashen-forest-ash-tile-v01.png", 4.5f},
     {"deep-ashen-v01", "plains", "ember-deep-ashen-loose-ash-v01", "content/ground/deep-ashen-forest-loose-ash-tile-v01.png", 4.0f},
+    {"deep-ashen-ravine", "elevation", "ember-deep-ashen-ravine-pale-elevation-v01", "content/ground/deep-ashen-ravine-pale-elevation-v01.png", 2.0f},
+    {"deep-ashen-trail-v01", "woods", "ember-deep-ashen-trail-woods-v01", "content/backdrops/deep-ashen-trail-ground-v01.png", 5.0f, true},
+    {"deep-ashen-trail-v01", "hill", "ember-deep-ashen-trail-hill-v01", "content/backdrops/deep-ashen-trail-ground-v01.png", 5.0f, true},
+    {"deep-ashen-trail-v01", "plains", "ember-deep-ashen-trail-plains-v01", "content/backdrops/deep-ashen-trail-ground-v01.png", 5.0f, true},
     // Ashen Forest Crossing 007 (2026-11-05, the user: "o chão dessa floresta é cinza! Usa o cinza!", "não existe um único tile
     // cor-de-rosa nesse jogo ... não importa a luz"): the dark charred ground on every hex (woods, slopes, clearings); every
     // lighter ash tile went pink under the evening light. The road is the board's own "ruins" stone art (no override).
@@ -123,6 +256,7 @@ inline constexpr EmberGroundTile kEmberGroundTiles[] = {
     {"ashen-ground-v01", "woods", "ember-ashen-ground-v01-woods", "content/backdrops/bosque-ground-v01.jpg", 16.0f, true},
     {"ashen-ground-v01", "hill", "ember-ashen-ground-v01-hill", "content/backdrops/bosque-ground-v01.jpg", 16.0f, true},
     {"ashen-ground-v01", "plains", "ember-ashen-ground-v01-plains", "content/backdrops/bosque-ground-v01.jpg", 16.0f, true},
+    {"ashen-ground-v01", "elevation", "ember-ashen-forest-elevation-v01", "content/ground/ashen-forest-elevation-v01.png", 2.0f},
     // Bosque Morto: damp moss for woods, leaf litter for clearings, exposed roots for raised ground.
     {"bosque-morto-v01", "woods", "ember-bosque-morto-moss-v01", "content/ground/bosque-morto-moss-v01.png", 4.5f},
     {"bosque-morto-v01", "plains", "ember-bosque-morto-litter-v01", "content/ground/bosque-morto-litter-v01.png", 4.0f},
@@ -230,6 +364,27 @@ inline constexpr EmberGroundTile kEmberGroundTiles[] = {
     // 2K colour map; ~16 boards, ~2.2 m across) on the salão's plains and the Andar II's nave, over their baked art.
     {"inn-planks-v01", "plains", "ember-inn-planks-plains-v01", "content/ground/inn-planks-037a-v01.png", 3.4f, true},
     {"inn-planks-v01", "nave", "ember-inn-planks-nave-v01", "content/ground/inn-planks-037a-v01.png", 3.4f, true},
+    // Mordavian Woods: each dungeon floor has its own seamless, photographic limestone ground on ruins cells.
+    {"mordavian-woods-floor-1-v01", "ruins", "ember-mordavian-woods-floor-1-v01-ruins", "content/ground/mordavian-woods-floor-1-v01.png", 4.0f, true},
+    {"mordavian-woods-floor-2-v01", "ruins", "ember-mordavian-woods-floor-2-v01-ruins", "content/ground/mordavian-woods-floor-2-v01.png", 4.0f, true},
+    {"mordavian-woods-floor-3-v01", "ruins", "ember-mordavian-woods-floor-3-v01-ruins", "content/ground/mordavian-woods-floor-3-v01.png", 4.0f, true},
+    {"mordavian-woods-floor-4-v01", "ruins", "ember-mordavian-woods-floor-4-v01-ruins", "content/ground/mordavian-woods-floor-4-v01.png", 4.0f, true},
+    {"mordavian-woods-floor-5-v01", "ruins", "ember-mordavian-woods-floor-5-v01-ruins", "content/ground/mordavian-woods-floor-5-v01.png", 4.0f, true},
+    // Hablock, the Interlude's city (the user, 2026-12-11: "add proper tiles and expand the city with actuall walls and not 2D houses"):
+    // cobbles on the streets, worn flagstones on the squares and in the stone houses, packed earth in the yards. The three keys are
+    // already ground layers (the Watchtower's cobbles, the Monastery's floor and yard), so nothing is cooked. Not overBaked: a hex's
+    // own tile version still wins (the houses' planks, nave 91; the gardens' grass, plains 73).
+    {"hablock-city-v01", "nave", "ember-torre-piso-v01", "content/ground/torre-piso-v01.png", 5.6f},
+    {"hablock-city-v01", "ruins", "ember-mosteiro-piso-v01", "content/ground/mosteiro-piso-v01.png", 3.2f},
+    {"hablock-city-v01", "plains", "ember-mosteiro-patio-v01", "content/ground/mosteiro-patio-v01.png", 4.0f},
+    {"living-bastion-v02", "plains", "ember-living-bastion-03-v02", "content/models/deepashen/living-bastion-v02/materials/03-color.png", 2.35f, true},
+    {"living-bastion-v02", "woods", "ember-living-bastion-03-v02", "content/models/deepashen/living-bastion-v02/materials/03-color.png", 2.35f, true},
+    {"living-bastion-v02", "ruins", "ember-living-bastion-04-v02", "content/models/deepashen/living-bastion-v02/materials/04-color.png", 2.35f, true},
+    {"living-bastion-v02", "nave", "ember-living-bastion-04-v02", "content/models/deepashen/living-bastion-v02/materials/04-color.png", 2.35f, true},
+    {"living-bastion-v02", "door", "ember-living-bastion-04-v02", "content/models/deepashen/living-bastion-v02/materials/04-color.png", 2.35f, true},
+    {"living-bastion-v02", "column", "ember-living-bastion-00-v02", "content/models/deepashen/living-bastion-v02/materials/00-color.png", 2.35f, true},
+    {"living-bastion-v02", "side", "ember-living-bastion-00-v02", "content/models/deepashen/living-bastion-v02/materials/00-color.png", 2.35f, true},
+    {"living-bastion-v02", "barricade", "ember-living-bastion-03-v02", "content/models/deepashen/living-bastion-v02/materials/03-color.png", 2.35f, true},
 };
 
 inline std::string skyMoonAsset(std::string_view phase) { return "sky/moon/" + std::string(phase) + ".tex"; }
@@ -237,5 +392,10 @@ inline std::string skyMoonAsset(std::string_view phase) { return "sky/moon/" + s
 // 5544 x 2048), content/sky/andromeda/<file>, BC7 sRGB.
 inline constexpr const char* kAndromedaSkyPainting = "andromeda-sky-360-v01.png";  // andromeda_sky_360_8192x4096 (the user, 2026-11-05: "o céu padrão"); was skylayer-b-panorama-q92-v01.jpg  // the user's 8192 x 4096 sky (2026-11-03): the sky
 inline std::string skyAndromedaAsset(std::string_view file) { return "sky/andromeda/" + std::string(file) + ".tex"; }
+// The lying snow's texture (the user's picture, 2026-12-05: Desktop\Characters\Snowtexture.jpg, kept as content/textures/weather/
+// Snowtexture.jpg; cooked from its tileable copy snow-ground-v01.png, the same picture with its four edges matched), BC7 sRGB with
+// mips. lighting.hlsli applyWeather lays it where snow lies; until the ground pak holds it the snow keeps its plain colour.
+inline constexpr const char* kSnowGroundTexture = "snow-ground-v01.png";
+inline std::string weatherAsset(std::string_view file) { return "weather/" + std::string(file) + ".tex"; }
 
 }  // namespace ember

@@ -64,4 +64,11 @@ class VulkanContext {
   uint32_t validationErrors_ = 0;
 };
 
+// The card's memory as the driver budgets it for this process (VK_EXT_memory_budget through VMA; other programs' use counted):
+// the bytes the game holds on the largest device-local heap, and the budget it may take there.
+struct GpuMemoryBudget {
+  uint64_t used = 0, budget = 0;
+};
+GpuMemoryBudget gpuMemoryBudget(const VulkanContext& context);
+
 }  // namespace ember

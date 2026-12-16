@@ -24,5 +24,32 @@
   "glow": {"color": [0.35, 0.9, 0.8], "radius": 0.02, "ambient": 0.35, "peakContrast": 1.15, "peakSaturation": 1.05, "sleepSaturation": 0.7},
   "dark": {"color": [0.45, 0.5, 0.6], "level": 0.12},
   "caveFog": {"color": [0.2, 0.24, 0.28], "density": 0.75, "scale": 10, "speed": 0.012, "glowShare": 1.2, "threshold": 0.3},
+  "_underCycle": "O ciclo próprio dos seres vivos (o usuário, 2026-12-08, a 'Parte 2: Submundo'): Despertar, Pico, Esporação, Recolhimento, calculado sobre o tempo TOTAL da campanha (dia + hora), nunca sobre a hora da superfície. 'hours' = a duração do ciclo em horas de jogo (14.4 = 60 % do dia da superfície, os dois ciclos andam defasados; 0 = DESLIGA: volta o look parado em 'fixedHour'). Toda posição vai de 0 a 1 dentro do ciclo. 'phases': início e duração de cada fase e a cor das fontes nela (fungi = cogumelos, flora = plantas). 'curves': o brilho de cada tipo de fonte ao longo do ciclo, pares [posição, brilho]; a fauna é o inverso. 'lut': a cor geral da pintura por posição. 'fauna': as duas cores dos pontos, a força, quantos (fração das células) e o ritmo de piscar. 'sporulation': a cor dos esporos e quanto eles tiram a visibilidade (o tamanho e a quantidade das partículas: 'spores'). 'fogMeetColor': a névoa onde a luz dos fungos e a do fogo se encontram. 'surfaceBand': o topo da pintura que é a superfície (fração da altura), fora do ciclo e sem névoa. A névoa de caverna é 'caveFog' (density, color, speed; glowShare = quanto pega a cor da luz mais próxima); o fogo é 'ember' (strength, throb = oscilação).",
+  "underCycle": {
+    "hours": 14.4, "offset": 0.0, "surfaceBand": 0.085,
+    "phases": [
+      {"name": "despertar",    "start": 0.00, "length": 0.20, "fungi": [0.30, 0.85, 0.90], "flora": [0.25, 0.80, 0.95]},
+      {"name": "pico",         "start": 0.20, "length": 0.30, "fungi": [0.40, 1.00, 0.60], "flora": [0.95, 0.25, 0.85]},
+      {"name": "esporacao",    "start": 0.50, "length": 0.25, "fungi": [1.00, 0.62, 0.25], "flora": [0.62, 0.35, 1.00]},
+      {"name": "recolhimento", "start": 0.75, "length": 0.25, "fungi": [0.20, 0.30, 0.45], "flora": [0.25, 0.20, 0.45]}
+    ],
+    "curves": {
+      "flora":  [[0.00, 0.00], [0.10, 0.80], [0.20, 1.00], [0.50, 1.00], [0.62, 0.50], [0.75, 0.05], [0.80, 0.00]],
+      "fungi":  [[0.00, 0.00], [0.06, 0.00], [0.20, 0.85], [0.28, 1.00], [0.50, 1.00], [0.68, 0.80], [0.80, 0.15], [0.86, 0.00]],
+      "fauna":  [[0.00, 0.80], [0.12, 0.25], [0.22, 0.05], [0.50, 0.05], [0.70, 0.30], [0.80, 0.90], [0.90, 1.00]],
+      "spores": [[0.00, 0.00], [0.45, 0.00], [0.52, 0.60], [0.62, 1.00], [0.72, 0.60], [0.80, 0.00]]
+    },
+    "lut": [
+      {"at": 0.00, "file": "content/worldmap/lut/underworld-dormant-v01.png"},
+      {"at": 0.10, "file": "content/worldmap/lut/underworld-awakening-v01.png"},
+      {"at": 0.22, "file": "content/worldmap/lut/underworld-bloom-v01.png"},
+      {"at": 0.62, "file": "content/worldmap/lut/underworld-bloom-v01.png"},
+      {"at": 0.74, "file": "content/worldmap/lut/underworld-awakening-v01.png"},
+      {"at": 0.82, "file": "content/worldmap/lut/underworld-dormant-v01.png"}
+    ],
+    "fauna": {"colorA": [1.0, 0.16, 0.10], "colorB": [0.10, 0.22, 1.0], "strength": 0.9, "amount": 0.35, "blink": 1.0},
+    "sporulation": {"color": [1.0, 0.62, 0.25], "haze": 0.45},
+    "fogMeetColor": [0.62, 0.35, 1.0]
+  },
   "grading": {"vignette": 0.0, "vignetteRadius": 0.5, "vignetteSoftness": 0.6, "shoulder": 0.0}
 }

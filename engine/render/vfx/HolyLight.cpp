@@ -58,12 +58,12 @@ const StyleData& styleData(HolyLight::Style s) {
                                   {0.55f, 1.0f, 0.82f}, {0.8f, 1.0f, 0.92f},  Motes::Rise, 1.1f, 5.0f, {0.45f, 1.0f, 0.75f}};
   static const StyleData kFood{{0.55f, 0.8f, 1.0f}, {0.95f, 0.98f, 1.0f}, true, 1.6f, 0.34f, 1.6f, 0.45f, 0.65f, 22, 0.075f,
                                {1.0f, 0.78f, 0.38f}, {0.55f, 0.82f, 1.0f}, Motes::Converge, 0.8f, 4.0f, {0.8f, 0.85f, 1.0f}};
-  static const StyleData kPotionHeal{{1.0f, 0.42f, 0.2f}, {1.0f, 0.86f, 0.68f}, false, 0.0f, 0.0f, 1.8f, 0.25f, 0.60f, 12, 0.05f,
-                                     {1.0f, 0.55f, 0.35f}, {1.0f, 0.75f, 0.55f}, Motes::Bubbles, 0.65f, 4.0f, {1.0f, 0.5f, 0.3f}};
-  static const StyleData kPotionCure{{0.42f, 1.0f, 0.4f}, {0.88f, 1.0f, 0.85f}, false, 0.0f, 0.0f, 1.8f, 0.25f, 0.60f, 12, 0.05f,
-                                     {0.55f, 1.0f, 0.5f}, {0.8f, 1.0f, 0.7f}, Motes::Bubbles, 0.65f, 4.0f, {0.5f, 1.0f, 0.45f}};
-  static const StyleData kPotionMana{{0.35f, 0.55f, 1.0f}, {0.85f, 0.92f, 1.0f}, false, 0.0f, 0.0f, 1.8f, 0.25f, 0.60f, 12, 0.05f,
-                                     {0.5f, 0.7f, 1.0f}, {0.75f, 0.85f, 1.0f}, Motes::Bubbles, 0.65f, 4.0f, {0.45f, 0.6f, 1.0f}};
+  static const StyleData kPotionHeal{{1.0f, 0.42f, 0.2f}, {1.0f, 0.86f, 0.68f}, false, 0.0f, 0.0f, 1.8f, 0.9f, 0.8f, 28, 0.08f,
+                                     {1.0f, 0.55f, 0.35f}, {1.0f, 0.75f, 0.55f}, Motes::Bubbles, 0.85f, 6.0f, {1.0f, 0.5f, 0.3f}};
+  static const StyleData kPotionCure{{0.42f, 1.0f, 0.4f}, {0.88f, 1.0f, 0.85f}, false, 0.0f, 0.0f, 1.8f, 0.9f, 0.8f, 28, 0.08f,
+                                     {0.55f, 1.0f, 0.5f}, {0.8f, 1.0f, 0.7f}, Motes::Bubbles, 0.85f, 6.0f, {0.5f, 1.0f, 0.45f}};
+  static const StyleData kPotionMana{{0.35f, 0.55f, 1.0f}, {0.85f, 0.92f, 1.0f}, false, 0.0f, 0.0f, 1.8f, 0.9f, 0.8f, 28, 0.08f,
+                                     {0.5f, 0.7f, 1.0f}, {0.75f, 0.85f, 1.0f}, Motes::Bubbles, 0.85f, 6.0f, {0.45f, 0.6f, 1.0f}};
   switch (s) {
     case S::Minor: return kMinor;
     case S::Medium: return kMedium;
@@ -259,7 +259,8 @@ void HolyLight::build(float now, const Camera& camera, VfxFrame& frame, std::vec
       const float haloGrow = ease(impact_ - 0.08f, impact_ + 0.38f, now);
       const float haloRadius = glm::mix(0.20f, 0.82f, haloGrow) * scale;
       const float haloY = glm::mix(height * 0.30f, height * 0.52f, haloGrow);
-      const float haloEnv = ease(begin, impact_, now) * (1.0f - ease(impact_ + 0.06f, impact_ + 0.42f, now));
+      // held through the bubbles (the user, 2026-12-07: "parece que não tem efeito para uso de poções": it was gone 0.4 s after the drink)
+      const float haloEnv = ease(begin, impact_, now) * (1.0f - ease(impact_ + 0.5f, impact_ + 1.0f, now));
       drawHalo(feet + glm::vec3(0.0f, haloY, 0.0f), haloRadius, haloEnv);
     }
 
@@ -280,7 +281,7 @@ void HolyLight::build(float now, const Camera& camera, VfxFrame& frame, std::vec
     // --- A potion: a burst at the chest (backlight aura behind the card, soft accent in front). ---
     if (isPotion(style_)) {
       const float size = height * 0.9f * (0.4f + 0.6f * ease(impact_ - 0.08f, impact_ + 0.15f, now));
-      const float alpha = ease(begin, impact_, now) * (1.0f - ease(impact_, impact_ + 0.55f, now));
+      const float alpha = ease(begin, impact_, now) * (1.0f - ease(impact_ + 0.4f, impact_ + 1.1f, now));
       if (alpha > 0.0f) {
         targetBackGlow.push_back({glm::mat4(1.0f), glm::vec4(chest, size), {0.0f, 0.0f, alpha * 0.85f, 1.6f}, glm::vec4(s.color, 0.0f)});
         targetFrontGlow.push_back({glm::mat4(1.0f), glm::vec4(chest, size * 0.45f), {0.0f, 0.0f, alpha * 0.30f, 1.3f}, glm::vec4(s.color, 0.0f)});

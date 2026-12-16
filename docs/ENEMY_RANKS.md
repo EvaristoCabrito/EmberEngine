@@ -45,7 +45,9 @@ Esquiva / 2). Escape: min(100, 60 + DEX / 3).
 - **D+** (the user, 2026-10-27: "ele é tipo um D+"; halfway between D and C): Chain-Bound Penitent (chainBoundPenitent), a warrior
   a little stronger than The Butcher (its stats x1.10, content/data/class-stats.json) with strong magic resistance (50 % to arcane,
   darkness, ember, fire, holy, ice, lightning); first values.
-- **C-** (the user, 2026-11-18: "its a C- type"; halfway between D+ and C): Vampire Mosquito (vampireMosquito), a flier; first values.
+- **C-** (the user, 2026-11-18: "its a C- type"; halfway between D+ and C): Vampire Mosquito (vampireMosquito), a flier; first values. Lurking Horror (lurkingHorror; the user, 2026-12-12: "its a C- you can register as a new unit"), stats halfway between D and C, Fagulha 2x; first values.
+- **C** (the user, 2026-12-09: "faz essa criatura poderosa Type C"): Three-headed Goose (threeHeadedGoose), the rank C creatures'
+  stats row; first values. Mid Horror (midHorror; the user, 2026-12-10: "new monster type C"), the same row; first values.
 - **C+** (the user, 2026-11-19: "New Unit Type C+"; halfway between C and B): Embered Vanguard (emberedVanguard), an armoured swordsman; first values.
 - **B**: Carnivorous Plant (carnivorousPlant).
 - **A**: Birolho (birolho, birolho2, birolho3, birolhoLegs, birolhoLegs2).

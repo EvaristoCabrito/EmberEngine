@@ -1213,6 +1213,28 @@ Geometry emberGeometry(const ArchitectureDef& def, double tile, double height, i
     courses(length, 0, 0, 0);
     Geometry g = three::merge(parts);
     g.rotateZ(axis);
+    // A window on a corner runs along its first neighbour only: toward a neighbour off that line nothing reached, and the wall
+    // stood open there (the user, 2026-12-04, the watchtower's 1st floor: "there is still a hole in the wall", the window at
+    // hex 6,20 turning into the diagonal run). A plain run closes the joint, from the window's end on that side to the midpoint
+    // the neighbour's own arm reaches, with a post at the turn.
+    parts.clear();
+    const double ux = std::cos(axis), uy = std::sin(axis);
+    for (size_t i = 1; i < connections.size(); ++i) {
+      const auto [cx, cy] = connections[i];
+      const double l = std::hypot(cx, cy);
+      if (l <= 0.0) continue;
+      const double along = (cx * ux + cy * uy) / l;
+      if (std::abs(along) > 0.999) continue;  // on the opening's own line: the window already reaches it
+      const double side = along >= 0.0 ? 1.0 : -1.0;
+      const double ex = side * ux * length / 2, ey = side * uy * length / 2, mx = cx / 2, my = cy / 2;
+      const double dx = mx - ex, dy = my - ey, run = std::hypot(dx, dy) + tile * 0.02, angle = std::atan2(dy, dx);
+      boxAt(run, T, height, (ex + mx) / 2, (ey + my) / 2, height / 2, angle);
+      courses(run, (ex + mx) / 2, (ey + my) / 2, angle);
+      boxAt(T, T, height, ex, ey, height / 2);
+      boxAt(T + 2 * plinthOut, T + 2 * plinthOut, plinthH, ex, ey, plinthH / 2);
+      boxAt(T + 2 * capOut, T + 2 * capOut, capH, ex, ey, height - capH / 2);
+    }
+    if (!parts.empty()) g = three::merge(std::vector<Geometry>{std::move(g), three::merge(parts)});
     return finish(std::move(g));
   }
   if (def.emberStyle == "portal" || def.emberStyle == "door" || def.emberStyle == "gate") {

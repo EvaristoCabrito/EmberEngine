@@ -19,6 +19,9 @@
 //               cast gathers, then a dome of it, near black with green veins, comes down over everything and lies there;
 //   Cloud       Névoa Ácida (a field that stays for rounds): poured out from its middle, a deep blanket of yellow gas over the whole
 //               field, turning slowly and bubbling, for as long as the rules keep the field.
+//   Burst       Sopro Venenoso of the Planta and the Sapling (the user, 2026-12-04: "make its a new poison AOE that hits stop spots at
+//               the same time with similar smoke effec as minor poison wihtout a projectile"): nothing leaves the caster (its sprite
+//               has its own smoke); as the cast lands, every struck hex at once gets the Menor's burst and its thin pool.
 //
 // World space (y up), one hex radius = 1. The hit lands at `impact`.
 
@@ -34,7 +37,7 @@ namespace ember {
 
 class PoisonSpell {
  public:
-  enum class Style { Breath, Minor, Caustic, Plague, Pestilence, Cloud };
+  enum class Style { Breath, Minor, Caustic, Plague, Pestilence, Cloud, Burst };
   // The caster's feet and card height; the hexes struck (their ground); the cast gathers from `start`, the gas lands at `impact`.
   // A Cloud has no caster: it starts at `start` and stands until stop().
   PoisonSpell(Style style, glm::vec3 casterFeet, float casterHeight, std::vector<glm::vec3> hexes, float start, float impact, uint32_t seed);

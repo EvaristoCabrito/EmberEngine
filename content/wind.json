@@ -1,0 +1,43 @@
+{
+  "_": "Campo de vento (engine/world/WindField.h, shaders/wind.hlsli). 'default' vale para todo mapa a ceu aberto. 'profiles' troca valores por tipo de mapa (indoor, underground) ou pelo id de um mapa. 'plants' sao pedacos do id dos modelos 3D que se curvam com o vento; 'notPlants' ganha de 'plants'.",
+  "default": {
+    "strength": 1.0,
+    "strength_": "vento do clima do mapa (m/s) vezes isto",
+    "gustDepth": 0.55,
+    "gustDepth_": "quanto uma rajada sobe e desce a forca (0.55 = de 45% a 155%) no clima mais rajado",
+    "gustScale": 18.0,
+    "gustScale_": "unidades de mundo de uma rajada ate a proxima, ao longo do vento",
+    "gustStretch": 2.0,
+    "gustStretch_": "a frente da rajada e esta vezes mais larga do que funda",
+    "gustSpeed": 1.5,
+    "gustSpeedMin": 1.0,
+    "gustSpeed_": "as rajadas atravessam o mapa na velocidade do vento vezes gustSpeed, nunca abaixo de gustSpeedMin (unidades por segundo)",
+    "lean": 0.7,
+    "leanRate": 0.09,
+    "lean_": "o topo da planta nunca se curva alem de 'lean' da altura dela; chega la como 1 - exp(-velocidade * leanRate): 4 m/s = 30% disso, 12 m/s = 66%",
+    "treeLean": 0.03,
+    "treeLean_": "a arvore inteira se curva so esta parte do que uma planta mole se curva (o tronco quase nao dobra)",
+    "branchSway": 0.04,
+    "branchRate": 0.2,
+    "branch_": "o galho balanca esta parte da altura da planta (branchSway), tantas vezes por segundo (branchRate)",
+    "flutter": 0.03,
+    "flutterRate": 3.5,
+    "flutter_": "a borda da folha treme tantas unidades de mundo (flutter), tantas vezes por segundo (flutterRate)",
+    "turnAbove": 12.0,
+    "turnStrength": 1.0,
+    "turnRate": 30.0,
+    "riseRate": 1.5,
+    "fallRate": 3.0,
+    "turn_": "mudanca de direcao: quando o clima desvia mais de turnAbove graus, a forca cai (fallRate por segundo) ate turnStrength, a direcao gira a turnRate graus por segundo, e so entao a forca sobe de novo (riseRate por segundo)"
+  },
+  "profiles": {
+    "indoor": { "strength": 0.0 },
+    "underground": { "strength": 0.0 }
+  },
+  "plants": ["grass", "wheat", "fern", "nettle", "flower", "shrub", "periwinkle", "bush", "seedling", "sapling"],
+  "notPlants": ["frozen", "snowy", "dead-fern-pile", "haystack", "ivy"],
+  "trees": ["tree", "pine", "oak", "willow", "fir-tree", "snag"],
+  "notTrees": ["stump", "log", "trunk", "door", "gibbet", "fallen", "seedling", "rock", "street", "lamp", "cloak"],
+  "painted": [],
+  "painted_": "ids de modelos cuja cor de vertice foi pintada na convencao de vento (R = borda da folha, G = fase, B = galho); todos os outros tem os tres valores calculados pela forma"
+}

@@ -36,33 +36,68 @@ class WeatherFx {
     d.gpu.vertexCount = static_cast<uint32_t>(f.vertices.size()) - d.gpu.firstVertex;
     if (d.gpu.vertexCount) f.draws.push_back(d);
   }
+  // The fall's volume follows the camera: a place carried out of it by the wind comes back in on the other side (where the taper
+  // at the volume's edge has already faded it out), so the volume stays full whatever the wind. Before, a slow faller on a real
+  // wind (snow at 1.2 m/s on the forecast's 4 m/s) was carried tens of metres away from the board before it reached the ground and
+  // the screen stayed empty (the user, 2026-12-05: "não vi neve ainda").
+  static float wrap(float v, float centre) {
+    const float d = v - centre;
+    return centre + d - 72.0f * std::floor((d + 36.0f) / 72.0f);
+  }
  public:
   struct TempoMotion { glm::vec2 wind; float heavyRain=0, flash=0; uint32_t lightningSeed=0; };
   // Ground callback returns the actual elevation under each drop, including raised terrain.
   template<class Ground>
   static float append(VfxFrame& f, std::string_view kind, float intensity, float wind,
                       float time, const Camera& camera, glm::vec3 center, Ground ground, const TempoMotion* tempo=nullptr) {
+    return appendCovered(f, kind, intensity, wind, time, camera, center, ground, [](float, float) { return -1.0e9f; }, tempo);
+  }
+  // `cover(x, z)`: the top of what stands over that place (a roof, a treetop), or far below the ground where the sky is open (the
+  // user's rain guide, 2026-12-05: "no rain under roofs ... each drop compares its height to the map and dies at the roof"): a drop
+  // ends on the cover, and no splash is drawn on the ground under it.
+  // `splash` false: the fall only, nothing where it lands (a cut through a building: the fall passes outside and over it).
+  template<class Ground, class Cover>
+  static float appendCovered(VfxFrame& f, std::string_view kind, float intensity, float wind,
+                             float time, const Camera& camera, glm::vec3 center, Ground ground, Cover cover, const TempoMotion* tempo,
+                             bool splash = true) {
     if ((kind != "rain" && kind != "storm" && kind != "snow" && kind != "ash") || !std::isfinite(time)) return 0;
     intensity = std::clamp(intensity, 0.0f, 1.0f);
-    if (kind == "rain") intensity *= 0.45f;  // ordinary rain is lighter than a storm at the same setting
+    if (kind == "rain") intensity *= 0.72f;  // ordinary rain is lighter than a storm at the same setting
     wind = std::clamp(wind, 0.0f, 1.0f);
     if (intensity <= 0) return 0;
+    // (The falling leaves are not here: render/LeafFall.h, one real leaf. The flakes recoloured as leaves were taken out on
+    // 2026-12-08.)
     const bool snow = kind == "snow", storm = kind == "storm", ash = kind == "ash";
     const glm::vec3 up = glm::normalize(glm::cross(camera.right, camera.forward));
-    const float speed = ash ? .65f : snow ? 1.2f : tempo ? 13.0f+6.0f*tempo->heavyRain : storm ? 19.0f : 13.0f;
-    const glm::vec3 velocity=tempo ? glm::vec3(tempo->wind.x,-speed,tempo->wind.y) : glm::vec3(wind * (ash ? 1.4f : snow ? 2.0f : 7.0f), -speed, wind * 1.6f);
+    const float speed = ash ? .65f : snow ? 1.2f + .8f * intensity : tempo ? 13.0f+6.0f*tempo->heavyRain : storm ? 19.0f : 13.0f;
+    glm::vec3 velocity=tempo ? glm::vec3(tempo->wind.x,-speed,tempo->wind.y) : glm::vec3(wind * (ash ? 1.4f : snow ? 2.0f : 7.0f), -speed, wind * 1.6f);
+    if (!snow && !ash) {
+      // Rain (the user, 2026-12-13: "uma chuva que nao seja ridicula"; it was a few thick white streaks at 45 degrees): it falls
+      // nearly straight, the wind never leaning it more than about 17 degrees.
+      glm::vec2 drift{velocity.x, velocity.z};
+      const float most = speed * 0.3f, length = glm::length(drift);
+      if (length > most) drift *= most / length;
+      velocity.x = drift.x, velocity.z = drift.y;
+    }
+    if (tempo && (snow || ash)) {
+      // A flake rides the wind at a fraction of its speed and never lies flatter than about 70 degrees from the vertical.
+      glm::vec2 drift = tempo->wind * 0.35f;
+      const float most = speed * 2.6f, length = glm::length(drift);
+      if (length > most) drift *= most / length;
+      velocity.x = drift.x, velocity.z = drift.y;
+    }
     const glm::vec3 axis = glm::normalize(velocity);
     glm::vec3 side = glm::cross(axis, camera.forward);
     side = glm::dot(side, side) < 0.001f ? camera.right : glm::normalize(side);
-    auto drops = draw(f, ash ? 4.0f : snow ? 1.0f : 0.0f, ash ? glm::vec4(.23f,.215f,.20f,.8f) : snow ? glm::vec4(.85f,.88f,.9f,.8f) : glm::vec4(.56f,.64f,.7f,.35f));
+    auto drops = draw(f, ash ? 4.0f : snow ? 1.0f : 0.0f, ash ? glm::vec4(.23f,.215f,.20f,.8f) : snow ? glm::vec4(.92f,.94f,.96f,.9f) : glm::vec4(.72f,.78f,.84f,.30f));
     // 49 x 49 cells with two or three drops each: bounded independently of map size.
     const int cx = int(std::floor(center.x / 1.5f)), cz = int(std::floor(center.z / 1.5f));
-    const int layers = tempo ? 3 : storm ? 3 : 2;
+    const int layers = (!ash && !snow) ? 7 : snow ? 4 : tempo ? 3 : 2;  // (rain: many fine drops)
     for (int z = cz-24; z <= cz+24; ++z) for (int x = cx-24; x <= cx+24; ++x) {
       const uint32_t cell = uint32_t(x)*73856093u ^ uint32_t(z)*19349663u;
       for (int k = 0; k < layers; ++k) {
         const uint32_t seed = cell ^ uint32_t(k+1)*83492791u;
-        if (random(seed+1) > intensity * (tempo && k==2 ? tempo->heavyRain : 1.0f)) continue;
+        if (random(seed+1) > intensity * (tempo && k%3==2 && !snow && !ash ? tempo->heavyRain : 1.0f)) continue;
         const float life = fract(random(seed+2) + time * speed * (ash ? .65f + random(seed+9)*.7f : 1.0f) / 18.0f);
         const float h = (1.0f-life)*18.0f;
         glm::vec3 p{(float(x)+random(seed+3))*1.5f, 0, (float(z)+random(seed+4))*1.5f};
@@ -74,14 +109,18 @@ class WeatherFx {
           p.x += std::sin(time*.37f+phase)*(.4f+wind*.7f);
           p.z += std::cos(time*.29f+phase)*(.3f+wind*.5f);
         }
-        p.y = ground(p.x,p.z) + h + .025f;
+        p.x = wrap(p.x, center.x), p.z = wrap(p.z, center.z);
+        const float floor = ground(p.x,p.z);
+        const float lid = cover(p.x,p.z);
+        // Under a cover the fall ends on it; the stretch from the cover down to the ground stays dry.
+        p.y = std::max(floor, lid) + h + .025f;
         // Flakes right at the lens filled the screen as huge soft blobs (the editor preview): none within 2 units of the eye,
         // faded in up to 5.
         const float lens = std::clamp((glm::length(p-camera.position)-2.0f)/3.0f,0.0f,1.0f);
         const float edge = std::clamp((36.0f-glm::length(glm::vec2(p.x-center.x,p.z-center.z)))/5.0f,0.0f,1.0f) * lens;
         if (edge <= 0) continue;
         // Taper geometry at the volume edge; no abrupt walls following the camera.
-        const float size = (.018f+random(seed+7)*.035f)*edge;
+        const float size = (.018f+random(seed+7)*.035f)*edge*(snow ? 1.5f : 1.0f);
         if (ash) {
           const float turn = time*(.5f+random(seed+11)*1.2f)+random(seed+12)*6.283185f;
           const glm::vec3 across = camera.right*std::cos(turn)+up*std::sin(turn);
@@ -90,19 +129,23 @@ class WeatherFx {
           quad(f,p,across*size*1.5f*tumble,along*size*(.65f+random(seed+13)*1.4f));
         }
         else if (snow) quad(f,p,camera.right*size,up*size*(.7f+random(seed+8)*.6f));
-        else quad(f,p,side*.018f*edge,axis*(.16f+random(seed+8)*.24f)*edge*std::min(h/.5f,1.0f));
+        else quad(f,p,side*.014f*edge,axis*(.09f+random(seed+8)*.12f)*edge*std::min(h/.5f,1.0f));  // (thin and short: a drop, not a rod)
       }
     }
     finish(f,drops);
-    if (!snow && !ash) {
-      auto splashes = draw(f,2,glm::vec4(.5f,.58f,.63f,.18f*intensity));
+    if (!snow && !ash && splash) {
+      // The first version's rings where the rain lands, exactly as they were (the user, 2026-12-05, of everything made after them:
+      // "isso parece água, todo o resto que veio depois não"); none under a cover.
+      auto splashes = draw(f,2,glm::vec4(.80f,.86f,.92f,.34f*intensity));
       for (int z = cz-16; z <= cz+16; ++z) for (int x = cx-16; x <= cx+16; ++x) {
         const uint32_t seed = uint32_t(x)*73856093u ^ uint32_t(z)*19349663u;
         if (random(seed+21) > intensity*.4f) continue;
         const float age = fract(time*(1.7f+random(seed+22))+random(seed+23));
         const float size = .025f+.13f*age;
         glm::vec3 p{(float(x)+random(seed+24))*1.5f,0,(float(z)+random(seed+25))*1.5f};
-        p.y = ground(p.x,p.z)+.018f;
+        const float floor = ground(p.x,p.z);
+        if (cover(p.x,p.z) > floor + .3f) continue;
+        p.y = floor+.018f;
         if (age < .65f) quad(f,p,{size,0,0},{0,0,size});
       }
       finish(f,splashes);

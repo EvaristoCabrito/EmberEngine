@@ -71,6 +71,22 @@ enum class VfxMaterial : uint32_t {
                          // seed; 3 light theft, a shell: the scene behind it darker, greyer, pulled inward), the rim's light, opacity;
                          // params1 = the noise's repeats (x, y), how fast it creeps inward, seed; color = the rim's colour, a = eaten
                          // away (0 whole .. 1 gone: a tendril drawn back)
+  Ember = 26,            // ours: the Ember element on real meshes (the user's spec of 2026-11-27; vfx/EmberFx): sparks, glowing threads
+                         // and soot, no flames; dark red -> red -> salmon -> pale pink, never orange. params0 = time, mode (0 sparks,
+                         // instanced ellipsoids: c = heat, alpha, seed; 1 a thread, a tube: u head to tail; 2 the swing's arc: u along
+                         // it), the glow, opacity; params1 = (1) the glowing part of its length, repeats, seed, heat / (2) its life,
+                         // repeats, seed, how far the blade has swept; color.a = a thread eaten away (0..1)
+  Leaf = 27,             // ours: a falling leaf out of one real leaf (render/LeafFall.h): instanced folded quads, b = how far it has
+                         // turned to its season's colour, brightness, alpha, dryness; c = that colour, seed. params0 = time, the distance
+                         // the fold is flattened beyond, wetness; params1.x = the light through the blade. The renderer gives the
+                         // draw the leaf's textures: texture = albedo + alpha, pad[0] = normal (rg) + translucency (b).
+  // (Wind's other modes: 2 the air bending what is behind it, a quad facing the eye: params1 = pixels, 0 a ring / 1 a shimmer, seed;
+  //  3 the pressure ring over the ground: u round it, v to its lip, params1.w = how far through its life; 4 debris, instanced flat
+  //  chips: c = straw, alpha, seed)
+  Wind = 28,             // ours: moving air on real meshes (vfx/WindFx; the user's wind spell template of 2026-12-12): params0 = time,
+                         // mode (0 a ribbon: u head to tail, v across; 1 a whirlwind's funnel: u round it, v up it), intensity, opacity;
+                         // params1 = the streaks' repeats, the scroll (a ribbon: towards its head; a funnel: turns a second, signed,
+                         // the SAME number that turns its mesh), seed, eaten away (0..1, through a flow map); color = the air's tone
   Textured = 19,          // ours: a cooked mesh's own material (MeshScene::addEffect), lit by the scene like resolve.hlsl: texture =
                           // base colour, params1.xyz = normal, ORM, emissive (bindless indices as floats' bits, kNoTextureIndex =
                           // none), params1.w = emissive strength (display-relative, as Standard's); color = base factor + opacity;
@@ -151,6 +167,10 @@ struct VfxLight {
   glm::vec3 at{0.0f};
   glm::vec3 color{1.0f};
   float intensity = 0.0f, distance = 3.0f;
+  // An area light, as the light spells' (MapStage: a broad pool that barely weakens across its reach and lights the ground and the
+  // bodies from above), not a point that falls off within a step (the user, 2026-12-07: "parece que nenhuma magia produz luz além
+  // das magias de luz começando pelo lighting").
+  bool area = false;
 };
 
 // Ember's frame (z up, y toward the board's far side) -> world (y up): (x, y, z) -> (x, z, -y) (vfx/adapter.ts).

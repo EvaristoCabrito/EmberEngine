@@ -61,7 +61,10 @@ struct CustomDice {
 struct StrikeMods {
   double accuracy = 0;
   double armorIgnore = 0;
+  double rearMul = 0;  // the damage a blow from behind does, in place of the rear bonus's 1.1 (Neera's backstab: 1, its 3x is the step's); 0 = the 1.1
 };
+// The attacker stands adjacent, on one of the two hexes behind the defender's heading (combat.ts isRearAttack).
+bool rearAttack(const Battle& b, size_t attacker, size_t defender);
 // The points the attacker's own conditions take off its weapon blows at this defender (Golpe de Pomo, Estilhaçar a Linha, Desafio):
 // 0 for every unit without them. The forecast and the roll read the same number.
 double martialAccuracy(const Battle& b, size_t attacker, size_t defender);
@@ -86,6 +89,9 @@ double hitChance(const Fighter& attacker, const Fighter& defender, double accura
 double weaponAccuracy(const Battle& b, const Fighter& attacker, bool offHand);
 // The unit placed at (x, y), with the affinity bonus its party neighbours there give it (BattleEngine.affinityUnit).
 Fighter fighterAt(const Battle& b, size_t unit, int x, int y);
+// Footprint-aware reach check (hitFrom).
+bool hitFrom(const Battle& b, const BattleUnit& u, int minRange, int maxRange, double mag, BattleHex from, const BattleUnit& foe, BattleHex at,
+             bool decorations, bool fullFootprint = true);
 // Whether the unit, standing at `from`, reaches the foe with its weapon and has a clear shot (canHitFrom).
 bool canHitFrom(const Battle& b, size_t unit, BattleHex from, size_t foe, bool withDecorations = true);
 // The same with the off-hand weapon's reach (Ember offHandReach: a dagger or katar beside a bow reaches by its own range,

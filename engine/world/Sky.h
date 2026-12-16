@@ -56,6 +56,9 @@ struct State {
   bool waxing = true;
   double siderealDegrees = 0.0;                     // the local sidereal time
   std::int64_t lunation = 0;                        // new moons since the world's day 0
+  // The nearest full moon's peak (the instant the moon stands opposite the sun): how many of the world's calendar days today is from
+  // the peak's day (0 = the peak's day), and the lunation that full moon belongs to (the blood moon's count)
+  std::int64_t fullMoonDay = 99, fullMoonLunation = 0;
 };
 
 // Days since J2000.0 (UT) of a world instant: the clock is the place's own mean solar time.
@@ -98,6 +101,17 @@ inline Equatorial moonAt(double d) {
 }
 // The moon's mean elongation, unwrapped (degrees): one new moon every 360.
 inline double meanElongation(double d) { return 297.8501921 + 445267.1114034 * (d / 36525.0); }
+// The full moon's peak nearest `d` (days since J2000.0, UT): the mean one, then the true moon brought opposite the sun.
+inline double fullMoonPeak(double d) {
+  constexpr double rate = 445267.1114034 / 36525.0;  // degrees a day
+  const double e = meanElongation(d);
+  double t = d + (std::round((e - 180.0) / 360.0) * 360.0 + 180.0 - e) / rate;
+  for (int i = 0; i < 4; ++i) {
+    const double el = wrap360(moonAt(t).longitude - sunAt(t).longitude);
+    t -= (el - 180.0) / rate;
+  }
+  return t;
+}
 
 inline double siderealDegrees(double d, const Place& p) { return wrap360((18.697374558 + 24.06570982441908 * d) * 15.0 + p.longitude); }
 
@@ -131,6 +145,10 @@ inline State stateAt(double d, const Place& p) {
   k.elongation = wrap360(m.longitude - s.longitude);
   k.waxing = k.elongation < 180.0;
   k.lunation = static_cast<std::int64_t>(std::floor(meanElongation(d) / 360.0) - std::floor(meanElongation(kEpochJ2000Days) / 360.0));
+  const double peak = fullMoonPeak(d);
+  const auto worldDay = [&](double x) { return static_cast<std::int64_t>(std::floor(x - kEpochJ2000Days + p.longitude / 360.0)); };
+  k.fullMoonDay = worldDay(d) - worldDay(peak);
+  k.fullMoonLunation = static_cast<std::int64_t>(std::floor(meanElongation(peak) / 360.0) - std::floor(meanElongation(kEpochJ2000Days) / 360.0));
   return k;
 }
 // ... at a world instant (the campaign's milliseconds).
@@ -200,10 +218,19 @@ inline double evOf(double lux) { return std::log2(std::max(lux, 1e-7) / 2.5); }
 inline double nightVision(double lux) { return std::clamp((1.0 - std::log10(std::max(lux, 1e-7))) / 3.0, 0.0, 1.0); }
 
 // --- The moon's name ------------------------------------------------------------------------------------------------------------
-// The phase's art (TimeOfDay.h kMoonPhases: 0 new .. 4 full .. 7 waning crescent): the nearest eighth of the lunation.
-inline int phaseIndex(const State& k) { return static_cast<int>(std::floor(k.elongation / 45.0 + 0.5)) % 8; }
-// The realm's blood moon (Ember's rule, kept: every third full moon): the night that full moon stands opposite the sun.
-inline bool bloodMoon(const State& k) { return k.lunation > 0 && k.lunation % 3 == 0 && k.phaseAngle < 8.0; }
+// The full moon lasts three of the world's days: the peak's day, the day before and the day after (the user, 2026-12-09: "it lasts 3
+// days each moon", "there is the peak, and one day before and after").
+inline bool fullMoonDays(const State& k) { return k.fullMoonDay >= -1 && k.fullMoonDay <= 1; }
+// The phase's art (TimeOfDay.h kMoonPhases: 0 new .. 4 full .. 7 waning crescent): the nearest eighth of the lunation, the full moon
+// its three days exactly (a day out of them is the gibbous one).
+inline int phaseIndex(const State& k) {
+  if (fullMoonDays(k)) return 4;
+  const int i = static_cast<int>(std::floor(k.elongation / 45.0 + 0.5)) % 8;
+  return i == 4 ? (k.waxing ? 3 : 5) : i;
+}
+// The realm's blood moon (Ember's rule, kept: every third full moon): that full moon's three days, all of them (the user, 2026-12-09:
+// "Bloodmoon is for the red wolf only, it lasts 3 days each moon").
+inline bool bloodMoon(const State& k) { return k.fullMoonLunation > 0 && k.fullMoonLunation % 3 == 0 && fullMoonDays(k); }
 
 // --- Solvers --------------------------------------------------------------------------------------------------------------------
 // The day that holds a world instant, as its first millisecond.

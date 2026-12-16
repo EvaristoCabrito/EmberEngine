@@ -12,6 +12,7 @@
 // harmonics); the key table maps a unit irradiance from the key light (on a surface facing it) to the radiance arriving at the probe
 // (4 spherical harmonics, bands 0-1).
 
+#include <atomic>
 #include <cstdint>
 #include <functional>
 #include <string>
@@ -49,10 +50,14 @@ struct ProbeBakeOutput {
   std::vector<float> fire;           // per probe: the fires' bounced radiance, 9 coefficients x rgb (candela-based: exposure not in)
   std::vector<uint64_t> keyVisible;  // per probe: bit j = the key light in direction j reaches the probe's point straight
   double seconds = 0.0;
+  bool cancelled = false;  // stopped before the end (bakeProbes' cancel): incomplete
 };
 
-// `parallel(count, body)` runs body(begin, end) over [0, count) (the job system's parallelFor).
-ProbeBakeOutput bakeProbes(const ProbeBakeInput& input, const std::function<void(uint32_t, const std::function<void(uint32_t, uint32_t)>&)>& parallel);
+// `parallel(count, body)` runs body(begin, end) over [0, count) (the job system's parallelFor). `cancel` (may be null): once true the
+// remaining probes are skipped and the output's `cancelled` is set (the map is closing: the user, 2026-12-11, the game froze 30 s and
+// more on its way out waiting for a bake nobody would see). A cancelled bake is incomplete: never kept on disk.
+ProbeBakeOutput bakeProbes(const ProbeBakeInput& input, const std::function<void(uint32_t, const std::function<void(uint32_t, uint32_t)>&)>& parallel,
+                           const std::atomic<bool>* cancel = nullptr);
 
 // The key-light directions the bake uses: `count` directions over the upper hemisphere (Fibonacci), the horizon included.
 std::vector<glm::vec3> probeKeyDirections(uint32_t count);

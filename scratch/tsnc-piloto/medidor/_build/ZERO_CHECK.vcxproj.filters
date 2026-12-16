@@ -1,0 +1,13 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="17.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <CustomBuild Include="C:\EmberEngineB\scratch\tsnc-piloto\medidor\_build\CMakeFiles\ed89351caab03bb38afa2934752ef77d\generate.stamp.rule">
+      <Filter>CMake Rules</Filter>
+    </CustomBuild>
+  </ItemGroup>
+  <ItemGroup>
+    <Filter Include="CMake Rules">
+      <UniqueIdentifier>{ED4C621D-ACB5-3701-8F84-44732DC4AFAF}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+</Project>

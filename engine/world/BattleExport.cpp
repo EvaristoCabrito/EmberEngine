@@ -7,6 +7,7 @@
 #include <deque>
 #include <fstream>
 #include <initializer_list>
+#include <regex>
 #include <set>
 
 #include "core/Log.h"
@@ -281,10 +282,14 @@ struct Field {
       // Chests block too (the user, 2026-10-29: "unidades não podem andar no mesmo hex dos baús"): no one walks onto one, shots pass
       // over it (low), and opening it gives the hex back (the lock's cells are rebuilt without the chest).
       (void)house, (void)cart, (void)rock;
-      const bool lowProp = chest && !(solidArch || barricade || barricadeId);
-      const int bits = (solidArch || barricade || barricadeId || chest ? kBlocked : 0) | (flag(p, "yieldsHighGround") ? kHigh : 0) | (lowProp ? kOpenShot : 0);
+      // A tree blocks the hex its trunk stands on (the user, 2026-12-07, a tree's hex lit as walkable with the trunk in its middle:
+      // "Yes, block it"): its own hex only, never the crown's wider footprint; shots go on as before (no new shot rule was asked).
+      static const std::regex kTreeId("(^|-)tree(-|$)");
+      const bool tree = std::regex_search(id, kTreeId) && !(solidArch || barricade || barricadeId || chest);
+      const bool lowProp = (chest || tree) && !(solidArch || barricade || barricadeId);
+      const int bits = (solidArch || barricade || barricadeId || chest || tree ? kBlocked : 0) | (flag(p, "yieldsHighGround") ? kHigh : 0) | (lowProp ? kOpenShot : 0);
       if (!bits) continue;
-      std::vector<Hex> blockCells = placedBlockingFootprint(r, p);
+      std::vector<Hex> blockCells = tree ? std::vector<Hex>{Hex{0, 0}} : placedBlockingFootprint(r, p);
       if (blockCells.empty() && chest) blockCells.push_back(Hex{0, 0});  // a 3D chest has no footprint in the rules: its own hex
       for (const Hex& c : blockCells) {
         const int x = integer(p, "x") + c.x, y = integer(p, "y") + c.y;
@@ -502,7 +507,10 @@ struct Spawner {
   }
   // Isolde (ours, the user 2026-10-24): a conjurer whose plain attack and counter work like a mage's ("its counter and ATT like a
   // mage"): the bolt at range, the staff beside her (MapStage); her class, reach and spells stay the conjurer's.
-  static bool isArcaneCaster(const Unit& u) { return isArcaneCaster(u.classId) || u.name == "Isolde"; }
+  // VossFinal (2026-12-02): a conjurer too, his plain attack and counter like Voss's.
+  static bool isArcaneCaster(const Unit& u) {
+    return isArcaneCaster(u.classId) || u.name == "Isolde" || u.name == "Isolde V1" || u.name == "VossFinal" || u.name == "Voss EX";
+  }
   // weaponSkills.ts equippedWeaponType (the main hand)
   std::string weaponType(const Unit& u) const {
     if (u.weaponId.empty()) return "";
@@ -760,8 +768,25 @@ struct Cues {
       if (const json* m = monster(u.sprite, "attack2")) return *m;
       return cue("carnivorousPlantAttack");
     }
+    if (kind == "emberAreaStrike") {  // the Mid Horror's special: its special video's own sound, else its attack's
+      if (const json* m = monster(u.sprite, "specialAttack")) return *m;
+      if (const json* m = monster(u.sprite, "attack")) return *m;
+      return melee(u, kind, false);
+    }
+    if (kind == "areaStrike") {  // the Three-headed Goose's: its attack video's own sound (its area blow is that video)
+      if (const json* m = monster(u.sprite, "attack")) return *m;
+      return melee(u, kind, false);
+    }
+    if (kind == "swipe") {  // the Hipóstase's claws: its claw video's own sound (specialAttack), else its attack's
+      if (const json* m = monster(u.sprite, "specialAttack")) return *m;
+      if (const json* m = monster(u.sprite, "attack")) return *m;
+      return melee(u, kind, false);
+    }
     if (oneOf(kind, {"cleave", "sweep", "shoulderSmash", "stampede", "piercingThrust", "trip", "doubleStrike"})) return melee(u, kind, false);
     if (kind == "bless") return monsterOr(u.sprite, "heal", cue("heal"));
+    // a unit's own sound for its Ignite (Voss EX, the user 2026-12-08: "use the sound effect of this video in the spell ignite"), else its cast's
+    if (kind == "ignite")
+      if (const json* m = monster(u.sprite, "ignite")) return *m;
     const json& classes = r.all()["spellClass"];
     const bool support = classes.contains(kind) && classes[kind] == "utility";
     if (support && monster(u.sprite, "heal")) return *monster(u.sprite, "heal");
@@ -788,6 +813,7 @@ struct Cues {
       if (std::find(kinds.begin(), kinds.end(), k) == kinds.end()) kinds.push_back(k);
     if (u.classId == "cultistV2") kinds.push_back("acidArrow");  // the White Cultist's two Flechas Ácidas (Battle.cpp): his cast's sound
     if (u.classId == "roccoTheBird") kinds.push_back("ignite");  // Rocco's two Ignites (Battle.cpp): his cast's sound
+    if (u.name == "Voss EX") kinds.push_back("ignite");          // his Ignite (Spells.cpp grantClassSpells): its own sound
     for (const std::string& k : kinds) spells[k] = spell(u, k);
     const bool plant = u.sprite == "carnivorous-plant-001" || u.sprite == "sapling-001";
     json hit = json::array(), death = json::array();
@@ -797,7 +823,14 @@ struct Cues {
     if (plant) append(death, cue(u.sprite == "sapling-001" ? "saplingDeath" : "carnivorousPlantDeath"));
     if (u.sprite == "plague-bearing-cattle") append(death, cue("plagueCattleDeath"));
     if (const json* m = monster(u.sprite, "death")) append(death, *m);
+    // the sound of each of its other poses, cut from that pose's own video (the user, 2026-12-05: "sons de magias e de especiais
+    // também"): its special, a skill's own pose (Garam's Golpe de Escudo ...), played as that pose plays (MapStage)
+    json poses = json::object();
+    if (const auto it = monsterTable.find(u.sprite); it != monsterTable.end() && it->is_object())
+      for (const auto& el : it->items())
+        if (el.value().is_array() && !oneOf(el.key(), {"attack", "cast", "walk", "walkLeft", "hit", "death", "death2", "heal"})) poses[el.key()] = el.value();
     return {{"attack", attack(u, false)},
+            {"poses", poses},
             {"strike", u.sprite == "kaelFinal" && !arrow && !arcane ? melee(u, "", true) : none()},
             {"counter", attack(u, true)},
             {"spells", spells},
@@ -1033,7 +1066,7 @@ std::optional<json> exportBattle(const json& mapFile, std::string* error, int pl
   // The game's own classes (content/ember-classes.json): spawned as the stand-in, named back below
   // `sounds`: the class's own cues (content/ember-classes.json "sounds", by cue name: attack, counter, walk, walkLeft, walkFade, hit,
   // death, ...), over the stand-in's (the Chain-Bound Penitent's cleave and steps, the user's own files, 2026-10-27)
-  struct Ember { std::string classId, sprite, name; bool named = false; json sounds; };
+  struct Ember { std::string classId, sprite, name; bool named = false; json sounds; bool summon = false; };
   std::map<Hex, Ember> emberAt;
   {
     std::ifstream in("content/ember-classes.json", std::ios::binary);
@@ -1047,7 +1080,8 @@ std::optional<json> exportBattle(const json& mapFile, std::string* error, int pl
           if (!classes.contains(c)) continue;
           const json& e = classes[c];
           emberAt[{integer(s, "x"), integer(s, "y")}] = {c, str(e, "sprite"), str(e, "name"), !str(s, "name").empty() && str(s, "name") != str(e, "name"),
-                                                        e.contains("sounds") && e["sounds"].is_object() ? e["sounds"] : json()};
+                                                        e.contains("sounds") && e["sounds"].is_object() ? e["sounds"] : json(),
+                                                        flag(e, "summon")};
           s["classId"] = standIn;
         }
   }
@@ -1088,6 +1122,7 @@ std::optional<json> exportBattle(const json& mapFile, std::string* error, int pl
   out["source"] = "the game's own map preparation (engine/world/BattleExport.cpp exportBattle), map " + mapId;
   out["map"] = mapId;
   out["cols"] = f.cols, out["rows"] = f.rows;
+  if (const auto mist = draft.find("poisonMist"); mist != draft.end() && mist->is_array()) out["poisonMist"] = *mist;
   out["debugFreeCast"] = false;
   const bool explore = flag(draft, "explore");
   out["explore"] = explore;
@@ -1110,11 +1145,13 @@ std::optional<json> exportBattle(const json& mapFile, std::string* error, int pl
   }
   out["exits"] = exits;
   // the locks, each with the cells its opening changes (useLockpick on a copy, a hero with a Gazua beside it)
-  struct LockSpot { int x, y; std::string kind, id, tier; };
+  struct LockSpot { int x, y; std::string kind, id, tier; json topple = nullptr; };
   std::vector<LockSpot> lockList;
   for (int y = 0; y < f.rows; ++y)
     for (int x = 0; x < f.cols; ++x)
-      if (f.tileAt(x, y) == "door") lockList.push_back({x, y, "doorTile", "door", "base"});
+      // The sanctuary's root curtain has its own interaction. Its thresholds never cost a lockpick.
+      if (f.tileAt(x, y) == "door" && str(draft, "emberTiles") != "living-bastion-v02")
+        lockList.push_back({x, y, "doorTile", "door", "base"});
   // EmberEngine's locked 3D doors (content/models/architecture.json "locked", read through the editor catalog's architectureDefs;
   // 2026-10-30, the user: "we have real 3D doors, stop using 2D props"): the rules' tables know no ember-arch piece, so they are
   // listed here by id. Each is a lock like a door decoration; opening it changes no cell of this file (the stage makes the kit's door
@@ -1146,10 +1183,39 @@ std::optional<json> exportBattle(const json& mapFile, std::string* error, int pl
     const std::string tier = !ownTier.empty() ? ownTier : id == "chest-large" ? "best" : (id == "chest-medium" || betterSpot) ? "better" : "base";
     lockList.push_back({x, y, "chest", id, tier == "base" && betterSpot ? "better" : tier});
   }
+  // The map's pieces marked to fall (a decoration's own "topple" in the draft: {"effect": "bridge" | "block", "cells": [[x, y], ...],
+  // "model": the piece that drops on a "block", "text": the log's line}; Battle::Lock kind "topple"). After every door and chest, so
+  // the indices of those stay what they were.
+  for (const json& d : f.decorations)
+    if (has(d, "topple") && d["topple"].is_object()) lockList.push_back({integer(d, "x"), integer(d, "y"), "topple", str(d, "id"), "base", d["topple"]});
   json locks = json::array();
   const json& variants = r.all()["doorVariants"];
   for (const LockSpot& lk : lockList) {
     json after = json::array();
+    if (lk.kind == "topple") {
+      // What its fall changes: a "bridge" turns the hexes it lies on into the map's dry floor; a "block" closes its hexes to walking
+      // (shots still pass: bars and rubble, not a wall).
+      Field g = f;
+      const std::string effect = str(lk.topple, "effect") == "block" ? "block" : "bridge";
+      json fall = json::array();
+      if (has(lk.topple, "cells") && lk.topple["cells"].is_array())
+        for (const json& c : lk.topple["cells"]) {
+          if (!c.is_array() || c.size() < 2 || !c[0].is_number_integer() || !c[1].is_number_integer()) continue;
+          const int x = c[0].get<int>(), y = c[1].get<int>();
+          if (!g.inBounds(x, y)) continue;
+          const size_t i = static_cast<size_t>(y * g.cols + x);
+          if (effect == "bridge") g.tiles[i] = baseTile.empty() ? "nave" : baseTile;
+          else if (i < g.overlay.size()) g.overlay[i] |= static_cast<uint8_t>(kBlocked | kOpenShot);
+          fall.push_back({x, y});
+        }
+      for (int k = 0; k < g.cols * g.rows; ++k) {
+        const json rec = g.cellRecord(k % g.cols, k / g.cols);
+        if (rec != cells[static_cast<size_t>(k)]) after.push_back({k, rec});
+      }
+      locks.push_back({{"x", lk.x}, {"y", lk.y}, {"kind", lk.kind}, {"id", lk.id}, {"tier", lk.tier}, {"after", after},
+                       {"effect", effect}, {"fall", fall}, {"fallModel", str(lk.topple, "model")}, {"text", str(lk.topple, "text")}});
+      continue;
+    }
     Field g = f;  // a fresh battle
     const std::map<Hex, size_t> occ = occupancy(units);
     std::vector<Hex> spots;
@@ -1197,6 +1263,28 @@ std::optional<json> exportBattle(const json& mapFile, std::string* error, int pl
     locks.push_back({{"x", lk.x}, {"y", lk.y}, {"kind", lk.kind}, {"id", lk.id}, {"tier", lk.tier}, {"after", after}});
   }
   out["locks"] = locks;
+  // The gates that open mid-fight (the draft's "reinforcements": [{"boss": [x, y], "hpBelow": 0.5, "round": 0, "open": [[x, y], ...],
+  // "text": ...}]; Battle::Reinforcement): the foe watched by where it starts, the gates by their hexes.
+  {
+    json list = json::array();
+    for (const json& rf : listOf(draft, "reinforcements")) {
+      if (!rf.is_object()) continue;
+      int unit = -1;
+      if (has(rf, "boss") && rf["boss"].is_array() && rf["boss"].size() >= 2 && rf["boss"][0].is_number_integer() && rf["boss"][1].is_number_integer())
+        for (size_t i = 0; i < units.size(); ++i)
+          if (units[i].side == "enemy" && units[i].x == rf["boss"][0].get<int>() && units[i].y == rf["boss"][1].get<int>()) unit = static_cast<int>(i);
+      json gates = json::array();
+      if (has(rf, "open") && rf["open"].is_array())
+        for (const json& c : rf["open"]) {
+          if (!c.is_array() || c.size() < 2 || !c[0].is_number_integer() || !c[1].is_number_integer()) continue;
+          for (size_t i = 0; i < lockList.size(); ++i)
+            if (lockList[i].kind != "topple" && lockList[i].kind != "chest" && lockList[i].x == c[0].get<int>() && lockList[i].y == c[1].get<int>())
+              gates.push_back(static_cast<int>(i));
+        }
+      list.push_back({{"unit", unit}, {"hpBelow", number(rf, "hpBelow")}, {"round", integer(rf, "round")}, {"locks", gates}, {"text", str(rf, "text")}});
+    }
+    if (!list.empty()) out["reinforcements"] = list;
+  }
 
   // the units
   const Cues cues{r, sp};
@@ -1252,7 +1340,11 @@ std::optional<json> exportBattle(const json& mapFile, std::string* error, int pl
     combat["mastery"] = ownPiece ? json{{"accuracy", number(r.all()["weaponSkill"], "accuracy", 75)}, {"damage", number(r.all()["weaponSkill"], "damage", 1)}}
                                  : sp.mastery(u, type);
     combat["offMastery"] = sp.mastery(u, "");
-    combat["offHand"] = nullptr;
+    if (u.name == "Neera" || u.sprite == "neera") {
+      combat["offHand"] = json{{"kind", "weapon"}, {"weaponType", "dagger"}, {"minRange", 1}, {"maxRange", 1}, {"dice", 1}, {"faces", 4}, {"bonus", 0}, {"dmgMul", 0.75}};
+    } else {
+      combat["offHand"] = nullptr;
+    }
     if (const json* magic = sp.staffMagic(u)) {
       const std::string element = str(*magic, "attackElement", "arcane");
       const json bonuses = has(*magic, "elementalBonusPct") ? (*magic)["elementalBonusPct"] : json::object();
@@ -1265,13 +1357,22 @@ std::optional<json> exportBattle(const json& mapFile, std::string* error, int pl
     combat["resistances"] = u.resistances;
     combat["faceDx"] = u.facing, combat["faceDy"] = 0, combat["facing"] = u.facing;
     o["combat"] = combat;
-    o["sounds"] = cues.all(u);
+    // A hero on a shared stand-in sprite (Garam plays on defaultWarrior, as Kael's classes do) takes his own row, sounds.monster
+    // "hero:<name>", cut from his own videos (the user, 2026-11-29), so the others on that sprite keep theirs
+    if (const std::string own = "hero:" + u.name; cues.monsterTable.contains(own)) {
+      Unit mine = u;
+      mine.sprite = own;
+      o["sounds"] = cues.all(mine);
+    } else {
+      o["sounds"] = cues.all(u);
+    }
     {
       const auto e = emberAt.find({u.x, u.y});
       if (e != emberAt.end()) {
         o["classId"] = e->second.classId, o["sprite"] = e->second.sprite, o["className"] = e->second.name;
         if (!e->second.named) o["name"] = e->second.name;
         o["undead"] = false, o["boss"] = false, o["spellList"] = json::array();
+        if (e->second.summon) o["summoned"] = true;
         if (e->second.sounds.is_object())
           for (const auto& [k, v] : e->second.sounds.items()) o["sounds"][k] = v;
       }

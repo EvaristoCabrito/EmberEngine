@@ -1,0 +1,517 @@
+{
+ "materiais": {
+  "aerial_asphalt_01": {
+   "bcn": {
+    "base": {
+     "raw": 5592432,
+     "zstd": 4502724,
+     "psnr": 44.958
+    },
+    "normal": {
+     "raw": 5592432,
+     "zstd": 5473650,
+     "psnr": 48.234
+    },
+    "orm": {
+     "raw": 5592432,
+     "zstd": 4669024,
+     "psnr": 46.067
+    },
+    "seconds": 10
+   },
+   "tsnc_high": {
+    "bytes": 6994297,
+    "zstd": 6622378,
+    "encode_seconds": 704,
+    "encoder_psnr_lines": [],
+    "psnr": {
+     "base": 31.405,
+     "normal": 32.04,
+     "orm": 36.698
+    },
+    "decode_seconds": 6,
+    "decoded_files": 36
+   },
+   "tsnc_low": {
+    "bytes": 3715225,
+    "zstd": 3405042,
+    "encode_seconds": 208,
+    "encoder_psnr_lines": [],
+    "psnr": {
+     "base": 29.435,
+     "normal": 29.89,
+     "orm": 34.47
+    },
+    "decode_seconds": 5,
+    "decoded_files": 36
+   }
+  },
+  "bark_brown_02": {
+   "bcn": {
+    "base": {
+     "raw": 5592432,
+     "zstd": 5146449,
+     "psnr": 44.941
+    },
+    "normal": {
+     "raw": 5592432,
+     "zstd": 5592432,
+     "psnr": 42.03
+    },
+    "orm": {
+     "raw": 5592432,
+     "zstd": 4840357,
+     "psnr": 44.303
+    },
+    "seconds": 10
+   },
+   "tsnc_high": {
+    "bytes": 6994297,
+    "zstd": 6642331,
+    "encode_seconds": 686,
+    "encoder_psnr_lines": [],
+    "psnr": {
+     "base": 32.451,
+     "normal": 28.06,
+     "orm": 33.506
+    },
+    "decode_seconds": 6,
+    "decoded_files": 36
+   },
+   "tsnc_low": {
+    "bytes": 3715225,
+    "zstd": 3530604,
+    "encode_seconds": 210,
+    "encoder_psnr_lines": [],
+    "psnr": {
+     "base": 29.403,
+     "normal": 24.415,
+     "orm": 31.453
+    },
+    "decode_seconds": 5,
+    "decoded_files": 36
+   }
+  },
+  "bricks-076c": {
+   "bcn": {
+    "base": {
+     "raw": 5592432,
+     "zstd": 4897839,
+     "psnr": 43.694
+    },
+    "normal": {
+     "raw": 5592432,
+     "zstd": 5592432,
+     "psnr": 42.266
+    },
+    "orm": {
+     "raw": 5592432,
+     "zstd": 4681079,
+     "psnr": 46.099
+    },
+    "seconds": 10
+   },
+   "tsnc_high": {
+    "bytes": 6994297,
+    "zstd": 6652824,
+    "encode_seconds": 692,
+    "encoder_psnr_lines": [],
+    "psnr": {
+     "base": 33.674,
+     "normal": 28.234,
+     "orm": 33.377
+    },
+    "decode_seconds": 6,
+    "decoded_files": 36
+   },
+   "tsnc_low": {
+    "bytes": 3715225,
+    "zstd": 3537313,
+    "encode_seconds": 209,
+    "encoder_psnr_lines": [],
+    "psnr": {
+     "base": 31.262,
+     "normal": 25.253,
+     "orm": 30.64
+    },
+    "decode_seconds": 5,
+    "decoded_files": 36
+   }
+  },
+  "brown_mud_rocks_01": {
+   "bcn": {
+    "base": {
+     "raw": 5592432,
+     "zstd": 5311995,
+     "psnr": 40.967
+    },
+    "normal": {
+     "raw": 5592432,
+     "zstd": 5592432,
+     "psnr": 40.517
+    },
+    "orm": {
+     "raw": 5592432,
+     "zstd": 5252335,
+     "psnr": 36.952
+    },
+    "seconds": 10
+   },
+   "tsnc_high": {
+    "bytes": 6994297,
+    "zstd": 6560408,
+    "encode_seconds": 679,
+    "encoder_psnr_lines": [],
+    "psnr": {
+     "base": 29.476,
+     "normal": 26.305,
+     "orm": 28.473
+    },
+    "decode_seconds": 7,
+    "decoded_files": 36
+   },
+   "tsnc_low": {
+    "bytes": 3715225,
+    "zstd": 3505289,
+    "encode_seconds": 211,
+    "encoder_psnr_lines": [],
+    "psnr": {
+     "base": 27.158,
+     "normal": 22.855,
+     "orm": 26.158
+    },
+    "decode_seconds": 5,
+    "decoded_files": 36
+   }
+  },
+  "coast_sand_rocks_02": {
+   "bcn": {
+    "base": {
+     "raw": 5592432,
+     "zstd": 4832554,
+     "psnr": 47.351
+    },
+    "normal": {
+     "raw": 5592432,
+     "zstd": 5592432,
+     "psnr": 42.352
+    },
+    "orm": {
+     "raw": 5592432,
+     "zstd": 4691499,
+     "psnr": 44.825
+    },
+    "seconds": 10
+   },
+   "tsnc_high": {
+    "bytes": 6994297,
+    "zstd": 6623968,
+    "encode_seconds": 685,
+    "encoder_psnr_lines": [],
+    "psnr": {
+     "base": 36.358,
+     "normal": 29.989,
+     "orm": 36.735
+    },
+    "decode_seconds": 6,
+    "decoded_files": 36
+   },
+   "tsnc_low": {
+    "bytes": 3715225,
+    "zstd": 3502220,
+    "encode_seconds": 209,
+    "encoder_psnr_lines": [],
+    "psnr": {
+     "base": 34.017,
+     "normal": 25.861,
+     "orm": 34.134
+    },
+    "decode_seconds": 5,
+    "decoded_files": 36
+   }
+  },
+  "leather-030": {
+   "bcn": {
+    "base": {
+     "raw": 5592432,
+     "zstd": 4116047,
+     "psnr": 47.108
+    },
+    "normal": {
+     "raw": 5592432,
+     "zstd": 5473092,
+     "psnr": 46.597
+    },
+    "orm": {
+     "raw": 5592432,
+     "zstd": 3716720,
+     "psnr": 45.344
+    },
+    "seconds": 9
+   },
+   "tsnc_high": {
+    "bytes": 6994297,
+    "zstd": 6499609,
+    "encode_seconds": 690,
+    "encoder_psnr_lines": [],
+    "psnr": {
+     "base": 36.785,
+     "normal": 30.141,
+     "orm": 29.685
+    },
+    "decode_seconds": 6,
+    "decoded_files": 36
+   },
+   "tsnc_low": {
+    "bytes": 3715225,
+    "zstd": 3409484,
+    "encode_seconds": 209,
+    "encoder_psnr_lines": [],
+    "psnr": {
+     "base": 31.301,
+     "normal": 27.946,
+     "orm": 28.68
+    },
+    "decode_seconds": 5,
+    "decoded_files": 36
+   }
+  },
+  "metal-024": {
+   "bcn": {
+    "base": {
+     "raw": 5592432,
+     "zstd": 4134844,
+     "psnr": 49.211
+    },
+    "normal": {
+     "raw": 5592432,
+     "zstd": 3875684,
+     "psnr": 55.673
+    },
+    "orm": {
+     "raw": 5592432,
+     "zstd": 4226041,
+     "psnr": 48.182
+    },
+    "seconds": 8
+   },
+   "tsnc_high": {
+    "bytes": 6994297,
+    "zstd": 6614000,
+    "encode_seconds": 953,
+    "encoder_psnr_lines": [],
+    "psnr": {
+     "base": 40.439,
+     "normal": 37.035,
+     "orm": 37.174
+    },
+    "decode_seconds": 6,
+    "decoded_files": 36
+   },
+   "tsnc_low": {
+    "bytes": 3715225,
+    "zstd": 3525235,
+    "encode_seconds": 321,
+    "encoder_psnr_lines": [],
+    "psnr": {
+     "base": 37.378,
+     "normal": 36.943,
+     "orm": 33.389
+    },
+    "decode_seconds": 4,
+    "decoded_files": 36
+   }
+  },
+  "planks-037a": {
+   "bcn": {
+    "base": {
+     "raw": 5592432,
+     "zstd": 4916029,
+     "psnr": 44.339
+    },
+    "normal": {
+     "raw": 5592432,
+     "zstd": 5200766,
+     "psnr": 49.185
+    },
+    "orm": {
+     "raw": 5592432,
+     "zstd": 3988626,
+     "psnr": 50.576
+    },
+    "seconds": 9
+   },
+   "tsnc_high": {
+    "bytes": 6994297,
+    "zstd": 6551340,
+    "encode_seconds": 694,
+    "encoder_psnr_lines": [],
+    "psnr": {
+     "base": 39.003,
+     "normal": 34.153,
+     "orm": 33.229
+    },
+    "decode_seconds": 6,
+    "decoded_files": 36
+   },
+   "tsnc_low": {
+    "bytes": 3715225,
+    "zstd": 3464243,
+    "encode_seconds": 371,
+    "encoder_psnr_lines": [],
+    "psnr": {
+     "base": 35.767,
+     "normal": 32.216,
+     "orm": 31.869
+    },
+    "decode_seconds": 5,
+    "decoded_files": 36
+   }
+  },
+  "rock-030": {
+   "bcn": {
+    "base": {
+     "raw": 5592432,
+     "zstd": 4791371,
+     "psnr": 43.116
+    },
+    "normal": {
+     "raw": 5592432,
+     "zstd": 5592432,
+     "psnr": 35.862
+    },
+    "orm": {
+     "raw": 5592432,
+     "zstd": 4552686,
+     "psnr": 48.238
+    },
+    "seconds": 10
+   },
+   "tsnc_high": {
+    "bytes": 6994297,
+    "zstd": 6642013,
+    "encode_seconds": 975,
+    "encoder_psnr_lines": [],
+    "psnr": {
+     "base": 31.313,
+     "normal": 22.444,
+     "orm": 35.879
+    },
+    "decode_seconds": 6,
+    "decoded_files": 36
+   },
+   "tsnc_low": {
+    "bytes": 3715225,
+    "zstd": 3569897,
+    "encode_seconds": 216,
+    "encoder_psnr_lines": [],
+    "psnr": {
+     "base": 26.846,
+     "normal": 20.012,
+     "orm": 32.909
+    },
+    "decode_seconds": 5,
+    "decoded_files": 36
+   }
+  },
+  "tiles-083": {
+   "bcn": {
+    "base": {
+     "raw": 5592432,
+     "zstd": 4732011,
+     "psnr": 43.592
+    },
+    "normal": {
+     "raw": 5592432,
+     "zstd": 5592432,
+     "psnr": 38.972
+    },
+    "orm": {
+     "raw": 5592432,
+     "zstd": 4688941,
+     "psnr": 43.925
+    },
+    "seconds": 10
+   },
+   "tsnc_high": {
+    "bytes": 6994297,
+    "zstd": 6705347,
+    "encode_seconds": 714,
+    "encoder_psnr_lines": [],
+    "psnr": {
+     "base": 32.682,
+     "normal": 25.806,
+     "orm": 31.558
+    },
+    "decode_seconds": 6,
+    "decoded_files": 36
+   },
+   "tsnc_low": {
+    "bytes": 3715225,
+    "zstd": 3575933,
+    "encode_seconds": 219,
+    "encoder_psnr_lines": [],
+    "psnr": {
+     "base": 30.549,
+     "normal": 22.086,
+     "orm": 30.046
+    },
+    "decode_seconds": 5,
+    "decoded_files": 36
+   }
+  }
+ },
+ "ctest_antes_correcao2": {
+  "code": 8,
+  "summary": "64% tests passed, 40 tests failed out of 112",
+  "seconds": 404,
+  "failed": [
+   "9 - TestTsncCompress.CompressUInt8 (Failed)           Unit",
+   "10 - TestTsncCompress.CompressFloat32 (Failed)         Unit",
+   "11 - TestTsncCompress.EquivalentUInt8AndFloat32InputsProduceEquivalentBundles (Failed) Unit",
+   "12 - TestTsncCompress.EquivalentSourceLayoutsProduceEquivalentPackedBundle (Failed) Unit",
+   "13 - TestTsncCompress.TwelveSingleChannelInputsMatchFourRgbInputs (Failed) Unit",
+   "14 - TestTsncCompress.PartialFinalPackedTextureDecodesZeroPadding (Failed) Unit",
+   "15 - TestTsncCompress.BundleHashIncludesSourceOrder (Failed) Unit",
+   "17 - TestTsncCompress.LatentInitializationWithMipChainIsDeterministic (Failed) Unit",
+   "18 - TestTsncCompress.CompressionSessionCheckpointMatchesFinalOutput (Failed) Unit",
+   "19 - TestTsncCompress.CompressionSessionGeluOutputMatchesDefaultQuality (Failed) Unit",
+   "20 - BackwardPsoPermutations/TestTsncCompressBackwardPsoPermutation.TrainsWithFiniteGradients/Depth16_Textures2_Relu (Failed) Unit",
+   "21 - BackwardPsoPermutations/TestTsncCompressBackwardPsoPermutation.TrainsWithFiniteGradients/Depth16_Textures2_Silu (Failed) Unit",
+   "22 - BackwardPsoPermutations/TestTsncCompressBackwardPsoPermutation.TrainsWithFiniteGradients/Depth16_Textures2_Gelu (Failed) Unit",
+   "23 - BackwardPsoPermutations/TestTsncCompressBackwardPsoPermutation.TrainsWithFiniteGradients/Depth16_Textures3_Relu (Failed) Unit",
+   "24 - BackwardPsoPermutations/TestTsncCompressBackwardPsoPermutation.TrainsWithFiniteGradients/Depth16_Textures3_Silu (Failed) Unit",
+   "25 - BackwardPsoPermutations/TestTsncCompressBackwardPsoPermutation.TrainsWithFiniteGradients/Depth16_Textures3_Gelu (Failed) Unit",
+   "26 - BackwardPsoPermutations/TestTsncCompressBackwardPsoPermutation.TrainsWithFiniteGradients/Depth16_Textures4_Relu (Failed) Unit",
+   "27 - BackwardPsoPermutations/TestTsncCompressBackwardPsoPermutation.TrainsWithFiniteGradients/Depth16_Textures4_Silu (Failed) Unit",
+   "28 - BackwardPsoPermutations/TestTsncCompressBackwardPsoPermutation.TrainsWithFiniteGradients/Depth16_Textures4_Gelu (Failed) Unit",
+   "29 - BackwardPsoPermutations/TestTsncCompressBackwardPsoPermutation.TrainsWithFiniteGradients/Depth32_Textures2_Relu (Failed) Unit",
+   "30 - BackwardPsoPermutations/TestTsncCompressBackwardPsoPermutation.TrainsWithFiniteGradients/Depth32_Textures2_Silu (Failed) Unit",
+   "31 - BackwardPsoPermutations/TestTsncCompressBackwardPsoPermutation.TrainsWithFiniteGradients/Depth32_Textures2_Gelu (Failed) Unit",
+   "32 - BackwardPsoPermutations/TestTsncCompressBackwardPsoPermutation.TrainsWithFiniteGradients/Depth32_Textures3_Relu (Failed) Unit",
+   "33 - BackwardPsoPermutations/TestTsncCompressBackwardPsoPermutation.TrainsWithFiniteGradients/Depth32_Textures3_Silu (Failed) Unit",
+   "34 - BackwardPsoPermutations/TestTsncCompressBackwardPsoPermutation.TrainsWithFiniteGradients/Depth32_Textures3_Gelu (Failed) Unit",
+   "35 - BackwardPsoPermutations/TestTsncCompressBackwardPsoPermutation.TrainsWithFiniteGradients/Depth32_Textures4_Relu (Failed) Unit",
+   "36 - BackwardPsoPermutations/TestTsncCompressBackwardPsoPermutation.TrainsWithFiniteGradients/Depth32_Textures4_Silu (Failed) Unit",
+   "37 - BackwardPsoPermutations/TestTsncCompressBackwardPsoPermutation.TrainsWithFiniteGradients/Depth32_Textures4_Gelu (Failed) Unit",
+   "38 - BackwardPsoPermutations/TestTsncCompressBackwardPsoPermutation.TrainsWithFiniteGradients/Depth64_Textures2_Relu (Failed) Unit",
+   "39 - BackwardPsoPermutations/TestTsncCompressBackwardPsoPermutation.TrainsWithFiniteGradients/Depth64_Textures2_Silu (Failed) Unit",
+   "40 - BackwardPsoPermutations/TestTsncCompressBackwardPsoPermutation.TrainsWithFiniteGradients/Depth64_Textures2_Gelu (Failed) Unit",
+   "41 - BackwardPsoPermutations/TestTsncCompressBackwardPsoPermutation.TrainsWithFiniteGradients/Depth64_Textures3_Relu (Failed) Unit",
+   "42 - BackwardPsoPermutations/TestTsncCompressBackwardPsoPermutation.TrainsWithFiniteGradients/Depth64_Textures3_Silu (Failed) Unit",
+   "43 - BackwardPsoPermutations/TestTsncCompressBackwardPsoPermutation.TrainsWithFiniteGradients/Depth64_Textures3_Gelu (Failed) Unit",
+   "44 - BackwardPsoPermutations/TestTsncCompressBackwardPsoPermutation.TrainsWithFiniteGradients/Depth64_Textures4_Relu (Failed) Unit",
+   "45 - BackwardPsoPermutations/TestTsncCompressBackwardPsoPermutation.TrainsWithFiniteGradients/Depth64_Textures4_Silu (Failed) Unit",
+   "46 - BackwardPsoPermutations/TestTsncCompressBackwardPsoPermutation.TrainsWithFiniteGradients/Depth64_Textures4_Gelu (Failed) Unit",
+   "59 - EditorDocumentTest.CompressesCheckpointsAndRoundTripsBundle (Failed) Unit",
+   "60 - EditorDocumentTest.StepsPausedCompressionAndClearsHistory (Failed) Unit",
+   "61 - EditorDocumentTest.SelectivelyCollectsTrainingHistory (Failed) Unit"
+  ]
+ },
+ "ctest": {
+  "code": 0,
+  "summary": "100% tests passed out of 112",
+  "seconds": 361,
+  "failed": []
+ }
+}

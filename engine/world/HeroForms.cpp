@@ -32,7 +32,9 @@ std::vector<HeroForms> loadForms() {
         HeroForm m;
         m.id = id, m.name = v.value("name", id), m.nameEn = v.value("nameEn", m.name), m.art = v.value("art", std::string());
         m.hpPct = v.value("hpPct", 0), m.atkPct = v.value("atkPct", 0), m.defPct = v.value("defPct", 0), m.mov = v.value("mov", 0);
+        m.bodySize = v.value("bodySize", 0);
         m.guardPct = v.value("guardPct", 100);
+        m.items = v.value("items", true);
         m.about = v.value("about", std::string()), m.aboutEn = v.value("aboutEn", m.about);
         f.forms.push_back(std::move(m));
       }
@@ -78,6 +80,10 @@ std::string forcedHeroForm(std::string_view hero, std::string_view moon) {
 std::string heroFormTonight(std::string_view hero, std::string_view chosen, std::string_view moon) {
   const HeroForms* f = heroForms(hero);
   if (!f) return {};
+  // A moon form picked by hand (the debug Party menu's Lobo A / Lobo B; the user, 2026-12-09: "é quase impossível acertar a lua no
+  // teste"): it wins over any moon.
+  for (const auto& [m, form] : f->forced)
+    if (form == chosen) return std::string(chosen);
   if (std::string forced = forcedHeroForm(hero, moon); !forced.empty()) return forced;
   if (std::find(f->choices.begin(), f->choices.end(), chosen) != f->choices.end()) return std::string(chosen);
   return f->choices.empty() ? std::string() : f->choices.front();
@@ -87,9 +93,15 @@ void applyHeroForm(BattleUnit& u, std::string_view form) {
   const HeroForm* m = heroForm(u.name, form);
   if (!m) return;
   // Every change starts from the class's own rows (the first call keeps them), so going back to a form gives its stats again.
-  if (u.formBase.empty()) u.formBase = u.growth;
-  else u.growth = u.formBase;
+  if (u.formBase.empty()) {
+    u.formBase = u.growth;
+    u.formBaseSize = u.size;
+  } else {
+    u.growth = u.formBase;
+    u.size = u.formBaseSize;
+  }
   u.form = m->id;
+  if (m->bodySize > 0) u.size = m->bodySize;
   const auto scale = [](int v, int pct) { return std::max(1, static_cast<int>(std::lround(v * (100.0 + pct) / 100.0))); };
   for (std::array<int, 16>& row : u.growth) {
     row[0] = scale(row[0], m->hpPct);
@@ -109,6 +121,12 @@ int heroFormGuardPct(const BattleUnit& u) {
   if (u.form.empty()) return 100;
   const HeroForm* m = heroForm(u.name, u.form);
   return m ? m->guardPct : 100;
+}
+
+bool heroFormUsesItems(const BattleUnit& u) {
+  if (u.form.empty()) return true;
+  const HeroForm* m = heroForm(u.name, u.form);
+  return !m || m->items;
 }
 
 std::string nextHeroForm(const BattleUnit& u) {

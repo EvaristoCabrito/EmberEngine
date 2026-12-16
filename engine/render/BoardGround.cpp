@@ -119,6 +119,10 @@ void BoardGround::texture(const std::string& asset) {
   }
 }
 
+void BoardGround::requestTextureIfPresent(const std::string& asset) {
+  if (!assets_.name(ember::assetId(asset)).empty()) texture(asset);
+}
+
 bool BoardGround::buildInto(Geometry& geo, const ember::Board& board) {
   TerrainGpu& record = geo.record;
   std::fill(std::begin(record.proto), std::end(record.proto), kNoTextureIndex);
@@ -147,12 +151,34 @@ bool BoardGround::buildInto(Geometry& geo, const ember::Board& board) {
   // A tile set with a "side" tile (GroundAssets.h kEmberGroundTiles: the Misty Cave's rock wall) puts it on the board's cliff faces
   // in place of the procedural earth and cliff surfaces, and on its added side walls (terrain.hlsl: wallFrom's bit 30).
   std::string sideAsset;
+  bool useOnOuterWalls = false;
   {
     const std::string& set = board.draft().emberTiles;
-    if (const auto side = data.emberGroundLayer.find((set.empty() ? board.draft().id : set) + "|side"); side != data.emberGroundLayer.end())
+    const std::string& tileSet = set.empty() ? board.draft().id : set;
+    // The trail shares its elevation material with the Crossing, independent of its ground tiles.
+    const std::string elevationSet = board.draft().id == "deep-ashen-forest" ? "ashen-ground-v01" : tileSet;
+    if (const auto side = data.emberGroundLayer.find(tileSet + "|side"); side != data.emberGroundLayer.end()) {
       sideAsset = ember::groundLayerAsset(data.groundLayers[side->second].key, "color");
+      useOnOuterWalls = true;
+    } else {
+      auto elevation = data.emberGroundLayer.find(board.draft().id + "|elevation");
+      if (elevation == data.emberGroundLayer.end()) elevation = data.emberGroundLayer.find(elevationSet + "|elevation");
+      if (elevation != data.emberGroundLayer.end()) {
+        const std::string asset = ember::groundLayerAsset(data.groundLayers[elevation->second].key, "color");
+        if (!assets_.name(ember::assetId(asset)).empty()) sideAsset = asset;
+      }
+    }
   }
   for (size_t k = 0; k < 9; ++k) want(!sideAsset.empty() && (k == 7 || k == 8) ? sideAsset : ember::groundProtoAsset(kProto[k]), protoWord + k);
+  std::fill(std::begin(record.elevation), std::end(record.elevation), kNoTextureIndex);
+  if (sideAsset.empty()) {
+    const bool cemetery = board.draft().id == "cemiterio-esquecidos" || board.draft().id.starts_with("cemiterio-esquecidos-") ||
+                          board.draft().id.starts_with("cemetery-ground-");
+    for (size_t k = 0; k < (cemetery ? 3u : 2u); ++k) {
+      const std::string asset = ember::groundElevationAsset(ember::kGroundElevationFamilies[k]);
+      if (!assets_.name(ember::assetId(asset)).empty()) want(asset, offsetof(TerrainGpu, elevation) / 4 + k);
+    }
+  }
   want(ember::groundPlains049Asset("color"), offsetof(TerrainGpu, plains049Color) / 4);
   want(ember::groundPlains049Asset("rough"), offsetof(TerrainGpu, plains049Rough) / 4);
   for (size_t k = 0; k < palette.size(); ++k) {
@@ -166,8 +192,13 @@ bool BoardGround::buildInto(Geometry& geo, const ember::Board& board) {
   }
   stats_.textures = static_cast<uint32_t>(textures_.size());
 
-  // Geometry, every look.
-  ember::GroundGeometry looks[3] = {ember::buildSmoothGround(board), ember::buildHardGround(board), ember::buildTabletopGround(board)};
+  // A locked ground mask (kMaskColours below): its ground stays exactly as it was approved, shape and colours.
+  bool maskLocked = false;
+  for (const EmberGroundTile& t : kEmberGroundTiles)
+    if (t.map == board.draft().emberTiles && t.file.find("ground-mask") != std::string_view::npos) maskLocked = true;
+  // Geometry, every look. The smooth look's banks natural everywhere but on a locked mask (the user, 2026-12-15: "precisa existir uma
+  // técnica melhor para fazer essas elevações mais naturais"); the hard and tabletop looks as they were.
+  ember::GroundGeometry looks[3] = {ember::buildSmoothGround(board, !maskLocked), ember::buildHardGround(board), ember::buildTabletopGround(board)};
   // The smooth look's cut edge is only a thin lip (0.35 under its ground): under raised ground the board showed huge holes (the
   // user, 2026-10-19: "quero que o cenário não tenha esses buracos enormes na elevações, pode preencher tudo?"). Its sides go down
   // to the lowest ground's lip, where the map's ground plane lies (MapStage). The hard and tabletop walls already reach the base.
@@ -197,7 +228,7 @@ bool BoardGround::buildInto(Geometry& geo, const ember::Board& board) {
   // essa área não deve ser afetada por luz e sombra"; terrain.hlsl). The Inn's floors keep their walls lit as before (never touch the
   // Inn): the top bit of wallFrom says so.
   geo.meshes[0].wallFrom = wallFrom;
-  if (!sideAsset.empty())
+  if (useOnOuterWalls)
     for (Mesh& m : geo.meshes) m.wallFrom |= TerrainView::kWallsRock;
   // The ash never pink (the user, 2026-11-06: "nunca mais essa cor ... ela nunca mais pode aparecer"): every board on an ashen tile
   // set, whatever the map's id (a copy, an editor draft, a new map), not only the two Ashen maps.
@@ -212,6 +243,7 @@ bool BoardGround::buildInto(Geometry& geo, const ember::Board& board) {
     }
   if (board.draft().id.rfind("estalagem", 0) == 0)
     for (Mesh& m : geo.meshes) m.wallFrom |= TerrainView::kWallsLit;
+  if (!maskLocked) geo.meshes[0].wallFrom |= TerrainView::kNaturalBanks;  // the smooth look only
   for (int i = 0; i < 3; ++i) {
     pack(looks[i], palette, geo.meshes[i]);
     upload(geo.meshes[i]);

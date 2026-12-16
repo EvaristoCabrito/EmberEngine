@@ -30,7 +30,7 @@ struct Config {
   bool enabled = true;
   std::uint32_t seed = 1;
   int chaos = 500; // thousandths, serialized exactly
-  int forced = 0; // 0 natural, 1 clear, 2 overcast, 3 warm, 4 cold, 5 storm, 6 fog
+  int forced = 0; // 0 natural, 1 clear, 2 overcast, 3 warm, 4 cold, 5 storm, 6 fog, 7 snow, 8 light rain, 9 heavy rain, 10 blizzard
   bool operator==(const Config&) const = default;
 };
 struct Sample {
@@ -168,6 +168,20 @@ inline Sample atmosphere(I minute, const Config& c) {
   if(fog>2500) s.state=State::RadiationFog;
   return s;
 }
+inline void applyForced(Sample& s, int forced) {
+  if (forced == 1) s.v[Low]=s.v[Middle]=s.v[High]=s.v[Rain]=s.v[HeavyRain]=s.v[Lightning]=s.v[Vertical]=s.v[Fog]=s.v[ValleyFog]=0;
+  else if (forced == 2) { s.v[Low]=9000; s.v[Middle]=8000; s.v[Rain]=s.v[HeavyRain]=s.v[Lightning]=0; }
+  else if (forced == 3) s = frontTarget(s, 3, true);
+  else if (forced == 4 || forced == 5) { s = frontTarget(s, 0, false); if (forced == 5) s.v[Temperature]=std::max<I>(s.v[Temperature],6*Q); }
+  else if (forced == 6) { s.v[Fog]=8000; s.v[ValleyFog]=9000; s.v[WindSpeed]=Q; s.v[Rain]=s.v[HeavyRain]=s.v[Lightning]=0; }
+  // Snow: the warm front's steady fall in freezing air, the ground already holding it (TempoConsumers.h ground()).
+  else if (forced == 7) { s = frontTarget(s, 3, true); s.v[HeavyRain]=0; s.v[Temperature]=-4*Q; s.v[Wetness]=std::max<I>(s.v[Wetness],6500); }
+  // The Choices menu's own steps (the user, 2026-12-05: "eu preciso poder escolher o weather no menu choices para testar todos"):
+  // a drizzle under a closed sky; a downpour without the storm's lightning; a blizzard, the snow thick on a hard wind.
+  else if (forced == 8) { s = frontTarget(s, 4, true); s.v[Rain]=3000; s.v[HeavyRain]=0; s.v[WindSpeed]=2*Q; s.v[Gust]=1500; s.v[Temperature]=std::max<I>(s.v[Temperature],8*Q); }
+  else if (forced == 9) { s = frontTarget(s, 0, false); s.v[Lightning]=0; s.v[WindSpeed]=7*Q; s.v[Gust]=3500; s.v[Temperature]=std::max<I>(s.v[Temperature],6*Q); }
+  else if (forced == 10) { s = frontTarget(s, 0, false); s.v[Lightning]=0; s.v[WindSpeed]=12*Q; s.v[Gust]=7000; s.v[Temperature]=-8*Q; }
+}
 inline Sample minute(I minute, const Config& c) {
   if(!c.enabled) {
     Sample s; s.v[Low]=4000; s.v[Base]=380*Q; s.v[Thickness]=260*Q;
@@ -179,13 +193,7 @@ inline Sample minute(I minute, const Config& c) {
   I wet=0, weights=0;
   for(I k=0;k<12;++k) { I w=12-k; wet+=atmosphere(minute-k*60,c).v[Rain]*w; weights+=w; }
   s.v[Wetness]=std::min(Q,wet*2/weights);
-  if(c.forced) {
-    if(c.forced==1) s.v[Low]=s.v[Middle]=s.v[High]=s.v[Rain]=s.v[HeavyRain]=s.v[Lightning]=s.v[Vertical]=s.v[Fog]=s.v[ValleyFog]=0;
-    if(c.forced==2) { s.v[Low]=9000; s.v[Middle]=8000; }
-    if(c.forced==3) s=frontTarget(s,3,true);
-    if(c.forced==4 || c.forced==5) s=frontTarget(s,0,false);
-    if(c.forced==6) { s.v[Fog]=8000; s.v[ValleyFog]=9000; s.v[WindSpeed]=Q; s.v[Rain]=s.v[Lightning]=0; }
-  }
+  if(c.forced) applyForced(s, c.forced);
   return s;
 }
 // Linear interpolation between deterministic minute samples. Seeking and walking use the same path.
@@ -240,7 +248,7 @@ class Timeline {
     return target;
   }
   void configure(Config c, I milliseconds, bool seek=false) {
-    if(!initialized_ || seek) { config_=c; initialized_=true; changedAt_=milliseconds-600000; cachedMinute_=INT64_MIN; return; }
+    if(!initialized_ || seek || c.forced != config_.forced) { config_=c; initialized_=true; changedAt_=milliseconds-600000; cachedMinute_=INT64_MIN; return; }
     if(c==config_) return;
     origin_=at(milliseconds); config_=c; changedAt_=milliseconds; cachedMinute_=INT64_MIN;
   }

@@ -66,6 +66,8 @@ struct BoardData {
   // forest surfaces (GroundAssets.h kEmberGroundTiles)
   std::unordered_map<std::string, int> emberGroundLayer;
   std::unordered_set<std::string> emberGroundOver;  // the "set|terrain" keys whose tile also covers the terrain's baked art
+  // "<road set>|<tile version>" -> the layer of a road piece (GroundAssets.h kEmberRoadTiles), laid on the plains hexes of that version
+  std::unordered_map<std::string, int> emberRoadLayer;
 
   static std::optional<BoardData> load(const std::filesystem::path& boardJson);
   int groundVariantLayer(const std::string& terrain, int variant) const;
@@ -89,6 +91,10 @@ struct MapSpawn {
   // Ember Spawn.useClassSprite: drawn as its class, whatever its name (the map editor sets it when a spawn is given a class: a
   // spawn named after a hero is then that class's unit, not the hero)
   bool useClassSprite = false;
+  // A hero's form pinned by the map (world/HeroForms.h; the WolfMoon test map, the user 2026-11-29: "both Garams Wolf and Red Wolf and
+  // his WereWolf are playable"): this spawn is that form for the whole fight, its stats and its art, whatever the moon or the Party
+  // screen says; "" = the hero's form as always (the moon's, else the Party screen's).
+  std::string form;
 };
 
 // An Ember map file ({serial, savedAt, draft}); only the fields EmberEngine reads so far.
@@ -114,7 +120,7 @@ struct MapDraft {
   std::string atmosphereProfile;
   // -1 preserves the renderer's existing cloud coverage on maps without an override.
   float cloudCoverage = -1.0f, cloudGray = 0.0f;
-  int cloudLook = -1; // -1 old map default; 0 off; 1..6 saved cloud looks; 7 Nuvens RDR2
+  int cloudLook = -1; // -1 old map default; 0 off; 1..7 saved cloud looks; 8..9 deleted looks (drawn as the default, 004)
   // Precipitation is independent of regional fog. Missing weather preserves every existing map.
   std::string weather;
   float weatherIntensity = 0.7f, weatherWind = 0.35f;
@@ -124,6 +130,8 @@ struct MapDraft {
   // EmberEngine's own: the set of EmberEngine ground tiles this map wears (GroundAssets.h kEmberGroundTiles); empty = the
   // set named by the map's id, if any.
   std::string emberTiles;
+  // EmberEngine's own: the road tile set this map's road hexes wear (GroundAssets.h kEmberRoadTiles); empty = no road pieces.
+  std::string emberRoad;
   // EmberEngine's own: a painting (content/backdrops) laid flat under the board as the ground far below it (A Ponte de Pedra 023:
   // the gorge under the bridge), `emberFloorDepth` under the board's lowest ground, `emberFloorTile` world units wide; "" = none.
   std::string emberFloor;
@@ -155,6 +163,12 @@ struct MapDraft {
   // Torre de Vigia's settings saved as this kind): environment "indoor" + "aboveGround": true. The room is lit from outside only through
   // its windows and doors (Luz das janelas on by default, the light probes, the openings' lights), by the game's clock.
   bool aboveGround = false;
+  // EmberEngine's own: an OPEN map with real houses on it ("roofedRooms": true; the user, 2026-12-09, the Farmlands: "construir casa
+  // de verdade similar a como temos os mapas das torres mas dessa vez com a área externa totalmente acessível, dentro das casas não
+  // ficaria molhado nem cairia neve, chuva ou cinzas"). The hexes its building walls enclose are rooms under a roof, lit through
+  // their windows and doors like the tower's (Luz das janelas, the probes); everything else on the board is open ground under the
+  // sky, with the weather falling and lying on it as on any outdoor map. Every other map: false.
+  bool roofedRooms = false;
   // EmberEngine's own: this map's base levels in place of the board's BASE_LEVELS (2: a level-0 floor stands 2 units over the void's
   // ground, and the board's sides go down to it). 0 = the floor at the void's ground (the Torre de Vigia's gate floor, 2026-10-23, the
   // user: "encostar o tabuleiro da torre até a porta chegar no chão": the ground image lies at the board's base, so the gate's threshold
@@ -192,6 +206,7 @@ struct Cell {
   int ground = -1;    // baked ground layer, -1 = the procedural surface only
   double groundY = 0; // world height of the ground's top
   bool water = false;
+  bool texturedShallowWater = false;  // the ground tile itself depicts the water surface
   double waterY = 0;  // water cells: world height of the surface
 };
 
@@ -217,6 +232,9 @@ class Board {
   const HexLayout& layout() const { return layout_; }
   const std::vector<Cell>& cells() const { return cells_; }
   const Cell& cell(int c, int r) const { return cells_[indexOf(layout_, c, r)]; }
+  // The height a unit stands at on this hex, changed mid-fight (a map piece fell and lies there as a bridge: MapStage updateTopples).
+  // Only where things stand: the ground's mesh and the water's sheet stay as they were built.
+  void setGroundY(int c, int r, double y) { cells_[indexOf(layout_, c, r)].groundY = y; }
   const Cell& cellAt(double x, double z) const {
     const auto [c, r] = hexAt(layout_, x, z);
     return cell(c, r);
@@ -228,7 +246,7 @@ class Board {
     double low = 0;
     bool any = false;
     for (const Cell& c : cells_)
-      if (!(draft_.emberFloorOverWater && c.water)) low = any ? std::min(low, c.groundY) : c.groundY, any = true;
+      if (!c.water) low = any ? std::min(low, c.groundY) : c.groundY, any = true;
     return low;
   }
 

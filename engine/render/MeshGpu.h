@@ -37,6 +37,22 @@ static_assert(sizeof(InstanceGpu) == 64);
 // the camera: MapStage's window light), never dropped by the fog of war's never-seen test (it stands on no hex), wall faces faded
 // by the visibility shader inside the camera's 5 m radius, or hidden from both camera and shadow passes by current fog visibility.
 inline constexpr uint32_t kInstanceShadowOnly = 1u, kInstanceAlwaysSeen = 2u, kInstanceCameraFade = 4u, kInstanceFogHidden = 8u;
+// A piece that may cover a unit (wall, column, tree, tall map object): Oclusão da câmera 002 (render/OcclusionFade.h) fades it
+// whole by bits kInstanceFadeShift.. (0 opaque .. 255 gone; scene.hlsli occluderFaded). Never the ground. The shadow pass ignores it.
+inline constexpr uint32_t kInstanceOccluder = 16u;
+inline constexpr uint32_t kInstanceFadeShift = 24u;
+// A plant the wind leans (world/WindField.h, shaders/wind.hlsli windLean; scene.hlsli transformWindPoint): bits 8..15 its height
+// in 1/16 world units (to 15.9; a tree's, kInstanceWindTree, in 1/4: to 63.7), bits 16..23 its foot under or over the instance's origin in 1/32 world units (signed, -4..+3.97).
+inline constexpr uint32_t kInstanceWind = 32u;
+// ... a tree (it stands on a trunk: hardly leans, its branches swing), and a model whose vertex colours are the wind's three
+// values (R edge, G phase, B branch: wind.hlsli WindDetail), not a tint.
+inline constexpr uint32_t kInstanceWindTree = 64u, kInstanceWindPainted = 128u;
+inline constexpr uint32_t kInstanceWindHeightShift = 8u, kInstanceWindFootShift = 16u;
+inline uint32_t windPlantFlags(float height, float foot, bool tree, bool painted) {
+  const int h = static_cast<int>(height * (tree ? 4.0f : 16.0f) + 0.5f), f = static_cast<int>(foot * 32.0f + (foot < 0.0f ? -0.5f : 0.5f));
+  return kInstanceWind | (tree ? kInstanceWindTree : 0u) | (painted ? kInstanceWindPainted : 0u) | static_cast<uint32_t>(h < 1 ? 1 : h > 255 ? 255 : h) << kInstanceWindHeightShift |
+         (static_cast<uint32_t>(f < -128 ? -128 : f > 127 ? 127 : f) & 0xFFu) << kInstanceWindFootShift;
+}
 
 inline constexpr uint32_t kNoTextureIndex = 0xFFFFFFFFu;
 

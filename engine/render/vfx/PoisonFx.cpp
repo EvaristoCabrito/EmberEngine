@@ -84,7 +84,7 @@ PoisonSpell::PoisonSpell(Style style, glm::vec3 casterFeet, float casterHeight, 
     end_ = 1.0e9f;
     return;
   }
-  linger_ = style_ == Style::Minor ? 1.7f : style_ == Style::Caustic ? 2.7f : style_ == Style::Plague ? 3.0f : style_ == Style::Pestilence ? 3.4f : 2.3f;
+  linger_ = style_ == Style::Minor || style_ == Style::Burst ? 1.7f : style_ == Style::Caustic ? 2.7f : style_ == Style::Plague ? 3.0f : style_ == Style::Pestilence ? 3.4f : 2.3f;
   end_ = impact_ + linger_ + kExit + 0.1f;
 }
 
@@ -177,6 +177,27 @@ void PoisonSpell::build(float now, const Camera& camera, VfxFrame& frame, std::v
         }
         lights.push_back({aim + kUp * 0.9f, kPoisonLight, (strong ? 14.0f : 7.0f) * std::exp(-since * 5.0f) + (strong ? 2.6f : 1.4f) * (1.0f - out), area + 2.5f});
       }
+      break;
+    }
+    case Style::Burst: {
+      // No projectile: the caster's sprite breathes its own smoke; as the cast lands every struck hex bursts at once in the Menor's
+      // puff (mushrooming up off the ground, then falling back) and keeps its thin pool, acid thrown out of each.
+      if (since < 0.0f) break;
+      const float lift = 0.6f * std::sin(kPi * std::min(since / 0.9f, 1.0f)), spread = easeOut(0.05f, 0.9f, since);
+      for (size_t h = 0; h < hexes_.size(); ++h) {
+        const glm::vec3 hex = hexes_[h];
+        const float sh = s0 + 13.0f * static_cast<float>(h);
+        gas(frame, quad, age, kPuff, hex + kUp * lift, 1.2f * (0.35f + 0.65f * easeOut(0.0f, 0.4f, since)), 0.0f, {}, 1.5f, std::max(ease(0.7f, 1.8f, since), out), 0.8f, kOlive, kAcid, sh + 4.0f);
+        gas(frame, quad, age, kPool, hex, 1.2f * (0.25f + 0.75f * spread), 0.6f * ease(0.1f, 0.8f, since), {}, 0.9f, out, 0.5f, kOlive, kAcid, sh + 8.0f);
+        for (uint32_t i = 0; i < 10; ++i) {  // acid thrown up and out
+          const uint32_t k = static_cast<uint32_t>(h) * 977u + i;
+          const float a = hash01(seed_, k + 40) * kTau, outv = (0.8f + 2.6f * hash01(seed_, k + 90)) * 0.7f, lift0 = 3.0f * (0.5f + 0.5f * hash01(seed_, k + 140));
+          const float y = lift0 * since - 4.9f * since * since;
+          if (y < 0.0f) continue;
+          specks.push_back(speck(hex + glm::vec3(std::cos(a) * outv * since, y + 0.1f, std::sin(a) * outv * since), 0.1f + 0.12f * hash01(seed_, k + 190), 1.0f, kAcid, 2.0f));
+        }
+      }
+      lights.push_back({centre_ + kUp * 0.9f, kPoisonLight, 9.0f * std::exp(-since * 5.0f) + 1.8f * (1.0f - out), radius_ + 2.5f});
       break;
     }
     case Style::Plague: {

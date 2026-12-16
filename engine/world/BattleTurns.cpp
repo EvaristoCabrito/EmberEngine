@@ -101,12 +101,13 @@ void Battle::startNewRound() {
   ++round_;
   // Zones last their rounds (a Meteoro waits for its caster's turn instead).
   for (Zone& z : zones_)
-    if (z.kind != "meteor") --z.rounds;
-  std::erase_if(zones_, [](const Zone& z) { return z.kind != "meteor" && z.rounds <= 0; });
+    if (z.kind != "meteor" && z.kind != "mapPoisonMist") --z.rounds;
+  std::erase_if(zones_, [](const Zone& z) { return z.kind != "meteor" && z.kind != "mapPoisonMist" && z.rounds <= 0; });
   // A Globo counts its rounds at its caster's turns; a dead caster's counts them here
   for (Globe& g : globes_)
     if (g.caster >= units_.size() || !units_[g.caster].alive) --g.rounds;
   std::erase_if(globes_, [](const Globe& g) { return g.rounds <= 0; });
+  if (map_ == "poco-dos-sinos") tickPocoDosSinosRound();
 }
 
 int Battle::weakenAt(const BattleUnit& u) const {
@@ -131,12 +132,34 @@ bool Battle::inZoneOf(const BattleUnit& u, const std::string& element) const {
 }
 
 void Battle::beginTurn(size_t unit) {
+  if (!reinforcements_.empty()) checkReinforcements();  // the map's gates that open mid-fight (Battle.h Reinforcement)
+  if (map_ == "poco-dos-sinos") checkPocoDosSinosEvents();
   BattleUnit& u = units_[unit];
   u.moveUsed = 0;
   if (u.side == "player") u.acted = false;
   // Action Points: what was left stayed for counters through the other turns; now the one refresh of the round (apRefresh keeps it
   // to once, so a turn begun again on a resumed fight gives nothing more).
   apRefresh(*this, unit);
+  if (!u.alive || u.classId != "carnivorousPlant" || !saplingTemplate_ || ++u.saplingTurns % 3 != 0) return;
+  for (const BattleHex root : footprint(u, u.x, u.y)) {
+    for (const BattleHex hex : neighbors(root.x, root.y)) {
+      BattleUnit sapling = *saplingTemplate_;
+      const auto body = footprint(sapling, hex.x, hex.y);
+      if (!std::all_of(body.begin(), body.end(), [&](BattleHex h) {
+            return inBounds(h.x, h.y) && cell(h.x, h.y).passable && unitAt(h.x, h.y) < 0;
+          })) continue;
+      sapling.id = u.id + "-sapling-" + std::to_string(u.saplingTurns);
+      sapling.summonerId = u.id;
+      sapling.summoned = true;
+      sapling.moved = true;  // joins the initiative at the next round
+      sapling.acted = true;
+      sapling.x = hex.x;
+      sapling.y = hex.y;
+      sapling.initiative = u.initiative;
+      units_.push_back(std::move(sapling));
+      return;
+    }
+  }
 }
 
 std::string Battle::result() const {
@@ -339,9 +362,17 @@ AiPlan Battle::planEnemy(size_t unit) const {
       if (!canHitFrom(*this, unit, {c.x, c.y}, h)) continue;
       if (!roaming_ && u.ap - c.ap < attackCost) continue;  // it cannot pay for the blow from there
       const BattleUnit& foe = units_[h];
-      const double score = (foe.maxHp - foe.hp) * 3 + cell(c.x, c.y).def * 2 + (foe.hp <= 8 ? 20 : 0) + enmityBonus(unit, h) -
+      double score = (foe.maxHp - foe.hp) * 3 + cell(c.x, c.y).def * 2 + (foe.hp <= 8 ? 20 : 0) + enmityBonus(unit, h) -
                            ((c.x != u.x || c.y != u.y) ? stitchMovementPenalty * 2.0 : 0.0) +
                            (roaming_ ? 0.0 : std::max(0, u.ap - c.ap - attackCost) * apRules().ai.counterReserveWeight);
+      if (u.classId == "banditHorseman") {
+        for (size_t other : heroes) {
+          if (other != h && canHitFrom(*this, unit, {c.x, c.y}, other)) {
+            score += 25.0;  // cleave: can strike a second adjacent target
+            break;
+          }
+        }
+      }
       if (!bestScore || score > *bestScore) bestScore = score, from = {c.x, c.y}, plan.target = static_cast<int>(h);
     }
   if (bestScore) {
@@ -386,6 +417,164 @@ AiPlan Battle::planEnemy(size_t unit) const {
     if (const double d = at(*nearest, c.x, c.y); d < dist) dist = d, closest = BattleHex{c.x, c.y};
   if (closest && (closest->x != u.x || closest->y != u.y)) plan.path = findPath(unit, *closest, true);
   return plan;
+}
+
+void Battle::tickPocoDosSinosRound() {
+  // Expire bell dust -1 MOV penalty after 2 rounds
+  if (poco_.bellDustRounds > 0 && --poco_.bellDustRounds == 0) {
+    for (BattleUnit& u : units_)
+      if (u.alive) u.mov += 1;
+    pushLog("A poeira do Primeiro Sino baixa; o movimento volta ao normal.");
+  }
+
+  // Turn 3: Arqueiro Esqueleto cuts the rope bridge on Anel 1 (y == 13, x = 10..34)
+  if (round_ == 3 && !poco_.bridgeCut) {
+    bool archerAlive = false;
+    for (const BattleUnit& u : units_)
+      if (u.side == "enemy" && u.alive && u.name == "Arqueiro Esqueleto") archerAlive = true;
+    if (archerAlive) {
+      poco_.bridgeCut = true;
+      for (int x = 10; x <= 34; ++x) {
+        if (!inBounds(x, 13)) continue;
+        BattleCell c = cell(x, 13);
+        c.terrain = "void";
+        c.passable = false;
+        setCell(13 * cols_ + x, c);
+      }
+      const BattleHex fallSpots[] = {{22, 11}, {21, 11}, {23, 11}, {20, 11}, {24, 11}, {19, 12}, {25, 12}};
+      for (BattleUnit& u : units_) {
+        if (!u.alive || u.y != 13 || u.x < 10 || u.x > 34) continue;
+        for (const BattleHex& spot : fallSpots) {
+          if (inBounds(spot.x, spot.y) && cell(spot.x, spot.y).passable && unitAt(spot.x, spot.y) < 0) {
+            u.x = spot.x;
+            u.y = spot.y;
+            break;
+          }
+        }
+        const int fallDmg = std::max(1, u.maxHp / 4);
+        u.hp = std::max(0, u.hp - fallDmg);
+        if (u.hp == 0) u.alive = false;
+      }
+      pushLog("Um Arqueiro Esqueleto corta a ponte de corda! Quem estava nela despenca para o Anel 2!");
+    }
+  }
+
+  // Turn 4: 3 zombies emerge from the Anel 2 cells
+  if (round_ == 4 && !poco_.reinforcementsSpawned) {
+    poco_.reinforcementsSpawned = true;
+    const BattleUnit* tmpl = nullptr;
+    for (const BattleUnit& u : units_)
+      if (u.side == "enemy" && u.classId == "zombie2") {
+        tmpl = &u;
+        break;
+      }
+    if (tmpl) {
+      const BattleHex cellSpots[] = {{31, 14}, {31, 30}, {12, 30}};
+      int spawned = 0;
+      for (const BattleHex& h : cellSpots) {
+        if (!inBounds(h.x, h.y) || !cell(h.x, h.y).passable || unitAt(h.x, h.y) >= 0) continue;
+        BattleUnit z = *tmpl;
+        z.id = "poco-cela-zumbi-" + std::to_string(++spawned);
+        z.name = "Zumbi das Celas";
+        z.alive = true;
+        z.hp = z.maxHp;
+        z.x = h.x;
+        z.y = h.y;
+        z.moved = true;
+        z.acted = true;
+        units_.push_back(std::move(z));
+      }
+      if (spawned > 0) pushLog("As celas do Anel 2 se abrem! " + std::to_string(spawned) + " zumbis avançam pelo corredor!");
+    }
+  }
+
+  // Every 3 rounds: O Sineiro rings the Sino Mestre (Arcane AoE + summon drowned undead) while bell still hangs
+  if (round_ % 3 == 0 && !poco_.bossPhase2) {
+    const BattleUnit* boss = nullptr;
+    const BattleUnit* zombieTmpl = nullptr;
+    for (const BattleUnit& u : units_) {
+      if (u.side == "enemy" && u.alive && u.name == "O Sineiro") boss = &u;
+      if (u.side == "enemy" && u.classId == "zombie2") zombieTmpl = &u;
+    }
+    if (boss) {
+      const int arcaneDmg = std::max(3, boss->mag / 2 + 4);
+      for (BattleUnit& p : units_) {
+        if (p.side != "player" || !p.alive || shielded(p)) continue;
+        p.hp = std::max(0, p.hp - arcaneDmg);
+        if (p.hp == 0) p.alive = false;
+      }
+      if (zombieTmpl) {
+        const BattleHex islandSpots[] = {{28, 21}, {28, 23}, {16, 21}, {16, 23}, {21, 23}, {23, 23}};
+        for (const BattleHex& h : islandSpots) {
+          if (!inBounds(h.x, h.y) || !cell(h.x, h.y).passable || unitAt(h.x, h.y) >= 0) continue;
+          BattleUnit drowned = *zombieTmpl;
+          drowned.id = "poco-afogado-r" + std::to_string(round_);
+          drowned.name = "Afogado do Poço";
+          drowned.alive = true;
+          drowned.hp = drowned.maxHp;
+          drowned.summoned = true;
+          drowned.x = h.x;
+          drowned.y = h.y;
+          drowned.moved = true;
+          drowned.acted = true;
+          units_.push_back(std::move(drowned));
+          break;
+        }
+      }
+      pushLog("O Sineiro faz soar o Sino Mestre! Onda Arcana (" + std::to_string(arcaneDmg) +
+              " de dano) ecoa pelo poço e um morto emerge da água!");
+    }
+  }
+}
+
+void Battle::checkPocoDosSinosEvents() {
+  // Primeiro Sino at (22, 34): triggered when a unit is adjacent or an AoE zone covers it
+  if (!poco_.bellRung) {
+    const BattleHex bellHex{22, 34};
+    bool hit = false;
+    for (const Zone& z : zones_)
+      if (z.covers(bellHex)) hit = true;
+    if (!hit) {
+      for (const BattleUnit& u : units_)
+        if (u.side == "player" && u.alive && distance({u.x, u.y}, bellHex) <= 1) hit = true;
+    }
+    if (hit) {
+      poco_.bellRung = true;
+      poco_.bellDustRounds = 2;
+      for (BattleUnit& u : units_)
+        if (u.alive) u.mov = std::max(1, u.mov - 1);
+      pushLog("O Primeiro Sino ressoa! Poeira desaba das paredes (−1 MOV por 2 turnos) e os mortos do Anel 2 despertam!");
+    }
+  }
+
+  // O Sineiro at <= 50% HP: breaks chains, bell sinks, West->Center walkway collapses
+  for (const BattleUnit& u : units_) {
+    if (u.side != "enemy" || u.name != "O Sineiro") continue;
+    if (!poco_.bossPhase2 && u.alive && u.hp <= u.maxHp / 2) {
+      poco_.bossPhase2 = true;
+      for (int x = 17; x <= 19; ++x) {
+        if (!inBounds(x, 22)) continue;
+        BattleCell c = cell(x, 22);
+        c.terrain = "water";
+        c.passable = false;
+        setCell(22 * cols_ + x, c);
+      }
+      for (BattleUnit& p : units_) {
+        if (!p.alive || p.y != 22 || p.x < 17 || p.x > 19) continue;
+        const BattleHex safe = (p.x == 17) ? BattleHex{16, 22} : BattleHex{20, 22};
+        if (inBounds(safe.x, safe.y) && cell(safe.x, safe.y).passable && unitAt(safe.x, safe.y) < 0) {
+          p.x = safe.x;
+          p.y = safe.y;
+        }
+      }
+      pushLog("O Sineiro arrebenta as correntes! O Sino Mestre afunda na água e a passarela oeste desaba, dividindo o grupo!");
+    }
+    if (!poco_.silenceLogged && !u.alive) {
+      poco_.silenceLogged = true;
+      pushLog("O sino afunda em silêncio absoluto. \"Ninguém mais vai tocar isso.\"");
+    }
+    break;
+  }
 }
 
 }  // namespace ember

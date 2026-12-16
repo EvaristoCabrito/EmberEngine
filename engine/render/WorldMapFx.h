@@ -107,6 +107,27 @@ struct WorldMapConfig {
   float peakContrast = 1.15f, peakSaturation = 1.05f, sleepSaturation = 0.7f, glowAmbient = 0.35f;
   glm::vec3 caveColor{0.2f, 0.24f, 0.28f};
   float caveDensity = 0.75f, caveScale = 10, caveSpeed = 0.012f, caveGlow = 1.2f, caveThreshold = 0.3f;
+  // Submundo: o ciclo próprio dos seres vivos ("underCycle"; o usuário, 2026-12-08, a "Parte 2: Submundo" colada de novo). Quatro
+  // fases (Despertar, Pico, Esporação, Recolhimento) sobre o tempo TOTAL da campanha, com duração própria (14,4 h de jogo, 60 % do
+  // dia da superfície: os dois ciclos andam defasados); cada tipo de fonte com a sua curva de brilho. cycleHours <= 0 = desligado
+  // (o look na hora fixa / da superfície, como de 2026-11-05 a 2026-12-08).
+  float cycleHours = 0, cycleOffset = 0;
+  struct CurveKey {
+    float at = 0, value = 0;  // at: a posição no ciclo, 0..1
+  };
+  std::vector<CurveKey> floraCurve, fungiCurve, faunaCurve, sporeCurve;
+  struct Phase {
+    std::string name;
+    float start = 0, length = 0.25f;  // em fração do ciclo
+    glm::vec3 fungi{0.30f, 0.85f, 0.80f}, flora{0.55f, 0.35f, 0.85f};  // as cores das fontes nessa fase
+  };
+  std::vector<Phase> phases;
+  glm::vec3 faunaColorA{1.0f, 0.16f, 0.10f}, faunaColorB{0.10f, 0.22f, 1.0f};  // os pontos da fauna: vermelho e azul-profundo
+  float faunaStrength = 0.9f, faunaAmount = 0.35f, faunaBlink = 1.0f;  // força, quantos (0..1 das células), ritmo de piscar
+  glm::vec3 sporeColor{1.0f, 0.62f, 0.25f};  // a esporação: âmbar
+  float sporeHaze = 0.45f;                    // quanto os esporos tiram a visibilidade (0 = nada)
+  glm::vec3 meetColor{0.62f, 0.35f, 1.0f};   // a névoa onde a luz dos fungos e a do fogo se encontram: violeta
+  float surfaceBand = 0.085f;                 // o topo da pintura que é a superfície (fração da altura): fora do ciclo, sem névoa
 
   static WorldMapConfig load(const std::filesystem::path& file, bool underworld);
 };
@@ -166,6 +187,11 @@ class WorldMapFx {
   static LutMix lutMix(const WorldMapConfig& c, float hour);
   // Submundo, o look 2D: os parâmetros à hora da SUPERFÍCIE (o ciclo invertido: floração na noite da superfície).
   static WorldMapParams underworldLookParams(const WorldMapConfig& c, float hour);
+  // Submundo, o ciclo próprio: a posição no ciclo (0..1) às `totalHours` horas da campanha (dia + hora), a "hora" das LUTs nessa
+  // posição (posição x 24: lutMix), o brilho dos fungos nela, e os parâmetros do look com a névoa de caverna, a fauna e os esporos.
+  static float underworldPhase(const WorldMapConfig& c, double totalHours);
+  static float curveAt(const std::vector<WorldMapConfig::CurveKey>& curve, float phase, float fallback);
+  static WorldMapParams underworldCycleParams(const WorldMapConfig& c, float phase);
   // A floração L (0 dormente .. 1 auge) à hora da superfície (dayNight do arquivo do Submundo).
   static float bloomAt(const WorldMapConfig& c, float hour);
   // Submundo: o ponto do ciclo (0 dormindo .. 1 auge) às `totalHours` horas do relógio da campanha, e os parâmetros nesse ponto.

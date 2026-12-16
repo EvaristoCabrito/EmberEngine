@@ -155,8 +155,16 @@ void applyEmberClass(BattleUnit& o) {
   // its own Ignites a fight (the Ember Mushroom's), on top of its tier uses
   o.igniteCharges.reset();
   if (c.contains("igniteCharges") && c["igniteCharges"].is_number()) o.igniteCharges = integer(c, "igniteCharges");
+  // its own Blazes a fight (the DeepGround Beetle's two, 2026-11-28)
+  o.blazeCharges.reset();
+  if (c.contains("blazeCharges") && c["blazeCharges"].is_number()) o.blazeCharges = integer(c, "blazeCharges");
   o.undead = c.value("undead", false);
   o.footprintOffsets.reset();
+  if (c.contains("footprintOffsets") && c["footprintOffsets"].is_array()) {
+    std::vector<BattleHex> offsets;
+    for (const json& f : c["footprintOffsets"]) offsets.push_back({integer(f, "dx"), integer(f, "dy")});
+    o.footprintOffsets = std::move(offsets);
+  }
 }
 
 }  // namespace
@@ -166,9 +174,82 @@ int Battle::adjacentLock(size_t unit) const {
   for (const BattleHex& n : neighbors(u.x, u.y)) {
     if (!inBounds(n.x, n.y)) continue;
     for (size_t i = 0; i < locks_.size(); ++i)
-      if (!locks_[i].open && locks_[i].x == n.x && locks_[i].y == n.y) return static_cast<int>(i);
+      if (!locks_[i].open && locks_[i].kind != "topple" && locks_[i].x == n.x && locks_[i].y == n.y) return static_cast<int>(i);
   }
   return -1;
+}
+
+int Battle::adjacentTopple(size_t unit) const {
+  const BattleUnit& u = units_[unit];
+  for (const BattleHex& n : neighbors(u.x, u.y)) {
+    if (!inBounds(n.x, n.y)) continue;
+    for (size_t i = 0; i < locks_.size(); ++i)
+      if (!locks_[i].open && locks_[i].kind == "topple" && locks_[i].x == n.x && locks_[i].y == n.y) return static_cast<int>(i);
+  }
+  return -1;
+}
+
+bool Battle::anyToppleStanding() const {
+  for (const Lock& l : locks_)
+    if (!l.open && l.kind == "topple") return true;
+  return false;
+}
+
+bool Battle::toppleClear(size_t lock) const {
+  const Lock& l = locks_[lock];
+  if (l.effect != "block") return true;
+  for (const BattleHex& h : l.fall)
+    if (inBounds(h.x, h.y) && unitAt(h.x, h.y) >= 0) return false;
+  return true;
+}
+
+void Battle::openLockCells(Lock& lock) {
+  lock.open = true;
+  for (const auto& [index, c] : lock.after) {
+    BattleCell opened = c;
+    opened.level = cells_[static_cast<size_t>(index)].level;  // the board's elevation stays (set by the stage)
+    cells_[static_cast<size_t>(index)] = opened;
+  }
+}
+
+bool Battle::topple(size_t lock) {
+  if (lock >= locks_.size()) return false;
+  Lock& l = locks_[lock];
+  if (l.kind != "topple" || l.open || !toppleClear(lock)) return false;
+  openLockCells(l);
+  pushLog(!l.text.empty() ? l.text : l.effect == "block" ? "A corrente se solta e a passagem se fecha." : "O pilar tomba e vira uma ponte seca.");
+  return true;
+}
+
+int Battle::toppleHit(const std::vector<BattleHex>& cells) {
+  int fell = 0;
+  for (size_t i = 0; i < locks_.size(); ++i) {
+    const Lock& l = locks_[i];
+    if (l.open || l.kind != "topple") continue;
+    if (std::find(cells.begin(), cells.end(), BattleHex{l.x, l.y}) == cells.end()) continue;
+    if (topple(i)) ++fell;
+  }
+  return fell;
+}
+
+bool Battle::checkReinforcements() {
+  bool fired = false;
+  for (const Reinforcement& r : reinforcements_) {
+    bool closed = false;
+    for (int li : r.locks) closed = closed || !locks_[static_cast<size_t>(li)].open;
+    if (!closed) continue;  // every gate of it already open
+    bool now = r.round > 0 && round_ >= r.round;
+    if (r.unit >= 0 && static_cast<size_t>(r.unit) < units_.size()) {
+      const BattleUnit& u = units_[static_cast<size_t>(r.unit)];
+      now = now || !u.alive || (r.hpBelow > 0 && u.hp <= u.maxHp * r.hpBelow);
+    }
+    if (!now) continue;
+    for (int li : r.locks)
+      if (Lock& l = locks_[static_cast<size_t>(li)]; !l.open) openLockCells(l);
+    pushLog(!r.text.empty() ? r.text : "Reforços entram na luta.");
+    fired = true;
+  }
+  return fired;
 }
 
 std::shared_ptr<const LootTables> LootTables::shared() {
@@ -253,13 +334,42 @@ std::optional<Battle> Battle::load(const std::filesystem::path& battleJson) {
   b.cols_ = integer(j, "cols");
   b.rows_ = integer(j, "rows");
   for (const json& c : j["cells"]) b.cells_.push_back(parseCell(c));
+  if (const auto mist = j.find("poisonMist"); mist != j.end() && mist->is_array()) {
+    Zone zone;
+    zone.kind = "mapPoisonMist";
+    zone.element = "poison";
+    zone.poisonChance = 25.0;
+    for (const json& p : *mist) {
+      if (!p.is_array() || p.size() != 2 || !p[0].is_number_integer() || !p[1].is_number_integer()) continue;
+      const BattleHex h{p[0].get<int>(), p[1].get<int>()};
+      if (b.inBounds(h.x, h.y) && b.cell(h.x, h.y).terrain != "void") zone.cells.push_back(h);
+    }
+    if (!zone.cells.empty()) {
+      zone.id = -1;  // reserved for the map's authored mist, outside the spell-zone sequence
+      zone.centre = zone.cells.front();
+      b.zones_.push_back(std::move(zone));
+    }
+  }
   if (j.contains("locks") && j["locks"].is_array())
     for (const json& l : j["locks"]) {
       Lock k;
       k.x = integer(l, "x"), k.y = integer(l, "y"), k.kind = text(l, "kind"), k.id = text(l, "id"), k.tier = text(l, "tier");
       if (l.contains("after") && l["after"].is_array())
         for (const json& a : l["after"]) k.after.push_back({a[0].get<int>(), parseCell(a[1])});
+      k.effect = text(l, "effect"), k.fallModel = text(l, "fallModel"), k.text = text(l, "text");
+      if (l.contains("fall") && l["fall"].is_array())
+        for (const json& h : l["fall"]) k.fall.push_back({h[0].get<int>(), h[1].get<int>()});
       b.locks_.push_back(std::move(k));
+    }
+  if (j.contains("reinforcements") && j["reinforcements"].is_array())
+    for (const json& rf : j["reinforcements"]) {
+      Reinforcement r;
+      r.unit = integer(rf, "unit", -1), r.round = integer(rf, "round"), r.text = text(rf, "text");
+      r.hpBelow = rf.contains("hpBelow") && rf["hpBelow"].is_number() ? rf["hpBelow"].get<double>() : 0.0;
+      if (rf.contains("locks") && rf["locks"].is_array())
+        for (const json& i : rf["locks"])
+          if (i.is_number_integer() && i.get<int>() >= 0 && static_cast<size_t>(i.get<int>()) < b.locks_.size()) r.locks.push_back(i.get<int>());
+      if (!r.locks.empty()) b.reinforcements_.push_back(std::move(r));
     }
   if (j.contains("ownedWeapons") && j["ownedWeapons"].is_array())
     for (const json& w : j["ownedWeapons"])
@@ -341,6 +451,12 @@ std::optional<Battle> Battle::load(const std::filesystem::path& battleJson) {
         p.offMinRange = integer(h, "minRange", 1), p.offMaxRange = integer(h, "maxRange", 1);
         p.offDice = integer(h, "dice", 1), p.offFaces = integer(h, "faces", 4), p.offBonus = integer(h, "bonus");
         p.offShieldMul = number(h, "dmgMul", 0.75);
+      } else if (o.name == "Neera" || o.sprite == "neera") {
+        p.offHandWeapon = true;
+        p.offMinRange = 1, p.offMaxRange = 1;
+        p.offDice = 1, p.offFaces = 4, p.offBonus = 0;
+        p.offShieldMul = 0.75;
+        o.offWeaponType = "dagger";
       }
       if (c.contains("staff") && c["staff"].is_object()) {
         p.staff = true;
@@ -615,6 +731,11 @@ std::optional<Battle> Battle::load(const std::filesystem::path& battleJson) {
   if (j.contains("ai") && j["ai"].is_array()) readAi(j["ai"], false);
   if (j.contains("aiNear") && j["aiNear"].is_array()) readAi(j["aiNear"], true);
   if (j.contains("aiWarp") && j["aiWarp"].is_array()) readAi(j["aiWarp"], false);
+  for (const BattleUnit& unit : b.units_)
+    if (unit.classId == "sapling" && unit.side == "enemy") {
+      b.saplingTemplate_ = unit;
+      break;
+    }
   return b;
 }
 

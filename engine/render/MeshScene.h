@@ -107,11 +107,37 @@ class MeshScene {
   void setRegionView(const glm::mat4& viewProjection) { regionView_ = viewProjection; regionViewSet_ = true; }
   void setView(const glm::vec3& eye, float focalPixels) { eye_ = eye, focal_ = focalPixels, viewSet_ = true; }
 
+  // Cell streaming (world/MapChunks.h; the user's spec of 2026-12-10, "sistema de streaming no modelo World Partition", stage b):
+  // the meshes that only unloaded cells draw, the whole list each time. Their geometry leaves the GPU after the usual grace and is
+  // read from the pack again when a cell that draws them loads; meanwhile they hold up neither ready() nor progress(). A mesh the
+  // game built itself (addBuilt) and an effect's are never dropped.
+  void setDropped(std::span<const MeshId> meshes);
+
   // Once per frame, before rendering.
   void update();
   MeshSceneView view() const;
   // The renderer must wait for this upload-timeline value before reading the scene.
   uint64_t uploadWaitValue() const { return uploadWaitValue_; }
+
+  // Where one mesh's geometry stands in the streamer, for the map chunks' debug view (world/MapChunks.h; the user's streaming
+  // spec of 2026-12-10, stage a): not asked for (or dropped), waiting its turn, on its way (its file being read or its bytes going
+  // up to the GPU), on the GPU, or its file missing.
+  enum class Residency : uint8_t { Absent, Queued, Loading, Resident, Failed };
+  Residency residency(MeshId id) const;
+  uint64_t geometryBytesOf(MeshId id) const;  // its cooked geometry; 0 until its file is read
+  // The card's memory as the driver budgets it for this process (the device-local heap, VK_EXT_memory_budget): what everything in
+  // the game holds of it now, and the budget.
+  struct GpuMemory {
+    uint64_t used = 0, budget = 0;
+    uint64_t heap = 0;  // the card's whole memory (the heap's size)
+  };
+  GpuMemory gpuMemory() const;
+  // The scenery comes first (the user, 2026-12-11, Farmlands with no wall and no crop on a 12 GB card: "como pode uma fazenda sem
+  // nada"): what the scene's pieces still need on the GPU to stand whole at the quality's size (geometry not yet up, plus each
+  // texture's growth to its cap). SpriteSystem leaves this share out of the memory the characters are fitted to (setSceneReserve).
+  // sized(): every mesh file and every texture header is read, so the number is final.
+  uint64_t pendingGpuBytes() const;
+  bool sized() const;
 
   struct Stats {
     uint32_t meshes = 0, meshesReady = 0, textures = 0, texturesReady = 0, instances = 0;
@@ -164,6 +190,7 @@ class MeshScene {
     Buffer geometry;
     uint64_t bytes = 0, lastWanted = 0;
     bool wanted = true, selected = false;
+    bool dropped = false;  // setDropped: only unloaded cells draw it
     float distance = 0.0f;
     ImageUpload upload;   // geometry bytes
     bool uploaded = false;
@@ -214,7 +241,8 @@ class MeshScene {
   // The region streams only a scene whose geometry does not fit the budget (as the textures: everything fits = everything loaded):
   // the user, 2026-10-30, the Monastery's walls and props gone with the region on while all of it fit in memory.
   bool overBudget_ = false;
-  uint64_t geometryBudget_ = 0;  // capacity_.geometryBytes, or the test hook's EMBER_GEOMETRY_BUDGET_MB
+  // 2026-12-10: the cells decide alone (setDropped); overBudget_ stays false, so the camera's region never streams (updateGeometry).
+  uint64_t geometryBudget_ = 0;
   bool streamingGeometry() const { return regional_ && overBudget_; }
   glm::mat4 regionView_{1.0f};
   uint64_t geometryUsed_ = 0;

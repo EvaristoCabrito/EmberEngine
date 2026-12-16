@@ -198,7 +198,7 @@ bool MeshScene::placeable() const {
 
 bool MeshScene::ready() const {
   for (const auto& mesh : meshes_)
-    if (!mesh->failed && !mesh->blocked && !(mesh->effect && mesh->parsed) &&
+    if (!mesh->failed && !mesh->blocked && !(mesh->effect && mesh->parsed) && !(mesh->dropped && mesh->parsed) &&
         !(streamingGeometry() ? mesh->parsed : mesh->uploaded))
       return false;
   if (!streamingGeometry())
@@ -211,11 +211,17 @@ bool MeshScene::ready() const {
 std::pair<uint32_t, uint32_t> MeshScene::progress() const {
   uint32_t done = 0, total = 0;
   for (const auto& mesh : meshes_)
-    ++total, done += (mesh->failed || mesh->uploaded || mesh->blocked || (mesh->effect && mesh->parsed) ||
+    ++total, done += (mesh->failed || mesh->uploaded || mesh->blocked || (mesh->effect && mesh->parsed) || (mesh->dropped && mesh->parsed) ||
                       (streamingGeometry() && mesh->parsed && !mesh->selected)) ? 1u : 0u;
   for (const auto& [id, texture] : textures_) ++total, done += (texture->failed || texture->index != kNoTextureIndex) ? 1u : 0u;
   if (gated_) ++total, done += (open_ && settled_) ? 1u : 0u;
   return {done, total};
+}
+
+void MeshScene::setDropped(std::span<const MeshId> meshes) {
+  for (const auto& mesh : meshes_) mesh->dropped = false;
+  for (const MeshId id : meshes)
+    if (id < meshes_.size() && !meshes_[id]->pinned && !meshes_[id]->effect) meshes_[id]->dropped = true;
 }
 
 void MeshScene::setInstances(std::span<const InstanceGpu> instances) {
@@ -353,7 +359,7 @@ uint32_t MeshScene::capSkip(const Texture& t) const {
   return std::min(skip, t.baseSkip);
 }
 
-uint64_t MeshScene::freeGpuBytes() const {
+MeshScene::GpuMemory MeshScene::gpuMemory() const {
   const VkPhysicalDeviceMemoryProperties* props = nullptr;
   vmaGetMemoryProperties(context_.allocator, &props);
   VmaBudget budgets[VK_MAX_MEMORY_HEAPS];
@@ -363,7 +369,55 @@ uint64_t MeshScene::freeGpuBytes() const {
   for (uint32_t i = 0; i < props->memoryHeapCount; ++i)
     if ((props->memoryHeaps[i].flags & VK_MEMORY_HEAP_DEVICE_LOCAL_BIT) && props->memoryHeaps[i].size > largest)
       largest = props->memoryHeaps[i].size, heap = i;
-  uint64_t free = budgets[heap].budget > budgets[heap].usage ? budgets[heap].budget - budgets[heap].usage : 0;
+  // Test hook: EMBER_TEST_GPU_BUDGET_MB pretends the driver budgets the game only that much of the card (other programs holding
+  // the rest, as on the user's PC 2026-12-11: 9 GB of 12), so the over-budget path can be checked on this one. Unset: the real one.
+  static const uint64_t testBudget = [] {
+    const char* v = std::getenv("EMBER_TEST_GPU_BUDGET_MB");
+    return v ? std::strtoull(v, nullptr, 10) << 20 : 0ull;
+  }();
+  return {budgets[heap].usage, testBudget ? std::min<uint64_t>(budgets[heap].budget, testBudget) : budgets[heap].budget, largest};
+}
+
+bool MeshScene::sized() const {
+  for (const auto& mesh : meshes_)
+    if (!mesh->failed && !mesh->parsed) return false;
+  for (const auto& [id, texture] : textures_)
+    if (!texture->failed && !texture->known) return false;
+  return true;
+}
+
+uint64_t MeshScene::pendingGpuBytes() const {
+  uint64_t bytes = 0;
+  for (const auto& mesh : meshes_)
+    if (!mesh->failed && mesh->parsed && !mesh->effect && !mesh->geometry.buffer) bytes += mesh->bytes;
+  for (const auto& [id, texture] : textures_) {
+    if (texture->failed || !texture->known) continue;
+    const uint64_t whole = bytesAt(*texture, capSkip(*texture));
+    bytes += whole > texture->residentBytes ? whole - texture->residentBytes : 0;
+  }
+  return bytes;
+}
+
+MeshScene::Residency MeshScene::residency(MeshId id) const {
+  if (id >= meshes_.size()) return Residency::Absent;
+  const Mesh& mesh = *meshes_[id];
+  if (mesh.failed) return Residency::Failed;
+  if (mesh.uploaded) return Residency::Resident;
+  if (!mesh.parsed || mesh.geometry.buffer) return Residency::Loading;  // its file is being read, or its bytes are going up
+  return mesh.wanted || mesh.selected ? Residency::Queued : Residency::Absent;
+}
+
+uint64_t MeshScene::geometryBytesOf(MeshId id) const { return id < meshes_.size() ? meshes_[id]->bytes : 0; }
+
+uint64_t MeshScene::freeGpuBytes() const {
+  const GpuMemory memory = gpuMemory();
+  uint64_t free = memory.budget > memory.used ? memory.budget - memory.used : 0;
+  // The scenery is measured against the card's real memory, never only the driver's budget for the game (the user, 2026-12-11,
+  // Farmlands on a 12 GB card: the characters held 7.6 GB, the game stood 1 GB over its 9 GB budget, so "free" read 0 and all 942
+  // pieces, 227 MB of geometry, were refused the whole game: no wall, no crop; "12 gb! twelve!"). While the card itself has room
+  // past kCardKeep, the pieces and their textures go up whole.
+  constexpr uint64_t kCardKeep = 768ull << 20;
+  if (memory.heap > memory.used + kCardKeep) free = std::max(free, memory.heap - memory.used - kCardKeep);
   // Test hook: EMBER_TEXTURE_BUDGET_MB pretends the 3D textures may hold only that much (a smaller card), so the over-budget path
   // can be measured on this one. Unset: the card's real free memory.
   static const uint64_t testBudget = [] {
@@ -635,24 +689,13 @@ void MeshScene::updateGeometry() {
     destroyBuffer(context_, r.buffer);
     return true;
   });
-  // Every parsed mesh's geometry against the budget: under it, the whole scene stays resident and nothing streams. Test hook:
-  // EMBER_GEOMETRY_BUDGET_MB pretends the budget is that small (the over-budget path on this card).
-  {
-    static const uint64_t testBudget = [] {
-      const char* v = std::getenv("EMBER_GEOMETRY_BUDGET_MB");
-      return v ? static_cast<uint64_t>(std::max(1, std::atoi(v))) << 20 : 0ull;
-    }();
-    uint64_t total = 0;
-    for (const auto& mesh : meshes_)
-      if (mesh->parsed && !mesh->failed && !mesh->effect) total += mesh->bytes;
-    const uint64_t budget = testBudget ? testBudget : capacity_.geometryBytes;
-    geometryBudget_ = budget;
-    const bool over = total > budget;
-    if (over != overBudget_ && regional_)
-      logInfo("meshes: geometry {:.1f} MB {} the {:.1f} MB budget: {}", total / 1048576.0, over ? "over" : "within", budget / 1048576.0,
-              over ? "the camera's region streams" : "everything stays resident");
-    overBudget_ = over;
-  }
+  // The cells alone decide what is on the card (setDropped; the user's spec of 2026-12-10, "um único sistema, sem caminho
+  // alternativo"): every mesh a loaded cell draws stays resident while the camera turns. The camera's region no longer takes
+  // pieces off the card and puts them back past a fixed working set (2026-12-10, Farmlands 102x72: 273.7 MB against 256 MB, 154
+  // pieces taken off and 305 instance lists re-sent in one game, with 3.4 GB of the card free: "só travou tudo"). What limits the
+  // geometry is the card's free memory, checked for each upload below.
+  overBudget_ = false;
+  geometryBudget_ = UINT64_MAX;
   for (MeshId id = 0; id < meshes_.size(); ++id) {
     Mesh& mesh = *meshes_[id];
     if (mesh.geometry.buffer && !mesh.uploaded && uploads_.finished(mesh.upload)) {
@@ -666,33 +709,10 @@ void MeshScene::updateGeometry() {
       tableData<MeshGpu>(meshTable_)[id].ready = 1;
       meshTable_.dirty = true;
     }
-    mesh.wanted = !mesh.effect && (!streamingGeometry() || mesh.pinned);
+    // (a mesh only unloaded cells draw is not wanted: setDropped; it leaves after the grace below and comes back with its cell)
+    mesh.wanted = !mesh.effect && !mesh.dropped;
     mesh.distance = mesh.wanted ? 0.0f : 1e30f;
     mesh.selected = false;
-  }
-  // A 16-world-unit prefetch border includes adjacent regions and nearby shadow
-  // casters. Sphere tests retain whole trees even when their anchor is off screen.
-  if (streamingGeometry() && instancesSet_ && regionViewSet_) {
-    glm::vec4 rows[4];
-    for (int r = 0; r < 4; ++r) rows[r] = {regionView_[0][r], regionView_[1][r], regionView_[2][r], regionView_[3][r]};
-    const glm::vec4 planes[] = {rows[3]+rows[0], rows[3]-rows[0], rows[3]+rows[1], rows[3]-rows[1], rows[2], rows[3]-rows[2]};
-    const InstanceGpu* instances = allInstances_.data();
-    for (uint32_t i = 0; i < instanceCount_; ++i) {
-      const InstanceGpu& inst = instances[i];
-      if (inst.mesh >= meshes_.size()) continue;
-      Mesh& mesh = *meshes_[inst.mesh];
-      if (!mesh.parsed || mesh.failed || mesh.effect) continue;
-      const glm::vec4 local{mesh.header.boundsCenter[0], mesh.header.boundsCenter[1], mesh.header.boundsCenter[2], 1.0f};
-      const glm::vec3 centre{glm::dot(inst.rows[0], local), glm::dot(inst.rows[1], local), glm::dot(inst.rows[2], local)};
-      const float radius = mesh.header.boundsRadius * std::abs(inst.scale);
-      bool inside = true;
-      for (const glm::vec4& p : planes)
-        if (glm::dot(glm::vec3(p), centre) + p.w < -(radius + 16.0f) * glm::length(glm::vec3(p))) { inside = false; break; }
-      // Explicit shadow-only architecture remains resident.
-      if (!inside && !(inst.flags & kInstanceShadowOnly)) continue;
-      mesh.wanted = true;
-      mesh.distance = std::min(mesh.distance, std::max(0.0f, glm::length(centre - eye_) - radius));
-    }
   }
   std::vector<MeshId> order;
   for (MeshId id = 0; id < meshes_.size(); ++id) {
@@ -752,7 +772,7 @@ void MeshScene::updateGeometry() {
     const uint64_t geometryFree = testGeometryFree ? std::min(freeGpuBytes(), testGeometryFree) : freeGpuBytes();
     if (geometryFree < mesh.bytes + (16ull << 20)) {
       mesh.blocked = true;
-      if (streamTrace() && frame_ % 120 == 0) logWarn("stream blocked {}: needs {:.2f} MB + 16 MB headroom, {:.2f} MB free", assets_.name(mesh.asset), mesh.bytes / 1048576.0, freeGpuBytes() / 1048576.0);
+      if (streamTrace() && frame_ % 120 == 0) logWarn("stream blocked {}: needs {:.2f} MB + 16 MB headroom, {:.2f} MB free", assets_.name(mesh.asset), mesh.bytes / 1048576.0, geometryFree / 1048576.0);
       continue;
     }
     mesh.blocked = false;

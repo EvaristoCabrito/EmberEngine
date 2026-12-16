@@ -38,8 +38,9 @@ struct TerrainGpu {
   uint32_t layerColor[kTerrainPaletteSize], layerNormal[kTerrainPaletteSize], layerRough[kTerrainPaletteSize];
   uint32_t layerHas[kTerrainPaletteSize];  // 1 = the layer exists in the set (its colour map is resident)
   float layerTile[kTerrainPaletteSize];    // world units per repeat; 0 = 4 (GroundLayerSource::tile)
+  uint32_t elevation[3];                 // plains, woods, cemetery snow
 };
-static_assert(sizeof(TerrainGpu) == 132 * 4);
+static_assert(sizeof(TerrainGpu) == 135 * 4);
 
 struct WaterVertexGpu {
   float position[3];
@@ -87,6 +88,9 @@ struct TerrainView {
   // A locked ground mask (a tile set drawn from a "ground-mask" image): the ground keeps the mask's own colours at every hour, the
   // light only makes it brighter or darker, never another colour (the user, 2026-11-11: "no pink ground ever", "ela nunca mais pode aparecer").
   static constexpr uint32_t kMaskColours = 0x10000000u;
+  // wallFrom's bit 27: natural banks (the smooth look on a map with no locked mask; terrain.hlsl): the slope's edge short and organic,
+  // shaped by noise and the textures, the slope's face projected on the three axes (never stretched on a diagonal).
+  static constexpr uint32_t kNaturalBanks = 0x08000000u;
   explicit operator bool() const { return record != 0 && count != 0; }
 };
 
@@ -108,6 +112,8 @@ class BoardGround {
   bool ready() const;
   // Another texture from the ground pack (the moon's phase art: GroundAssets.h), resident with the ground.
   void requestTexture(const std::string& asset) { texture(asset); }
+  // The same, only when the loaded paks hold it (an optional texture: a pak cooked before it existed simply has none).
+  void requestTextureIfPresent(const std::string& asset);
   uint32_t textureIndex(const std::string& asset) const;  // bindless; kNoTextureIndex until resident
   TerrainView view(ember::EdgeStyle style) const;
   WaterView water(ember::EdgeStyle style) const;  // empty when the map has none
