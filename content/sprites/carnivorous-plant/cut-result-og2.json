@@ -1,0 +1,157 @@
+{
+ "clips": {
+  "base": {
+   "video": "Attachments/Monsters/Planta/Carnivorous_plant_animation_loop_dbda8a48_720p.mp4",
+   "first": 0,
+   "last": 142,
+   "bootRow": 712,
+   "bootRows": [
+    712,
+    712
+   ],
+   "figurePx": 674.0,
+   "bodyAt": 0.9645,
+   "frames": 143,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    1163,
+    718
+   ],
+   "crop": [
+    10,
+    0,
+    1148,
+    712
+   ],
+   "box": {
+    "w": 8.66211,
+    "h": 5.34772,
+    "foot": 0.03724
+   },
+   "pattern": "content/sprites/carnivorous-plant/base-v02/base-{}.png"
+  },
+  "atk": {
+   "video": "Attachments/Monsters/Planta/Carnivorous_plantATTCasting.mp4",
+   "first": 20,
+   "last": 95,
+   "bootRow": 696,
+   "bootRows": [
+    696,
+    696
+   ],
+   "figurePx": 653.0,
+   "bodyAt": 0.9648,
+   "frames": 76,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    1292,
+    670
+   ],
+   "crop": [
+    35,
+    5,
+    1250,
+    660
+   ],
+   "box": {
+    "w": 9.93237,
+    "h": 5.15069,
+    "foot": 0.04613
+   },
+   "pattern": "content/sprites/carnivorous-plant/atk-v02/atk-{}.png",
+   "impact": 0.2105
+  },
+  "cast": {
+   "video": "Attachments/Monsters/Planta/Carnivorous_plantATTCasting.mp4",
+   "first": 96,
+   "last": 191,
+   "bootRow": 696,
+   "bootRows": [
+    696,
+    696
+   ],
+   "figurePx": 653.0,
+   "bodyAt": 0.9648,
+   "frames": 96,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    1222,
+    667
+   ],
+   "crop": [
+    12,
+    6,
+    1190,
+    656
+   ],
+   "box": {
+    "w": 9.39424,
+    "h": 5.12763,
+    "foot": 0.04613
+   },
+   "pattern": "content/sprites/carnivorous-plant/cast-v02/cast-{}.png",
+   "impact": 0.25
+  },
+  "hit": {
+   "video": "Attachments/Monsters/Planta/Carnivorous_plant-HitReact.mp4",
+   "first": 31,
+   "last": 69,
+   "bootRow": 702,
+   "bootRows": [
+    702,
+    702
+   ],
+   "figurePx": 655.0,
+   "bodyAt": 0.9657,
+   "frames": 39,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    1201,
+    673
+   ],
+   "crop": [
+    42,
+    5,
+    1154,
+    662
+   ],
+   "box": {
+    "w": 9.20461,
+    "h": 5.15795,
+    "foot": 0.05365
+   },
+   "pattern": "content/sprites/carnivorous-plant/hit-v02/hit-{}.png",
+   "impact": 0.0769
+  },
+  "death": {
+   "video": "Attachments/Monsters/Planta/Carnivorous_plant-HitReact.mp4",
+   "first": 70,
+   "last": 191,
+   "bootRow": 702,
+   "bootRows": [
+    702,
+    702
+   ],
+   "figurePx": 655.0,
+   "bodyAt": 0.9657,
+   "frames": 122,
+   "frameMs": 41.666666666666664,
+   "nat": [
+    1509,
+    670
+   ],
+   "crop": [
+    252,
+    5,
+    1252,
+    659
+   ],
+   "box": {
+    "w": 11.56516,
+    "h": 5.13496,
+    "foot": 0.05365
+   },
+   "pattern": "content/sprites/carnivorous-plant/death-v02/death-{}.png"
+  }
+ }
+}
