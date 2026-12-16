@@ -1,0 +1,75 @@
+{
+ "clips": {
+  "base": {
+   "video": "C:\\Users\\evari\\Desktop\\Characters\\Monsters\\3 Headed Goose\\Three-headedGooseIidle.mp4",
+   "first": 0,
+   "last": 142,
+   "sharedFrameZero": true,
+   "bootRow": 1026,
+   "bootRows": [
+    1026,
+    1026
+   ],
+   "frameCountFrom": 143,
+   "figurePx": 973.0,
+   "bodyAtFrame": 0,
+   "bodyAt": 0.0,
+   "scaledTo": 610.2,
+   "frames": 64,
+   "frameMs": 93.09895833333333,
+   "nat": [
+    999,
+    629
+   ],
+   "crop": [
+    202,
+    4,
+    794,
+    622
+   ],
+   "box": {
+    "w": 4.35496,
+    "h": 2.74201,
+    "foot": 0.01559
+   },
+   "pattern": "content/sprites/three-headed-goose/base-media64-r01/base-{}.png"
+  },
+  "atk": {
+   "video": "C:\\Users\\evari\\Desktop\\Characters\\Monsters\\3 Headed Goose\\3headedgooseAOEATT.mp4",
+   "first": 0,
+   "last": 142,
+   "frameZeroIn": true,
+   "frameZeroOut": true,
+   "frameZeroLead": 1,
+   "frameZeroTail": 1,
+   "bootRow": 1026,
+   "bootRows": [
+    1026,
+    1026
+   ],
+   "frameCountFrom": 143,
+   "figurePx": 973.0,
+   "bodyAtFrame": 0,
+   "bodyAt": 0.0,
+   "scaledTo": 609.8,
+   "frames": 64,
+   "frameMs": 93.09895833333333,
+   "nat": [
+    1255,
+    628
+   ],
+   "crop": [
+    165,
+    4,
+    1084,
+    621
+   ],
+   "box": {
+    "w": 5.47309,
+    "h": 2.73873,
+    "foot": 0.01285
+   },
+   "pattern": "content/sprites/three-headed-goose/atk-media64-r01/atk-{}.png"
+  }
+ }
+}
