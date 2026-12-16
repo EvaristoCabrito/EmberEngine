@@ -1,0 +1,351 @@
+{
+ "clips": {
+  "base": {
+   "video": "Attachments/Monsters/Planta/Sapling/Sapling Idle.mp4",
+   "first": 0,
+   "last": 142,
+   "bootRow": 699,
+   "bootRows": [
+    699,
+    699
+   ],
+   "frameCountFrom": 143,
+   "figurePx": 682.0,
+   "bodyAt": 0.251,
+   "scaledTo": 609.8,
+   "frames": 36,
+   "frameMs": 165.50925925925924,
+   "nat": [
+    688,
+    633
+   ],
+   "crop": [
+    6,
+    4,
+    674,
+    623
+   ],
+   "box": {
+    "w": 1.83793,
+    "h": 1.691,
+    "foot": 0.01897
+   },
+   "pattern": "content/sprites/sapling/base-media36-v02/base-{}.png"
+  },
+  "atk": {
+   "video": "Attachments/Monsters/Planta/Sapling/Sapling_tendril_lash_attack_anim\u2026_065f059e_1080p.mp4",
+   "first": 18,
+   "last": 142,
+   "bootRow": 1038,
+   "bootRows": [
+    1038,
+    1038
+   ],
+   "frameCountFrom": 125,
+   "figurePx": 990.0,
+   "bodyAt": 0.2511,
+   "scaledTo": 609.6,
+   "frames": 36,
+   "frameMs": 144.67592592592592,
+   "nat": [
+    1372,
+    665
+   ],
+   "crop": [
+    0,
+    0,
+    1184,
+    665
+   ],
+   "box": {
+    "w": 3.66503,
+    "h": 1.77642,
+    "foot": 0.06692
+   },
+   "pattern": "content/sprites/sapling/atk-media36-v02/atk-{}.png",
+   "impact": 0.368
+  },
+  "cast": {
+   "video": "Attachments/Monsters/Planta/Sapling/Sapling_spewing_poisonous_vapor_6f66446c_1080p.mp4",
+   "first": 1,
+   "last": 142,
+   "bootRow": 1038,
+   "bootRows": [
+    1038,
+    1038
+   ],
+   "frameCountFrom": 142,
+   "figurePx": 988.0,
+   "bodyAt": 0.2508,
+   "scaledTo": 610.3,
+   "frames": 36,
+   "frameMs": 164.35185185185185,
+   "nat": [
+    877,
+    622
+   ],
+   "crop": [
+    97,
+    4,
+    760,
+    614
+   ],
+   "box": {
+    "w": 2.34271,
+    "h": 1.66154,
+    "foot": 0.01269
+   },
+   "pattern": "content/sprites/sapling/cast-media36-v02/cast-{}.png",
+   "impact": 0.3592
+  },
+  "hit": {
+   "video": "Attachments/Monsters/Planta/Sapling/Sapling_reaction_and_death_anim\u2026_ddeb1a60_720p.mp4",
+   "first": 0,
+   "last": 131,
+   "bootRow": 699,
+   "bootRows": [
+    699,
+    699
+   ],
+   "frameCountFrom": 132,
+   "figurePx": 675.0,
+   "bodyAt": 0.2511,
+   "scaledTo": 610.1,
+   "frames": 36,
+   "frameMs": 152.77777777777777,
+   "nat": [
+    1002,
+    639
+   ],
+   "crop": [
+    5,
+    0,
+    874,
+    634
+   ],
+   "box": {
+    "w": 2.67803,
+    "h": 1.70785,
+    "foot": 0.01678
+   },
+   "pattern": "content/sprites/sapling/hit-media36-v02/hit-{}.png",
+   "impact": 0.1364
+  },
+  "death": {
+   "video": "Attachments/Monsters/Planta/Sapling/Sapling_reaction_and_death_anim\u2026_ddeb1a60_720p.mp4",
+   "first": 132,
+   "last": 239,
+   "bootRow": 699,
+   "bootRows": [
+    699,
+    699
+   ],
+   "frameCountFrom": 108,
+   "figurePx": 675.0,
+   "bodyAt": 0.2511,
+   "scaledTo": 610.0,
+   "frames": 36,
+   "frameMs": 125.0,
+   "nat": [
+    985,
+    647
+   ],
+   "crop": [
+    4,
+    5,
+    868,
+    642
+   ],
+   "box": {
+    "w": 2.63215,
+    "h": 1.72893,
+    "foot": 0.04817
+   },
+   "pattern": "content/sprites/sapling/death-media36-v02/death-{}.png"
+  },
+  "move": {
+   "video": "Attachments/Monsters/Planta/Sapling/Sapling_walking_and_attacking_3f96927c_720p.mp4",
+   "first": 0,
+   "last": 179,
+   "loopFirst": 0,
+   "loopLast": 179,
+   "seamSteps": NaN,
+   "bootRow": 696,
+   "bodyDrift": [
+    0,
+    0
+   ],
+   "flatLight": {
+    "before": [
+     0.07656,
+     0.08604
+    ],
+    "after": [
+     0.08133,
+     0.08134
+    ],
+    "seamAfter": 5e-06,
+    "neighbourMaxAfter": 6e-06
+   },
+   "frameCountFrom": 180,
+   "figurePx": 665.0,
+   "scaledTo": 610.1,
+   "frames": 36,
+   "frameMs": 208.33333333333334,
+   "nat": [
+    656,
+    634
+   ],
+   "crop": [
+    5,
+    5,
+    642,
+    623
+   ],
+   "box": {
+    "w": 1.75256,
+    "h": 1.69378,
+    "foot": 0.0244
+   },
+   "pattern": "content/sprites/sapling/move-media36-v02/move-{}.png"
+  },
+  "move-left": {
+   "video": "Attachments/Monsters/Planta/Sapling/Sapling_walking_and_attacking_3f96927c_720p.mp4",
+   "first": 0,
+   "last": 179,
+   "loopFirst": 0,
+   "loopLast": 179,
+   "seamSteps": NaN,
+   "bootRow": 696,
+   "bodyDrift": [
+    0,
+    0
+   ],
+   "flatLight": {
+    "before": [
+     0.07656,
+     0.08604
+    ],
+    "after": [
+     0.08133,
+     0.08134
+    ],
+    "seamAfter": 5e-06,
+    "neighbourMaxAfter": 6e-06
+   },
+   "frameCountFrom": 180,
+   "figurePx": 665.0,
+   "scaledTo": 610.1,
+   "frames": 36,
+   "frameMs": 208.33333333333334,
+   "nat": [
+    656,
+    634
+   ],
+   "crop": [
+    9,
+    5,
+    642,
+    623
+   ],
+   "box": {
+    "w": 1.75256,
+    "h": 1.69378,
+    "foot": 0.0244
+   },
+   "pattern": "content/sprites/sapling/move-left-media36-v02/move-left-{}.png"
+  },
+  "move-up": {
+   "video": "Attachments/Monsters/Planta/Sapling/Sapling Upand Down.mp4",
+   "first": 0,
+   "last": 119,
+   "loopFirst": 0,
+   "loopLast": 119,
+   "seamSteps": NaN,
+   "bootRow": 672,
+   "bodyDrift": [
+    0,
+    0
+   ],
+   "flatLight": {
+    "before": [
+     0.06667,
+     0.07228
+    ],
+    "after": [
+     0.07034,
+     0.07034
+    ],
+    "seamAfter": 0.0,
+    "neighbourMaxAfter": 0.0
+   },
+   "frameCountFrom": 120,
+   "figurePx": 618.0,
+   "scaledTo": 610.3,
+   "frames": 36,
+   "frameMs": 138.88888888888889,
+   "nat": [
+    552,
+    636
+   ],
+   "crop": [
+    6,
+    5,
+    540,
+    626
+   ],
+   "box": {
+    "w": 1.47439,
+    "h": 1.69875,
+    "foot": 0.02109
+   },
+   "pattern": "content/sprites/sapling/move-up-media36-v02/move-up-{}.png"
+  },
+  "move-down": {
+   "video": "Attachments/Monsters/Planta/Sapling/Sapling Upand Down.mp4",
+   "first": 120,
+   "last": 239,
+   "loopFirst": 120,
+   "loopLast": 239,
+   "seamSteps": NaN,
+   "bootRow": 675,
+   "bodyDrift": [
+    0,
+    0
+   ],
+   "flatLight": {
+    "before": [
+     0.07725,
+     0.0821
+    ],
+    "after": [
+     0.0797,
+     0.0797
+    ],
+    "seamAfter": 0.0,
+    "neighbourMaxAfter": 0.0
+   },
+   "frameCountFrom": 120,
+   "figurePx": 615.0,
+   "scaledTo": 610.2,
+   "frames": 36,
+   "frameMs": 138.88888888888889,
+   "nat": [
+    547,
+    631
+   ],
+   "crop": [
+    7,
+    5,
+    535,
+    622
+   ],
+   "box": {
+    "w": 1.46037,
+    "h": 1.68464,
+    "foot": 0.02118
+   },
+   "pattern": "content/sprites/sapling/move-down-media36-v02/move-down-{}.png"
+  }
+ }
+}
